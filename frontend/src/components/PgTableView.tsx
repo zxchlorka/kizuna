@@ -819,6 +819,9 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
     [pushToast]
   )
 
+  const database = findConnection(connections, connId)?.database
+  const tablePath = database ? `${database}.${schemaName}.${tableName}` : `${schemaName}.${tableName}`
+
   const handleCopyCell = useCallback(
     (value: unknown) => {
       void copyText(copySingleCellText(value), 'Cell copied to clipboard.')
@@ -1018,6 +1021,8 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
         hasMore={hasMore}
         onPrev={handlePrev}
         onNext={handleNext}
+        path={tablePath}
+        onCopyPath={() => void copyText(tablePath, tablePath)}
       />
 
       <ReferencedByDialog
