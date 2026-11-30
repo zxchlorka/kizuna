@@ -3,6 +3,14 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.14.2 — 2026-11-30
+
+### Postgres
+
+- The bottom bar of a table shows its full path, such as
+  `shop.public.orders`. A click copies the path as is, without quotes. Each
+  tab shows the path of its own table.
+
 ## v0.14.1 — 2026-11-24
 
 ### Kafka
