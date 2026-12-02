@@ -561,6 +561,9 @@ func (h *ConnectionsHandler) testTransientConnection(ctx context.Context, cfg co
 	}
 	defer conn.Close()
 
+	if checker, ok := conn.(connector.SchemaRegistryChecker); ok {
+		return checker.CheckSchemaRegistry(timeoutCtx)
+	}
 	return nil
 }
 

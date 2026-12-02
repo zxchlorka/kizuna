@@ -80,6 +80,9 @@ type kafkaSettings struct {
 	password      string
 	tlsEnabled    bool
 	tlsCAPEM      string
+	// registry is nil when the connection has no Schema Registry.
+	registry         *config.SchemaRegistryConfig
+	registryPassword string
 }
 
 type KafkaConnector struct {
@@ -93,6 +96,8 @@ type KafkaConnector struct {
 	config    config.ConnectionConfig
 	settings  kafkaSettings
 	consumeMu sync.Mutex
+	// registry reads values framed by the Confluent serializer; nil without one.
+	registry *schemaRegistry
 }
 
 // New creates a KafkaConnector and verifies broker reachability.
@@ -123,6 +128,14 @@ func New(ctx context.Context, cfg config.ConnectionConfig, encKey string) (*Kafk
 	// retryable error so the reader's behavior is otherwise unchanged.
 	opts = append(opts, kgo.KeepRetryableFetchErrors())
 
+	// Built without a request: browsing must not depend on the Registry.
+	var registry *schemaRegistry
+	if settings.registry != nil {
+		if registry, err = newSchemaRegistry(*settings.registry, settings.registryPassword); err != nil {
+			return nil, err
+		}
+	}
+
 	client, err := kgo.NewClient(opts...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create kafka client: %w", err)
@@ -134,6 +147,7 @@ func New(ctx context.Context, cfg config.ConnectionConfig, encKey string) (*Kafk
 		admin:    kadm.NewClient(client),
 		config:   cfg,
 		settings: settings,
+		registry: registry,
 	}
 
 	if err := conn.Ping(ctx); err != nil {
@@ -188,6 +202,13 @@ func resolveKafkaSettings(cfg config.ConnectionConfig, encKey string) (kafkaSett
 		password:      password,
 		tlsEnabled:    kafkaCfg.TLSEnabled,
 		tlsCAPEM:      kafkaCfg.TLSCAPEM,
+		registry:      kafkaCfg.SchemaRegistry,
+	}
+	if settings.registry != nil {
+		settings.registryPassword, err = decryptPassword(encKey, settings.registry.Password)
+		if err != nil {
+			return kafkaSettings{}, fmt.Errorf("failed to decrypt schema registry password: %w", err)
+		}
 	}
 
 	switch settings.saslMechanism {
@@ -325,6 +346,19 @@ func (c *KafkaConnector) guessBrokerVersion(ctx context.Context) string {
 		return broker.VersionGuess()
 	}
 	return ""
+}
+
+// CheckSchemaRegistry tells whether the Registry answers; nil without one. Only
+// the connection Test calls it, so a Registry outage never marks the
+// connection unhealthy.
+func (c *KafkaConnector) CheckSchemaRegistry(ctx context.Context) error {
+	if c.registry == nil {
+		return nil
+	}
+	if err := c.registry.check(ctx); err != nil {
+		return fmt.Errorf("schema registry: %w", err)
+	}
+	return nil
 }
 
 func (c *KafkaConnector) Close() error {

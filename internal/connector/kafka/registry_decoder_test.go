@@ -250,3 +250,41 @@ func TestValueDecoderNilWithoutRegistryAndProto(t *testing.T) {
 		t.Fatalf("got %T, want nil", decoder)
 	}
 }
+
+func TestResolveKafkaSettingsDecryptsRegistryPassword(t *testing.T) {
+	const key = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+	encrypted, err := config.Encrypt(key, "sr-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.ConnectionConfig{Type: "kafka", KafkaConfig: &config.KafkaConfig{
+		Brokers:        []string{"localhost:9092"},
+		SchemaRegistry: &config.SchemaRegistryConfig{URL: "http://sr:8081", Username: "u", Password: encrypted},
+	}}
+	settings, err := resolveKafkaSettings(cfg, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.registry == nil || settings.registry.URL != "http://sr:8081" || settings.registryPassword != "sr-secret" {
+		t.Fatalf("got registry %+v, password %q", settings.registry, settings.registryPassword)
+	}
+
+	cfg.KafkaConfig.SchemaRegistry.Password = "not-ciphertext"
+	if _, err := resolveKafkaSettings(cfg, key); err == nil {
+		t.Fatal("want an error for a registry password that does not decrypt")
+	}
+}
+
+func TestCheckSchemaRegistry(t *testing.T) {
+	if err := (&KafkaConnector{}).CheckSchemaRegistry(context.Background()); err != nil {
+		t.Fatalf("no registry: %v", err)
+	}
+	down, err := newSchemaRegistryTimeout(config.SchemaRegistryConfig{URL: "http://127.0.0.1:1"}, "", time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = (&KafkaConnector{registry: down}).CheckSchemaRegistry(context.Background())
+	if err == nil || !strings.HasPrefix(err.Error(), "schema registry: ") {
+		t.Fatalf("got %v, want a schema registry error", err)
+	}
+}
