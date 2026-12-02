@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
-import { AlertTriangle, ChevronDown, ChevronRight, ChevronsDown, Download, Filter, Loader2, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronRight, ChevronsDown, Download, FileJson, Filter, Loader2, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { ControlBytesText } from '@/components/kafka/ControlBytesText'
 import { KafkaFormatBadge } from '@/components/kafka/KafkaFormatBadge'
 import { KafkaMessageDetail, messageEnvelope } from '@/components/kafka/KafkaMessageDetail'
 import { KafkaMessageModal } from '@/components/kafka/KafkaMessageModal'
@@ -136,11 +137,17 @@ export function seekIsBlind(topicMessages: number, seek: KafkaSeek): boolean {
  * that produced it had finished.
  */
 export function matchesExport(topic: string, messages: KafkaMessageRow[], complete: boolean): string {
-  const head = JSON.stringify(
-    { topic, exported_at: new Date().toISOString(), matches: messages.length, scan_complete: complete },
-    null,
-    2
-  )
+  return messagesFile(topic, messages, { matches: messages.length, scan_complete: complete })
+}
+
+// The pages a browse has loaded, in the same wrapper: reached_end says whether
+// the log goes on past them in the direction read.
+export function loadedExport(topic: string, messages: KafkaMessageRow[], reachedEnd: boolean): string {
+  return messagesFile(topic, messages, { loaded: messages.length, reached_end: reachedEnd })
+}
+
+function messagesFile(topic: string, messages: KafkaMessageRow[], about: Record<string, unknown>): string {
+  const head = JSON.stringify({ topic, exported_at: new Date().toISOString(), ...about }, null, 2)
   const body = messages.map((message) => messageEnvelope(message, '    ')).join(',\n    ')
   const list = messages.length === 0 ? '[]' : `[\n    ${body}\n  ]`
   return `${head.slice(0, -2)},\n  "messages": ${list}\n}\n`
@@ -465,6 +472,25 @@ export function KafkaMessageBrowser({
           <Download className="h-3.5 w-3.5" />
           Export
         </Button>
+        {/* Whole messages as they are on screen, every page loaded so far and
+            narrowed by Filter loaded, written by the browser. A search has
+            Export matches for the same. */}
+        {!searchActive && visibleMessages.length > 0 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5 font-mono text-[11px]"
+            onClick={() => {
+              const name = `kafka-messages-${timestampForFilename()}.json`
+              downloadTextFile(name, 'application/json', loadedExport(topic, visibleMessages, !hasMore))
+            }}
+            title={`Save the ${visibleMessages.length} messages shown below as one JSON file`}
+          >
+            <FileJson className="h-3.5 w-3.5" />
+            Save loaded
+          </Button>
+        )}
       </form>
 
       {/* Mounted only while open, so every open starts from the current columns. */}
@@ -700,7 +726,9 @@ export function KafkaMessageBrowser({
                           {cell === NO_VALUE ? <span className="text-muted-foreground">{cell}</span> : cell}
                         </td>
                       ))}
-                      <td className="truncate px-3 py-2 font-mono text-xs">{valuePreview(message.value)}</td>
+                      <td className="truncate px-3 py-2 font-mono text-xs">
+                        <ControlBytesText text={valuePreview(message.value)} />
+                      </td>
                       <td className="px-3 py-2">
                         <KafkaFormatBadge format={message.format} />
                       </td>

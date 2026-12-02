@@ -16,9 +16,12 @@ import { ConnectionFolderTree } from '@/components/folders/ConnectionFolderTree'
 import { ConnectionWizard } from '@/components/ConnectionWizard'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorBanner } from '@/components/ErrorBanner'
+import { RecentlyDeleted } from '@/components/RecentlyDeleted'
 import { LoadingSkeleton } from '@/components/LoadingSkeleton'
-import type { Connection } from '@/types/api'
+import type { Connection, ConnectionType } from '@/types/api'
 import { HEALTH_POLL_MS, useConnectionHealthStore } from '@/stores/connectionHealth'
+
+const TYPE_LABELS: Record<ConnectionType, string> = { postgres: 'Postgres', redis: 'Redis', kafka: 'Kafka' }
 
 export default function ConnectionListPage() {
   const navigate = useNavigate()
@@ -381,9 +384,33 @@ export default function ConnectionListPage() {
                     variant="no_results"
                     title={`No ${selectedType} connections`}
                     description={`There are no ${selectedType} connections in this workspace yet. Switch back to all connections or create a new one.`}
-                    actionLabel={selectedType === 'all' ? 'New Connection' : 'Show All'}
-                    onAction={selectedType === 'all' ? openCreate : () => handleTypeChange('all')}
-                  />
+                    actionLabel="New Connection"
+                    onAction={openCreate}
+                    hideIcon={selectedType !== 'all'}
+                  >
+                    {selectedType !== 'all' && (
+                      <div className="mt-4 flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={openCreate}
+                          className={cn(
+                            'group flex h-8 items-center gap-1.5 rounded-sm border border-amber-500/40 bg-amber-500/8 px-3 font-mono text-xs font-medium text-amber-500',
+                            'transition-all duration-200 hover:border-amber-500/70 hover:bg-amber-500/15'
+                          )}
+                        >
+                          <Plus className="h-3 w-3 transition-transform duration-200 group-hover:rotate-90" />
+                          New {TYPE_LABELS[selectedType]} connection
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleTypeChange('all')}
+                          className="font-mono text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                        >
+                          Show all
+                        </button>
+                      </div>
+                    )}
+                  </EmptyState>
                 )}
               </div>
             ) : (
@@ -399,9 +426,17 @@ export default function ConnectionListPage() {
             )}
           </>
         )}
+
+        {!loading && !error && <RecentlyDeleted />}
       </main>
 
-      <ConnectionWizard open={wizardOpen} onOpenChange={handleWizardClose} editConnection={editingConnection} />
+      {/* On a type tab a new connection is of that type. */}
+      <ConnectionWizard
+        open={wizardOpen}
+        onOpenChange={handleWizardClose}
+        editConnection={editingConnection}
+        initialType={selectedType === 'all' ? undefined : selectedType}
+      />
     </div>
   )
 }

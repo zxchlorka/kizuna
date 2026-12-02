@@ -34,17 +34,24 @@ type Schema struct {
 // google/protobuf imports resolve: a contract that imports files of its own
 // fails here, naming the import it could not find.
 func Compile(ctx context.Context, fileName, source string) (*Schema, error) {
+	return CompileFiles(ctx, fileName, map[string]string{fileName: source})
+}
+
+// CompileFiles parses and links fileName, which files holds together with
+// every file it imports, as a schema registry hands them out. The well-known
+// google/protobuf imports resolve without being in files.
+func CompileFiles(ctx context.Context, fileName string, files map[string]string) (*Schema, error) {
 	compiler := protocompile.Compiler{
 		Resolver: protocompile.WithStandardImports(&protocompile.SourceResolver{
-			Accessor: protocompile.SourceAccessorFromMap(map[string]string{fileName: source}),
+			Accessor: protocompile.SourceAccessorFromMap(files),
 		}),
 	}
-	files, err := compiler.Compile(ctx, fileName)
+	compiled, err := compiler.Compile(ctx, fileName)
 	if err != nil {
 		return nil, err
 	}
-	schema := &Schema{file: files[0]}
-	schema.messages = collectMessages(files[0].Messages(), nil)
+	schema := &Schema{file: compiled[0]}
+	schema.messages = collectMessages(compiled[0].Messages(), nil)
 	if len(schema.messages) == 0 {
 		return nil, errors.New(fileName + " has no message types")
 	}
@@ -112,6 +119,25 @@ func (s *Schema) Decoder(message string) (*Decoder, error) {
 		}
 	}
 	return nil, fmt.Errorf("%s has no message %q", s.file.Path(), message)
+}
+
+// MessageAt returns the decoder for the message a Confluent header names by
+// index: the first entry picks a top-level message in declaration order, each
+// further one a message nested in the previous. No index means the first one.
+func (s *Schema) MessageAt(index []int) (*Decoder, error) {
+	if len(index) == 0 {
+		index = []int{0}
+	}
+	list := s.file.Messages()
+	var message protoreflect.MessageDescriptor
+	for _, at := range index {
+		if at < 0 || at >= list.Len() {
+			return nil, fmt.Errorf("%s has no message at index %v", s.file.Path(), index)
+		}
+		message = list.Get(at)
+		list = message.Messages()
+	}
+	return &Decoder{message: message}, nil
 }
 
 // Decoder turns wire bytes of one message type into JSON.

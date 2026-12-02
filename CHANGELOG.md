@@ -3,6 +3,49 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.15.0 — 2026-12-02
+
+### Kafka
+
+- Schema Registry. A Kafka connection takes an optional Registry URL, with a
+  username and password for basic auth. Values written by the Confluent
+  protobuf serializer, a zero byte, a 4-byte schema ID and the message index
+  before the protobuf, are read with the schema the Registry holds for that
+  ID and shown as JSON with field names. Schemas that reference other subjects
+  work. Browse, Search topic and the CSV export use it.
+- Kizuna asks the Registry once per schema ID and keeps the schema. A failed
+  ID is asked again after a minute at the earliest. When the Registry is down,
+  the topic still opens and the values show as they did before.
+- **Test** in the connection wizard checks the Registry too. The background
+  health check does not, so a Registry outage never marks the connection down.
+  Only protobuf is read: Avro and JSON Schema values show as before.
+- **Add proto** reads values in the Confluent format as well: it skips the
+  header the serializer puts in front of the protobuf.
+- The **Add proto** dialog lists the last 10 `.proto` files attached or
+  removed anywhere. A click attaches one to the current topic, so a removed
+  file comes back without finding it on disk.
+- Control bytes in text values, keys and headers show as small red hex codes,
+  such as `00` or `1A`, instead of blanks or empty boxes. **Copy** still copies
+  the value as it is.
+- **Save loaded** writes every loaded message, narrowed by Filter loaded, to
+  one JSON file, in the same layout as the search export.
+
+### Connections
+
+- A deleted connection goes to **Recently deleted** under the connection list
+  for 30 days, counted from the delete, so a container restart or update
+  keeps it. **Restore** brings back its settings, password, folder, attached
+  `.proto` files and the links whose other end still exists. **Delete
+  forever** asks for a second click. The toast after a delete has **Undo**.
+- On an empty type tab, such as Kafka with no Kafka connections, **New Kafka
+  connection** opens the wizard straight on the Kafka form. **New** in the
+  header does the same on a type tab.
+
+### Postgres
+
+- An empty table shows its columns, types and filter row instead of a blank
+  page.
+
 ## v0.14.2 — 2026-11-30
 
 ### Postgres

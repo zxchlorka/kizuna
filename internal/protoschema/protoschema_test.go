@@ -193,3 +193,64 @@ func TestDecode(t *testing.T) {
 		})
 	}
 }
+
+// A schema from a registry arrives with the files it imports.
+func TestCompileFilesResolvesImport(t *testing.T) {
+	files := map[string]string{
+		"common.proto": `syntax = "proto3"; package demo.common; message Meta { string trace = 1; }`,
+		"event.proto": `syntax = "proto3"; package demo.v1; import "common.proto";
+message Event { demo.common.Meta meta = 1; int64 user_id = 2; }`,
+	}
+	schema, err := CompileFiles(context.Background(), "event.proto", files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoder, err := schema.MessageAt(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var value []byte
+	value = protowire.AppendTag(value, 1, protowire.BytesType)
+	value = protowire.AppendBytes(value, protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), "t-1"))
+	value = protowire.AppendTag(value, 2, protowire.VarintType)
+	value = protowire.AppendVarint(value, 7)
+
+	got, ok := decoder.Decode(value)
+	if want := `{"meta":{"trace":"t-1"},"user_id":7}`; !ok || got != want {
+		t.Fatalf("got %s %v, want %s", got, ok, want)
+	}
+}
+
+// Confluent indexes walk top-level messages, then nested ones.
+func TestMessageAt(t *testing.T) {
+	schema, err := Compile(context.Background(), "abc.proto", `syntax = "proto3"; package demo;
+message A {}
+message B { message C { string s = 1; } }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		index []int
+		want  string
+	}{
+		{nil, "demo.A"},
+		{[]int{}, "demo.A"},
+		{[]int{1}, "demo.B"},
+		{[]int{1, 0}, "demo.B.C"},
+		{[]int{2}, ""},
+		{[]int{1, 1}, ""},
+		{[]int{-1}, ""},
+	}
+	for _, tt := range tests {
+		decoder, err := schema.MessageAt(tt.index)
+		if tt.want == "" {
+			if err == nil {
+				t.Errorf("%v: want an error, got %s", tt.index, decoder.message.FullName())
+			}
+			continue
+		}
+		if err != nil || string(decoder.message.FullName()) != tt.want {
+			t.Errorf("%v: got %v %v, want %s", tt.index, decoder, err, tt.want)
+		}
+	}
+}

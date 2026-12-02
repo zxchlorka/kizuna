@@ -299,6 +299,12 @@ type DataOpts struct {
 	ValueDecoder PayloadDecoder `json:"-"`
 }
 
+// SchemaRegistryChecker is implemented by connectors with a Schema Registry to
+// check. The connection Test calls it; health checks do not.
+type SchemaRegistryChecker interface {
+	CheckSchemaRegistry(ctx context.Context) error
+}
+
 // PayloadDecoder turns a binary Kafka value, such as protobuf read with the
 // .proto contract attached to the topic, into JSON. ok is false when the value
 // is not of that type; it is then shown as it would be without the decoder.

@@ -36,6 +36,7 @@ func (c *KafkaConnector) ExportFields(
 	if progress == nil {
 		progress = func(int64, int64) {}
 	}
+	decoder = valueDecoder(ctx, c.registry, decoder)
 	columns, err := parseExportFields(fields)
 	if err != nil {
 		return err

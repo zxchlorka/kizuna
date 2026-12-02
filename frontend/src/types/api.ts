@@ -6,6 +6,8 @@ export interface KafkaConfig {
   sasl_mechanism?: string
   tls_enabled?: boolean
   tls_ca_pem?: string
+  // The server never sends the password back; blank on edit keeps it.
+  schema_registry?: { url: string; username?: string; password?: string }
 }
 export type PostgresSSLMode = 'disable' | 'prefer' | 'require' | 'verify-ca' | 'verify-full'
 

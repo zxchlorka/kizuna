@@ -88,6 +88,14 @@ func NewRouter(cfg *config.AppConfig, manager *connector.ConnectionManager) chi.
 		r.Put("/{id}", linksHandler.Update)
 	})
 
+	r.Route("/api/trash", func(r chi.Router) {
+		r.Get("/", connHandler.ListTrash)
+		r.Post("/{id}/restore", connHandler.RestoreTrashed)
+		r.Delete("/{id}", connHandler.PurgeTrashed)
+	})
+
+	r.Get("/api/protos/recent", dataHandler.ListRecentProtos)
+
 	r.Route("/api/folders", func(r chi.Router) {
 		r.Get("/", foldersHandler.List)
 		r.Post("/", foldersHandler.Create)
