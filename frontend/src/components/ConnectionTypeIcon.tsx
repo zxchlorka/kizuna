@@ -1,8 +1,8 @@
 import { cn } from '@/lib/utils'
-import type { ConnectionType } from '@/types/api'
+import type { ConnectionKind } from '@/lib/connectionKind'
 
 interface ConnectionTypeIconProps {
-  type: ConnectionType
+  type: ConnectionKind
   className?: string
 }
 
@@ -23,6 +23,27 @@ export function ConnectionTypeIcon({ type, className }: ConnectionTypeIconProps)
         <circle cx="17" cy="18.5" r="2.5" />
         <path d="M8.2 10.8 14.8 6.9" />
         <path d="M8.2 13.2 14.8 17.1" />
+      </svg>
+    )
+  }
+
+  if (type === 'dragonfly') {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        className={cn('text-violet-400', className)}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="4.5" r="1.5" />
+        <path d="M12 6V21" />
+        <ellipse cx="7.25" cy="8.5" rx="4.25" ry="1.5" transform="rotate(-14 7.25 8.5)" />
+        <ellipse cx="16.75" cy="8.5" rx="4.25" ry="1.5" transform="rotate(14 16.75 8.5)" />
+        <ellipse cx="7.75" cy="12" rx="3.75" ry="1.3" transform="rotate(14 7.75 12)" />
+        <ellipse cx="16.25" cy="12" rx="3.75" ry="1.3" transform="rotate(-14 16.25 12)" />
       </svg>
     )
   }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
+import { connectionKind } from '@/lib/connectionKind'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { parentConnectionId } from '@/lib/databaseConnection'
 import { buildPaletteEntries, mergeNamespaces, redisSeparator, searchPalette, topNamespaces, type PaletteEntry } from '@/lib/commandPalette'
@@ -92,7 +93,7 @@ export function CommandPalette() {
 
   const entries = useMemo(() => (open ? buildPaletteEntries(connections, treeItems, namespaces, folders) : []), [open, connections, treeItems, namespaces, folders])
   const results = useMemo(() => searchPalette(entries, query), [entries, query])
-  const typeById = useMemo(() => new Map(connections.map((c) => [c.id, c.type])), [connections])
+  const typeById = useMemo(() => new Map(connections.map((c) => [c.id, connectionKind(c)])), [connections])
 
   useEffect(() => setActive(0), [query])
   useEffect(() => {

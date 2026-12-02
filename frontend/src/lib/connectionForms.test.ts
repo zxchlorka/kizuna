@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildConnectionInput, createConnectionForm, createConnectionFormFromConnection, type ConnectionFormValues } from '@/lib/connectionForms'
-import type { Connection, KafkaConnectionInput } from '@/types/api'
+import type { Connection, KafkaConnectionInput, RedisConnectionInput } from '@/types/api'
 
 describe('kafka schema registry', () => {
   const kafkaInput = (patch: Partial<ConnectionFormValues>) =>
@@ -28,5 +28,27 @@ describe('kafka schema registry', () => {
     } as unknown as Connection
     const form = createConnectionFormFromConnection(connection)
     expect([form.kafkaRegistryUrl, form.kafkaRegistryUsername, form.kafkaRegistryPassword]).toEqual(['http://sr:8081', 'u', ''])
+  })
+})
+
+describe('redis flavor', () => {
+  const redisInput = (patch: Partial<ConnectionFormValues>) =>
+    buildConnectionInput({ ...createConnectionForm('redis'), ...patch }) as RedisConnectionInput
+
+  it('sends dragonfly and leaves plain redis out', () => {
+    expect(redisInput({ redisFlavor: 'dragonfly' }).redis_config.flavor).toBe('dragonfly')
+    expect(redisInput({}).redis_config.flavor).toBeUndefined()
+  })
+
+  it('fills the form from a stored Dragonfly connection', () => {
+    const connection = {
+      id: 'r1',
+      name: 'cache',
+      type: 'redis',
+      host: 'localhost',
+      port: 6379,
+      redis_config: { mode: 'standalone', flavor: 'dragonfly' },
+    } as unknown as Connection
+    expect(createConnectionFormFromConnection(connection).redisFlavor).toBe('dragonfly')
   })
 })

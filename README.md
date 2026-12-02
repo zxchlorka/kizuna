@@ -82,7 +82,7 @@ The frontend is embedded in one Go binary; the app listens on port `9090`.
 
 ## Connections
 
-Connect all three source types from one wizard: **PostgreSQL**, **Redis**, and **Kafka**. Redis supports standalone, Cluster, and Sentinel; Kafka supports multiple brokers, SASL, and TLS with a custom CA bundle; PostgreSQL supports TLS up to `verify-full` and filling the form from a pasted connection string.
+Connect all three source types from one wizard: **PostgreSQL**, **Redis**, and **Kafka**. Redis supports standalone, Cluster, and Sentinel, and a Redis connection can be marked as Dragonfly to get its own icon; Kafka supports multiple brokers, SASL, and TLS with a custom CA bundle; PostgreSQL supports TLS up to `verify-full` and filling the form from a pasted connection string.
 
 - Connections can be searched, filtered, and grouped by tag. A connection tagged `production` opens under a warning banner.
 - The address bar carries the open object and its filters, so an investigation can be handed to a teammate as a link.

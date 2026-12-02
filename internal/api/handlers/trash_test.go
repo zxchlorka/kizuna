@@ -112,3 +112,18 @@ func mustTime(value string) (t time.Time) {
 	}
 	return t
 }
+
+func TestTrashListShowsRedisFlavor(t *testing.T) {
+	handler := newTestConnectionsHandler(t, []config.ConnectionConfig{
+		{ID: "cache-1", Name: "cache", Type: "redis", RedisConfig: &config.RedisConfig{Flavor: config.RedisFlavorDragonfly}},
+	})
+	req := withRouteParams(httptest.NewRequest(http.MethodDelete, "/", nil), map[string]string{"id": "cache-1"})
+	handler.Delete(httptest.NewRecorder(), req)
+
+	rec := httptest.NewRecorder()
+	handler.ListTrash(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	var list []trashEntryResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil || len(list) != 1 || list[0].Flavor != "dragonfly" {
+		t.Fatalf("list = %+v, %v", list, err)
+	}
+}
