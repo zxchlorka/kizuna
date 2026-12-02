@@ -137,6 +137,55 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
           </div>
         )}
       </div>
+
+      <div className="space-y-3 rounded-sm border border-border bg-muted/10 px-3 py-3">
+        <div>
+          <label
+            htmlFor="kafka-registry-url"
+            className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+          >
+            Schema Registry
+          </label>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Optional. Reads protobuf values written by the Confluent serializer.
+          </p>
+        </div>
+        <Input
+          id="kafka-registry-url"
+          value={form.kafkaRegistryUrl}
+          onChange={(event) => onChange({ kafkaRegistryUrl: event.target.value })}
+          placeholder="http://schema-registry:8081"
+          className="font-mono text-xs"
+          spellCheck={false}
+        />
+        {form.kafkaRegistryUrl.trim() !== '' && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                Username
+              </label>
+              <Input
+                value={form.kafkaRegistryUsername}
+                onChange={(event) => onChange({ kafkaRegistryUsername: event.target.value })}
+                placeholder="No authentication"
+                className="font-mono"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                Password
+              </label>
+              <Input
+                type="password"
+                value={form.kafkaRegistryPassword}
+                onChange={(event) => onChange({ kafkaRegistryPassword: event.target.value })}
+                placeholder={isEdit ? 'Leave blank to keep current' : '••••••••'}
+                className="font-mono"
+              />
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
