@@ -87,6 +87,7 @@ Connect all three source types from one wizard: **PostgreSQL**, **Redis**, and *
 - Connections can be searched, filtered, and grouped by tag. A connection tagged `production` opens under a warning banner.
 - The address bar carries the open object and its filters, so an investigation can be handed to a teammate as a link.
 - Tabs and SQL drafts survive a page reload.
+- A deleted connection stays in **Recently deleted** for 30 days and comes back with its links and folder; the toast after a delete has **Undo**.
 
 <p align="center">
     <picture>
@@ -161,7 +162,8 @@ The producer can send one message, a batch of comma-separated JSON objects in **
 - Seek by offset or time, and read newest-first or oldest-first.
 - Chosen JSON fields can be shown as their own columns.
 - Export chosen JSON fields of a topic to CSV, within the partition, range, and filters set in the toolbar, with progress shown while it runs.
-- Attach a `.proto` file to a topic to read its protobuf messages as JSON, with columns, search, and export working on them.
+- Attach a `.proto` file to a topic to read its protobuf messages as JSON, with columns, search, and export working on them. Files used before are one click away.
+- With a Schema Registry set on the connection, values written by the Confluent protobuf serializer are read with the schema their header names, references included.
 - Reset a consumer group's offsets to the start, the end, or a point in time; before anything is sent, you see how many messages the group will re-read or skip.
 - The Config tab shows every topic setting with where its value comes from and what it would be without the override.
 
