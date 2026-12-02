@@ -1,5 +1,7 @@
 export type ConnectionType = 'postgres' | 'redis' | 'kafka'
 export type RedisMode = 'standalone' | 'cluster' | 'sentinel'
+// Dragonfly speaks the Redis protocol; the flavor only changes how the connection looks.
+export type RedisFlavor = 'redis' | 'dragonfly'
 
 export interface KafkaConfig {
   brokers: string[]
@@ -23,6 +25,7 @@ export interface PostgresConfig {
 
 export interface RedisConfig {
   mode?: RedisMode
+  flavor?: RedisFlavor
   address?: string
   addresses?: string[]
   sentinel_addrs?: string[]

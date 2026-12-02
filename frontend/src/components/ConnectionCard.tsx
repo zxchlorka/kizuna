@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Activity, FolderInput, Lock, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
+import { connectionKind, type ConnectionKind } from '@/lib/connectionKind'
 import { DeleteConnectionDialog } from '@/components/DeleteConnectionDialog'
 import { MoveToFolderItems } from '@/components/folders/MoveToFolderItems'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -19,7 +20,32 @@ interface ConnectionCardProps {
   onEdit: (connection: Connection) => void
 }
 
+// Accent per kind: the left stripe, the icon tile and the type badge.
+const KIND_STYLES: Record<ConnectionKind, { stripe: string; tile: string; badge: string }> = {
+  postgres: {
+    stripe: 'bg-blue-500/20 group-hover:bg-blue-500/50',
+    tile: 'border-blue-500/15 bg-blue-500/5 group-hover:border-blue-500/30',
+    badge: 'border-blue-500/15 bg-blue-500/5 text-blue-600 dark:text-blue-400/60',
+  },
+  redis: {
+    stripe: 'bg-red-500/20 group-hover:bg-red-500/45',
+    tile: 'border-red-500/15 bg-red-500/5 group-hover:border-red-500/30',
+    badge: 'border-red-500/20 bg-red-500/5 text-red-600 dark:text-red-400/70',
+  },
+  dragonfly: {
+    stripe: 'bg-violet-500/20 group-hover:bg-violet-500/45',
+    tile: 'border-violet-500/15 bg-violet-500/5 group-hover:border-violet-500/30',
+    badge: 'border-violet-500/20 bg-violet-500/5 text-violet-600 dark:text-violet-400/70',
+  },
+  kafka: {
+    stripe: 'bg-orange-500/20 group-hover:bg-orange-500/45',
+    tile: 'border-orange-500/15 bg-orange-500/5 group-hover:border-orange-500/30',
+    badge: 'border-orange-500/20 bg-orange-500/5 text-orange-600 dark:text-orange-400/70',
+  },
+}
+
 export function ConnectionCard({ connection, onDelete, onEdit }: ConnectionCardProps) {
+  const kind = connectionKind(connection)
   const navigate = useNavigate()
   const pushToast = useToastStore((state) => state.push)
   const healthEntry = useConnectionHealthStore((state) => state.entries[connection.id])
@@ -150,11 +176,7 @@ export function ConnectionCard({ connection, onDelete, onEdit }: ConnectionCardP
         <div
           className={cn(
             'absolute bottom-0 left-0 top-0 w-[2px] transition-colors duration-200',
-            connection.type === 'redis'
-              ? 'bg-red-500/20 group-hover:bg-red-500/45'
-              : connection.type === 'kafka'
-                ? 'bg-orange-500/20 group-hover:bg-orange-500/45'
-                : 'bg-blue-500/20 group-hover:bg-blue-500/50'
+KIND_STYLES[kind].stripe
           )}
         />
 
@@ -163,14 +185,10 @@ export function ConnectionCard({ connection, onDelete, onEdit }: ConnectionCardP
             <div
               className={cn(
                 'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border transition-colors duration-200',
-                connection.type === 'redis'
-                  ? 'border-red-500/15 bg-red-500/5 group-hover:border-red-500/30'
-                  : connection.type === 'kafka'
-                    ? 'border-orange-500/15 bg-orange-500/5 group-hover:border-orange-500/30'
-                    : 'border-blue-500/15 bg-blue-500/5 group-hover:border-blue-500/30'
+KIND_STYLES[kind].tile
               )}
             >
-              <ConnectionTypeIcon type={connection.type || 'postgres'} className="h-4 w-4" />
+              <ConnectionTypeIcon type={kind} className="h-4 w-4" />
             </div>
 
             <div className="min-w-0 flex-1">
@@ -273,14 +291,10 @@ export function ConnectionCard({ connection, onDelete, onEdit }: ConnectionCardP
               <span
                 className={cn(
                   'rounded-sm border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em]',
-                  connection.type === 'redis'
-                    ? 'border-red-500/20 bg-red-500/5 text-red-600 dark:text-red-400/70'
-                    : connection.type === 'kafka'
-                      ? 'border-orange-500/20 bg-orange-500/5 text-orange-600 dark:text-orange-400/70'
-                      : 'border-blue-500/15 bg-blue-500/5 text-blue-600 dark:text-blue-400/60'
+KIND_STYLES[kind].badge
                 )}
               >
-                {connection.type || 'postgres'}
+                {kind}
               </span>
               {connection.read_only && (
                 <span className="inline-flex items-center gap-1 rounded-sm border border-amber-500/30 bg-amber-500/5 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-amber-500/80">

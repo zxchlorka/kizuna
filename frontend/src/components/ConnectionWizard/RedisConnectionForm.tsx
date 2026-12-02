@@ -5,8 +5,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { ConnectionTagsField } from '@/components/ConnectionWizard/ConnectionTagsField'
+import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
 import { cn } from '@/lib/utils'
 import type { ConnectionFormValues } from '@/lib/connectionForms'
+import type { RedisFlavor } from '@/types/api'
+
+const REDIS_FLAVORS: Array<{ value: RedisFlavor; label: string }> = [
+  { value: 'redis', label: 'Redis' },
+  { value: 'dragonfly', label: 'Dragonfly' },
+]
 
 interface RedisConnectionFormProps {
   form: ConnectionFormValues
@@ -67,6 +74,33 @@ export function RedisConnectionForm({ form, onChange, isEdit }: RedisConnectionF
           Tags
         </label>
         <ConnectionTagsField value={form.tagsText} onChange={(value) => onChange({ tagsText: value })} />
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Server</span>
+          <p className="mt-1 text-[11px] text-muted-foreground">Dragonfly connects the same way; it only gets its own icon.</p>
+        </div>
+        <div role="radiogroup" aria-label="Server" className="flex shrink-0 rounded-sm border border-border p-0.5">
+          {REDIS_FLAVORS.map((flavor) => (
+            <button
+              key={flavor.value}
+              type="button"
+              role="radio"
+              aria-checked={form.redisFlavor === flavor.value}
+              onClick={() => onChange({ redisFlavor: flavor.value })}
+              className={cn(
+                'flex items-center gap-1.5 rounded-[3px] px-2.5 py-1 font-mono text-xs transition-colors',
+                form.redisFlavor === flavor.value
+                  ? 'bg-muted text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <ConnectionTypeIcon type={flavor.value} className="h-3.5 w-3.5" />
+              {flavor.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="space-y-2 rounded-sm border border-border bg-muted/10 px-3 py-3">

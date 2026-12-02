@@ -3,6 +3,17 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.15.1 — 2026-12-02
+
+### Redis
+
+- A Redis connection can be marked as Dragonfly. **Server** in the
+  connection form switches between Redis and Dragonfly. A Dragonfly
+  connection gets a violet dragonfly icon and a `DRAGONFLY` badge on its
+  card, in the open connection chips, in ⌘K and in Recently deleted. It
+  connects the same way as before, so switching does not ask for a new
+  **Test**. Existing connections stay Redis until switched in Edit.
+
 ## v0.15.0 — 2026-12-02
 
 ### Kafka
