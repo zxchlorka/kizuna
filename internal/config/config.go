@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 )
 
@@ -55,11 +56,13 @@ type LinkConfig struct {
 
 type AppConfig struct {
 	mu            sync.RWMutex
-	Connections   []ConnectionConfig `json:"connections"`
-	Links         []LinkConfig       `json:"links,omitempty"`
-	Folders       []FolderConfig     `json:"folders,omitempty"`
-	TopicProtos   []TopicProtoConfig `json:"topic_protos,omitempty"`
-	EncryptionKey string             `json:"encryption_key"`
+	Connections   []ConnectionConfig  `json:"connections"`
+	Links         []LinkConfig        `json:"links,omitempty"`
+	Folders       []FolderConfig      `json:"folders,omitempty"`
+	TopicProtos   []TopicProtoConfig  `json:"topic_protos,omitempty"`
+	Trash         []TrashedConnection `json:"trash,omitempty"`
+	RecentProtos  []RecentProto       `json:"recent_protos,omitempty"`
+	EncryptionKey string              `json:"encryption_key"`
 	path          string
 }
 
@@ -79,6 +82,7 @@ func Load(path string) (*AppConfig, error) {
 	}
 	cfg.path = path
 	cfg.normalizeFolders()
+	cfg.purgeExpiredTrash(time.Now())
 	return cfg, nil
 }
 
@@ -125,31 +129,48 @@ func (c *AppConfig) AddConnection(conn ConnectionConfig) {
 func (c *AppConfig) RemoveConnectionCascade(id string) (bool, []string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	_, links, _, removed := c.removeConnectionLocked(id)
+	return removed, linkIDsOf(links)
+}
 
-	removed := false
-	for i, conn := range c.Connections {
-		if conn.ID == id {
-			c.Connections = append(c.Connections[:i], c.Connections[i+1:]...)
-			removed = true
-			break
-		}
+// removeConnectionLocked takes the connection out with its links and topic
+// contracts and returns them. The caller holds c.mu.
+func (c *AppConfig) removeConnectionLocked(id string) (ConnectionConfig, []LinkConfig, []TopicProtoConfig, bool) {
+	index := slices.IndexFunc(c.Connections, func(conn ConnectionConfig) bool { return conn.ID == id })
+	if index < 0 {
+		return ConnectionConfig{}, nil, nil, false
 	}
-	if !removed {
-		return false, nil
-	}
+	removed := c.Connections[index]
+	c.Connections = slices.Delete(c.Connections, index, index+1)
 
-	var removedLinkIDs []string
+	var links []LinkConfig
 	kept := make([]LinkConfig, 0, len(c.Links))
 	for _, link := range c.Links {
 		if link.SourceConnID == id || link.TargetConnID == id || IsDatabaseOf(link.SourceConnID, id) || IsDatabaseOf(link.TargetConnID, id) {
-			removedLinkIDs = append(removedLinkIDs, link.ID)
+			links = append(links, link)
 			continue
 		}
 		kept = append(kept, link)
 	}
 	c.Links = kept
-	c.TopicProtos = slices.DeleteFunc(c.TopicProtos, func(proto TopicProtoConfig) bool { return proto.ConnID == id })
-	return true, removedLinkIDs
+
+	var protos []TopicProtoConfig
+	c.TopicProtos = slices.DeleteFunc(c.TopicProtos, func(proto TopicProtoConfig) bool {
+		if proto.ConnID == id {
+			protos = append(protos, proto)
+			return true
+		}
+		return false
+	})
+	return removed, links, protos, true
+}
+
+func linkIDsOf(links []LinkConfig) []string {
+	var ids []string
+	for _, link := range links {
+		ids = append(ids, link.ID)
+	}
+	return ids
 }
 
 func (c *AppConfig) GetConnection(id string) (ConnectionConfig, bool) {
