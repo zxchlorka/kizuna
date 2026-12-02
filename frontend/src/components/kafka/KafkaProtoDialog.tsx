@@ -1,9 +1,17 @@
-import { useRef, useState } from 'react'
-import { FileUp, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { FileCode2, FileUp, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { removeTopicProto, saveTopicProto, type TopicProto } from '@/stores/kafkaProto'
+import { timeAgo } from '@/lib/trashTime'
+import {
+  fetchRecentProtos,
+  removeTopicProto,
+  saveTopicProto,
+  shortMessageName,
+  type RecentProto,
+  type TopicProto,
+} from '@/stores/kafkaProto'
 
 interface KafkaProtoDialogProps {
   open: boolean
@@ -19,6 +27,24 @@ export function KafkaProtoDialog({ open, onOpenChange, connId, topic, proto, onC
   const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [recent, setRecent] = useState<RecentProto[]>([])
+
+  // Read on every open and after every change: a removal adds the file here.
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    fetchRecentProtos()
+      .then((list) => !cancelled && setRecent(list))
+      .catch(() => !cancelled && setRecent([]))
+    return () => {
+      cancelled = true
+    }
+  }, [open, proto])
+
+  // The file attached here now is not offered again.
+  const offered = recent.filter(
+    (item) => !(proto && item.conn_id === connId && item.topic === topic && item.file_name === proto.file_name)
+  )
 
   const run = async (action: () => Promise<TopicProto | null>) => {
     setBusy(true)
@@ -76,6 +102,37 @@ export function KafkaProtoDialog({ open, onOpenChange, connId, topic, proto, onC
               </Select>
             </dd>
           </dl>
+        )}
+
+        {offered.length > 0 && (
+          <div>
+            <p className="mb-1.5 font-mono text-[11px] text-muted-foreground">Recent files</p>
+            <ul className="max-h-48 divide-y divide-border/60 overflow-auto rounded-sm border border-border/80">
+              {offered.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void run(() => saveTopicProto(connId, topic, { recent_id: item.id }))}
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-amber-500/8 disabled:opacity-50"
+                    title={`Attach ${item.file_name} to ${topic}`}
+                  >
+                    <FileCode2 className="h-3.5 w-3.5 shrink-0 text-amber-500/80" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-mono text-xs text-foreground">
+                        {item.file_name}
+                        <span className="text-muted-foreground"> {shortMessageName(item.message)}</span>
+                      </span>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {item.topic === topic && item.conn_id === connId ? 'This topic' : `On ${item.topic}`},{' '}
+                        {timeAgo(item.used_at, new Date())}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {error && (
