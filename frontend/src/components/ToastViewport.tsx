@@ -40,6 +40,18 @@ export function ToastViewport() {
                 <p className="font-mono text-xs font-semibold">{toast.title}</p>
                 {toast.message && <p className="mt-1 text-xs opacity-90">{toast.message}</p>}
               </div>
+              {toast.action && (
+                <button
+                  type="button"
+                  className="shrink-0 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-1 font-mono text-[11px] font-medium text-amber-500 transition-colors hover:border-amber-500/70 hover:bg-amber-500/20"
+                  onClick={() => {
+                    dismiss(toast.id)
+                    toast.action?.onClick()
+                  }}
+                >
+                  {toast.action.label}
+                </button>
+              )}
               <button
                 type="button"
                 className="rounded-sm p-1 opacity-70 transition-opacity hover:opacity-100"
