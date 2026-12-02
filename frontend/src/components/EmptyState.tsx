@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Database, FileSearch, Table2, SearchX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -11,6 +12,9 @@ interface EmptyStateProps {
   compact?: boolean
   actionLabel?: string
   onAction?: () => void
+  // Replace the icon and the single action, for a state whose way out is a button.
+  hideIcon?: boolean
+  children?: ReactNode
   className?: string
 }
 
@@ -44,6 +48,8 @@ export function EmptyState({
   compact = false,
   actionLabel,
   onAction,
+  hideIcon = false,
+  children,
   className,
 }: EmptyStateProps) {
   const preset = content[variant]
@@ -57,12 +63,15 @@ export function EmptyState({
         className
       )}
     >
-      <div className={cn('mb-3 flex items-center justify-center rounded-sm border border-border bg-muted/30', compact ? 'h-10 w-10' : 'h-14 w-14')}>
-        <Icon className={cn('text-accent-amber', compact ? 'h-4 w-4' : 'h-5 w-5')} />
-      </div>
+      {!hideIcon && (
+        <div className={cn('mb-3 flex items-center justify-center rounded-sm border border-border bg-muted/30', compact ? 'h-10 w-10' : 'h-14 w-14')}>
+          <Icon className={cn('text-accent-amber', compact ? 'h-4 w-4' : 'h-5 w-5')} />
+        </div>
+      )}
       <p className={cn('font-mono text-foreground', compact ? 'text-xs' : 'text-sm')}>{title ?? preset.title}</p>
       <p className={cn('mt-1 max-w-sm text-muted-foreground', compact ? 'text-[11px]' : 'text-xs')}>{description ?? preset.description}</p>
-      {actionLabel && onAction && (
+      {children}
+      {!children && actionLabel && onAction && (
         <Button size="sm" variant="outline" className="mt-4 h-8 gap-2 font-mono text-xs" onClick={onAction}>
           {actionLabel}
         </Button>
