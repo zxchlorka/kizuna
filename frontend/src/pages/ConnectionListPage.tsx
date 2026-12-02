@@ -16,6 +16,7 @@ import { ConnectionFolderTree } from '@/components/folders/ConnectionFolderTree'
 import { ConnectionWizard } from '@/components/ConnectionWizard'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorBanner } from '@/components/ErrorBanner'
+import { RecentlyDeleted } from '@/components/RecentlyDeleted'
 import { LoadingSkeleton } from '@/components/LoadingSkeleton'
 import type { Connection, ConnectionType } from '@/types/api'
 import { HEALTH_POLL_MS, useConnectionHealthStore } from '@/stores/connectionHealth'
@@ -425,6 +426,8 @@ export default function ConnectionListPage() {
             )}
           </>
         )}
+
+        {!loading && !error && <RecentlyDeleted />}
       </main>
 
       {/* On a type tab a new connection is of that type. */}
