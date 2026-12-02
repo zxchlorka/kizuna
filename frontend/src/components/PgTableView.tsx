@@ -943,7 +943,9 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
           <div className="flex-1 overflow-auto p-2">
             <LoadingSkeleton variant="table" />
           </div>
-        ) : total === 0 ? (
+        ) : total === 0 && columns.length === 0 ? (
+          // An empty table still has columns, and the grid shows them with its
+          // own empty row: without the header nothing says what the table holds.
           <div className="flex flex-1 items-center justify-center p-4">
             <div className="w-full max-w-md">
               <EmptyState
