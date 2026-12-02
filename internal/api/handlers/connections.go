@@ -397,8 +397,9 @@ func (h *ConnectionsHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	// Cascade: a link whose source or target connection is gone can never resolve,
 	// so it is removed in the same config mutation. Without this the link stayed in
-	// config.json forever and came back on every restart.
-	removed, removedLinkIDs := h.cfg.RemoveConnectionCascade(id)
+	// config.json forever and came back on every restart. The connection and what
+	// went with it stay in the trash, so a restore can bring them back.
+	removed, removedLinkIDs := h.cfg.TrashConnection(id, time.Now())
 	if !removed {
 		writeError(w, http.StatusNotFound, "connection not found")
 		return

@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/zxchlorka/kizuna/internal/config"
@@ -25,6 +26,18 @@ type topicProtoRequest struct {
 	// message alone.
 	Source  string `json:"source"`
 	Message string `json:"message"`
+	// RecentID attaches a file from the recent list instead of Source.
+	RecentID string `json:"recent_id"`
+}
+
+// recentProtoResponse leaves the source out: the list only names the files.
+type recentProtoResponse struct {
+	ID       string    `json:"id"`
+	FileName string    `json:"file_name"`
+	Message  string    `json:"message"`
+	ConnID   string    `json:"conn_id"`
+	Topic    string    `json:"topic"`
+	UsedAt   time.Time `json:"used_at"`
 }
 
 type topicProtoResponse struct {
@@ -90,7 +103,17 @@ func (h *DataHandler) PutTopicProto(w http.ResponseWriter, r *http.Request) {
 	}
 
 	attached := config.TopicProtoConfig{ConnID: id, Topic: topic, FileName: path.Base(req.FileName), Source: req.Source}
-	if req.Source == "" {
+	if req.RecentID != "" {
+		recent, ok := h.cfg.RecentProto(req.RecentID)
+		if !ok {
+			writeError(w, http.StatusNotFound, "the .proto is no longer in the recent list")
+			return
+		}
+		attached.FileName, attached.Source = recent.FileName, recent.Source
+		if req.Message == "" {
+			req.Message = recent.Message
+		}
+	} else if req.Source == "" {
 		current, ok := h.cfg.GetTopicProto(id, topic)
 		if !ok {
 			writeError(w, http.StatusBadRequest, "source is required: the topic has no .proto attached yet")
@@ -117,6 +140,7 @@ func (h *DataHandler) PutTopicProto(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.cfg.SetTopicProto(attached)
+	h.cfg.RememberProto(attached, time.Now())
 	if err := h.cfg.Save(h.cfg.GetPath()); err != nil {
 		slog.Error("failed to save config", "error", err)
 		writeError(w, http.StatusInternalServerError, "failed to save configuration")
@@ -130,7 +154,13 @@ func (h *DataHandler) DeleteTopicProto(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if h.cfg.RemoveTopicProto(chi.URLParam(r, "id"), topic) {
+	id := chi.URLParam(r, "id")
+	removed, attached := h.cfg.GetTopicProto(id, topic)
+	if h.cfg.RemoveTopicProto(id, topic) {
+		// Kept so the file can be attached again without finding it on disk.
+		if attached {
+			h.cfg.RememberProto(removed, time.Now())
+		}
 		if err := h.cfg.Save(h.cfg.GetPath()); err != nil {
 			slog.Error("failed to save config", "error", err)
 			writeError(w, http.StatusInternalServerError, "failed to save configuration")
@@ -159,4 +189,22 @@ func (h *DataHandler) topicValueDecoder(ctx context.Context, connID, topic strin
 		return nil, err
 	}
 	return decoder, nil
+}
+
+// ListRecentProtos names the .proto files attached or removed lately, newest
+// first, for attaching one again.
+func (h *DataHandler) ListRecentProtos(w http.ResponseWriter, r *http.Request) {
+	recent := h.cfg.GetRecentProtos()
+	list := make([]recentProtoResponse, 0, len(recent))
+	for _, proto := range recent {
+		list = append(list, recentProtoResponse{
+			ID:       proto.ID,
+			FileName: proto.FileName,
+			Message:  proto.Message,
+			ConnID:   proto.ConnID,
+			Topic:    proto.Topic,
+			UsedAt:   proto.UsedAt,
+		})
+	}
+	writeJSON(w, http.StatusOK, list)
 }
