@@ -104,6 +104,11 @@ func (h *ConnectionsHandler) Create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to encrypt ssl client key")
 		return
 	}
+	if err := h.prepareRegistryPassword(req.KafkaConfig, ""); err != nil {
+		slog.Error("failed to encrypt schema registry password", "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to encrypt schema registry password")
+		return
+	}
 
 	// Generate UUID
 	id := generateID()
@@ -154,6 +159,11 @@ func (h *ConnectionsHandler) TestConfig(w http.ResponseWriter, r *http.Request) 
 	if err := h.prepareClientKey(req.PostgresConfig, h.storedClientKey(req.ID)); err != nil {
 		slog.Error("failed to encrypt ssl client key", "error", err)
 		writeError(w, http.StatusInternalServerError, "failed to encrypt ssl client key")
+		return
+	}
+	if err := h.prepareRegistryPassword(req.KafkaConfig, h.storedRegistryPassword(req.ID)); err != nil {
+		slog.Error("failed to encrypt schema registry password", "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to encrypt schema registry password")
 		return
 	}
 
@@ -263,11 +273,13 @@ func (h *ConnectionsHandler) Update(w http.ResponseWriter, r *http.Request) {
 		existing.ReadOnly = *req.ReadOnly
 	}
 	if req.KafkaConfig != nil {
-		existing.KafkaConfig = req.KafkaConfig.Clone()
-		if existing.KafkaConfig != nil {
-			normalized := existing.KafkaConfig.Normalize()
-			existing.KafkaConfig = &normalized
+		incoming := req.KafkaConfig.Clone()
+		if err := h.prepareRegistryPassword(incoming, h.storedRegistryPassword(id)); err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to encrypt schema registry password")
+			return
 		}
+		normalized := incoming.Normalize()
+		existing.KafkaConfig = &normalized
 	}
 	if existing.Type != "postgres" {
 		existing.PostgresConfig = nil
@@ -592,6 +604,37 @@ func (h *ConnectionsHandler) storedClientKey(id string) string {
 	return existing.PostgresConfig.SSLClientKey
 }
 
+// prepareRegistryPassword encrypts the Schema Registry password for storage, in
+// place. An empty password keeps the stored one, as prepareClientKey does.
+func (h *ConnectionsHandler) prepareRegistryPassword(kafkaCfg *config.KafkaConfig, stored string) error {
+	if kafkaCfg == nil || kafkaCfg.SchemaRegistry == nil {
+		return nil
+	}
+	if kafkaCfg.SchemaRegistry.Password == "" {
+		kafkaCfg.SchemaRegistry.Password = stored
+		return nil
+	}
+	encrypted, err := config.Encrypt(h.cfg.EncryptionKey, kafkaCfg.SchemaRegistry.Password)
+	if err != nil {
+		return err
+	}
+	kafkaCfg.SchemaRegistry.Password = encrypted
+	return nil
+}
+
+// storedRegistryPassword returns the encrypted Registry password already saved
+// for a connection, or "" when there is none to carry over.
+func (h *ConnectionsHandler) storedRegistryPassword(id string) string {
+	if id == "" {
+		return ""
+	}
+	existing, ok := h.cfg.GetConnection(id)
+	if !ok || existing.KafkaConfig == nil || existing.KafkaConfig.SchemaRegistry == nil {
+		return ""
+	}
+	return existing.KafkaConfig.SchemaRegistry.Password
+}
+
 func buildConnectionConfig(req connectionRequest, password string) config.ConnectionConfig {
 	cfg := config.ConnectionConfig{
 		ID:             req.ID,
@@ -649,6 +692,9 @@ func buildConnectionResponse(conn config.ConnectionConfig) connectionResponse {
 		// The private key stays on the server. The certificate does not: it is not
 		// secret, and the form uses its presence to say a key is stored.
 		resp.PostgresConfig.SSLClientKey = ""
+	}
+	if resp.KafkaConfig != nil && resp.KafkaConfig.SchemaRegistry != nil {
+		resp.KafkaConfig.SchemaRegistry.Password = ""
 	}
 	if conn.RedisConfig != nil {
 		resp.Mode = conn.RedisConfig.Mode
