@@ -57,6 +57,16 @@ function buildConnectionTestKey(form: ConnectionFormValues, isEdit: boolean) {
             sasl_mechanism: input.kafka_config.sasl_mechanism ?? '',
             tls_enabled: input.kafka_config.tls_enabled ?? false,
             tls_ca_pem: input.kafka_config.tls_ca_pem ?? '',
+            schema_registry: input.kafka_config.schema_registry
+              ? {
+                  url: input.kafka_config.schema_registry.url,
+                  username: input.kafka_config.schema_registry.username ?? '',
+                  password:
+                    isEdit && !input.kafka_config.schema_registry.password
+                      ? unchangedPasswordToken
+                      : (input.kafka_config.schema_registry.password ?? ''),
+                }
+              : null,
           }
         : null,
   })
