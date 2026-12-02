@@ -44,7 +44,8 @@ export function DeleteConnectionDialog({
               <DialogDescription className="mt-2 text-sm leading-6 text-muted-foreground">
                 This deletes the saved connection{' '}
                 <span className="font-mono text-foreground">{connectionName}</span>, its open tabs, and all
-                cross-source links where it is a source or target.
+                cross-source links where it is a source or target. Recently deleted keeps it for 30 days, links
+                included.
                 {linkCount !== undefined && linkCount > 0 && (
                   <span className="mt-2 block font-mono text-[11px] text-amber-600 dark:text-amber-400">
                     {linkCount} {linkCount === 1 ? 'link' : 'links'} will also be removed

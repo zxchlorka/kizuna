@@ -30,6 +30,9 @@ export interface ConnectionFormValues {
   kafkaBrokersText: string
   kafkaSaslMechanism: string
   kafkaTlsCaPem: string
+  kafkaRegistryUrl: string
+  kafkaRegistryUsername: string
+  kafkaRegistryPassword: string
   pgSslMode: PostgresSSLMode
   pgSslRootCert: string
   pgSslClientCert: string
@@ -56,6 +59,9 @@ const postgresDefaults: ConnectionFormValues = {
   kafkaBrokersText: '',
   kafkaSaslMechanism: '',
   kafkaTlsCaPem: '',
+  kafkaRegistryUrl: '',
+  kafkaRegistryUsername: '',
+  kafkaRegistryPassword: '',
   // libpq's own default, and what a new connection should try: TLS when the
   // server offers it, plaintext when it does not. Connections stored before
   // this setting existed stay on "disable", which the server fills in for them.
@@ -167,6 +173,9 @@ export function createConnectionFormFromConnection(connection?: Connection): Con
     kafkaBrokersText: connection.kafka_config?.brokers?.join('\n') ?? '',
     kafkaSaslMechanism: connection.kafka_config?.sasl_mechanism ?? '',
     kafkaTlsCaPem: connection.kafka_config?.tls_ca_pem ?? '',
+    kafkaRegistryUrl: connection.kafka_config?.schema_registry?.url ?? '',
+    kafkaRegistryUsername: connection.kafka_config?.schema_registry?.username ?? '',
+    kafkaRegistryPassword: '',
     pgSslMode: connection.postgres_config?.ssl_mode ?? 'disable',
     pgSslRootCert: connection.postgres_config?.ssl_root_cert ?? '',
     pgSslClientCert: connection.postgres_config?.ssl_client_cert ?? '',
@@ -242,6 +251,14 @@ export function buildConnectionInput(form: ConnectionFormValues): ConnectionInpu
       sasl_mechanism: form.kafkaSaslMechanism,
       tls_enabled: form.tlsEnabled,
       tls_ca_pem: form.kafkaTlsCaPem.trim(),
+    }
+    const registryUrl = form.kafkaRegistryUrl.trim()
+    if (registryUrl !== '') {
+      kafkaConfig.schema_registry = {
+        url: registryUrl,
+        username: form.kafkaRegistryUsername.trim(),
+        password: form.kafkaRegistryPassword,
+      }
     }
 
     const kafkaInput: KafkaConnectionInput = {

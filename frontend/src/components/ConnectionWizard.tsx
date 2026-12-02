@@ -15,12 +15,14 @@ import {
 } from '@/lib/connectionForms'
 import { cn } from '@/lib/utils'
 import { useConnectionStore } from '@/stores/connections'
-import type { Connection, ConnectionInput, PostgresConnectionInput } from '@/types/api'
+import type { Connection, ConnectionInput, ConnectionType, PostgresConnectionInput } from '@/types/api'
 
 interface ConnectionWizardProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   editConnection?: Connection
+  // A new connection of this type skips the type picker.
+  initialType?: ConnectionType
 }
 
 const unchangedPasswordToken = '__keep_existing_password__'
@@ -55,6 +57,16 @@ function buildConnectionTestKey(form: ConnectionFormValues, isEdit: boolean) {
             sasl_mechanism: input.kafka_config.sasl_mechanism ?? '',
             tls_enabled: input.kafka_config.tls_enabled ?? false,
             tls_ca_pem: input.kafka_config.tls_ca_pem ?? '',
+            schema_registry: input.kafka_config.schema_registry
+              ? {
+                  url: input.kafka_config.schema_registry.url,
+                  username: input.kafka_config.schema_registry.username ?? '',
+                  password:
+                    isEdit && !input.kafka_config.schema_registry.password
+                      ? unchangedPasswordToken
+                      : (input.kafka_config.schema_registry.password ?? ''),
+                }
+              : null,
           }
         : null,
   })
@@ -81,7 +93,7 @@ function toUpdatePayload(form: ConnectionFormValues, editConnection: Connection)
   return payload
 }
 
-export function ConnectionWizard({ open, onOpenChange, editConnection }: ConnectionWizardProps) {
+export function ConnectionWizard({ open, onOpenChange, editConnection, initialType }: ConnectionWizardProps) {
   const navigate = useNavigate()
   const store = useConnectionStore()
   const isEdit = !!editConnection
@@ -120,9 +132,9 @@ export function ConnectionWizard({ open, onOpenChange, editConnection }: Connect
       return
     }
 
-    setStep(1)
-    setForm(createConnectionForm('postgres'))
-  }, [editConnection, open])
+    setStep(initialType ? 2 : 1)
+    setForm(createConnectionForm(initialType ?? 'postgres'))
+  }, [editConnection, initialType, open])
 
   const updateForm = (patch: Partial<ConnectionFormValues>) => {
     setForm((prev) => ({ ...prev, ...patch }))
@@ -192,7 +204,7 @@ export function ConnectionWizard({ open, onOpenChange, editConnection }: Connect
     }
   }
 
-  const selectType = (type: 'postgres' | 'redis' | 'kafka') => {
+  const selectType = (type: ConnectionType) => {
     setForm(createConnectionForm(type))
     setStep(2)
   }

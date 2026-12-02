@@ -7,6 +7,8 @@ export interface ToastItem {
   title: string
   message?: string
   tone: ToastTone
+  // One button next to the message, such as Undo. The toast stays longer with it.
+  action?: { label: string; onClick: () => void }
 }
 
 interface ToastStore {
@@ -37,9 +39,12 @@ export const useToastStore = create<ToastStore>((set, get) => ({
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     set((state) => ({ toasts: [...state.toasts, { ...toast, id }] }))
 
-    window.setTimeout(() => {
-      get().dismiss(id)
-    }, 3200)
+    window.setTimeout(
+      () => {
+        get().dismiss(id)
+      },
+      toast.action ? 8000 : 3200
+    )
   },
 
   dismiss: (id) => {
