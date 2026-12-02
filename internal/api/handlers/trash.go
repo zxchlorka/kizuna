@@ -17,6 +17,7 @@ type trashEntryResponse struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
 	Type      string    `json:"type"`
+	Flavor    string    `json:"flavor,omitempty"`
 	Tags      []string  `json:"tags,omitempty"`
 	Links     int       `json:"links"`
 	DeletedAt time.Time `json:"deleted_at"`
@@ -31,6 +32,7 @@ func (h *ConnectionsHandler) ListTrash(w http.ResponseWriter, r *http.Request) {
 			ID:        entry.Connection.ID,
 			Name:      entry.Connection.Name,
 			Type:      entry.Connection.Type,
+			Flavor:    redisFlavor(entry.Connection),
 			Tags:      slices.Clone(entry.Connection.Tags),
 			Links:     len(entry.Links),
 			DeletedAt: entry.DeletedAt,
@@ -73,4 +75,11 @@ func (h *ConnectionsHandler) PurgeTrashed(w http.ResponseWriter, r *http.Request
 	}
 	slog.Info("connection deleted forever", "connection_id", id)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func redisFlavor(conn config.ConnectionConfig) string {
+	if conn.RedisConfig == nil {
+		return ""
+	}
+	return string(conn.RedisConfig.Flavor)
 }

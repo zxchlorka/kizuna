@@ -9,6 +9,7 @@ import type {
   PostgresSSLMode,
   RedisConfig,
   RedisConnectionInput,
+  RedisFlavor,
   RedisMode,
 } from '@/types/api'
 
@@ -39,6 +40,7 @@ export interface ConnectionFormValues {
   pgSslClientKey: string
   pgSslServerName: string
   readOnly: boolean
+  redisFlavor: RedisFlavor
 }
 
 const postgresDefaults: ConnectionFormValues = {
@@ -53,6 +55,7 @@ const postgresDefaults: ConnectionFormValues = {
   mode: 'standalone',
   separator: ':',
   tlsEnabled: false,
+  redisFlavor: 'redis',
   clusterAddressesText: '',
   sentinelMasterName: '',
   sentinelAddressesText: '',
@@ -165,6 +168,7 @@ export function createConnectionFormFromConnection(connection?: Connection): Con
     password: '',
     tagsText: (connection.tags ?? []).join(', '),
     mode: connection.mode ?? redisConfig?.mode ?? 'standalone',
+    redisFlavor: redisConfig?.flavor === 'dragonfly' ? 'dragonfly' : 'redis',
     separator: connection.separator ?? redisConfig?.separator ?? ':',
     tlsEnabled: connection.tlsEnabled ?? redisConfig?.tls_enabled ?? false,
     clusterAddressesText: connection.clusterAddresses?.join('\n') ?? redisConfig?.addresses?.join('\n') ?? '',
@@ -212,6 +216,9 @@ export function buildConnectionInput(form: ConnectionFormValues): ConnectionInpu
       database: parseDatabase(form.database),
       username: form.username.trim(),
       tls_enabled: form.tlsEnabled,
+    }
+    if (form.redisFlavor === 'dragonfly') {
+      redisConfig.flavor = 'dragonfly'
     }
 
     if (clusterAddresses.length > 0) {

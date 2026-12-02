@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Plus, X } from 'lucide-react'
 import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
+import { connectionKind } from '@/lib/connectionKind'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -68,7 +69,7 @@ export function ConnectionChips({ activeId }: ConnectionChipsProps) {
                 className="flex items-center gap-1.5"
                 onClick={() => navigate(`/connections/${connection.id}`)}
               >
-                <ConnectionTypeIcon type={connection.type} className="h-3.5 w-3.5" />
+                <ConnectionTypeIcon type={connectionKind(connection)} className="h-3.5 w-3.5" />
                 <span className="max-w-40 truncate">{connection.name}</span>
               </button>
               <button
@@ -104,7 +105,7 @@ export function ConnectionChips({ activeId }: ConnectionChipsProps) {
                 onClick={() => navigate(`/connections/${connection.id}`)}
                 className="gap-2 font-mono text-xs"
               >
-                <ConnectionTypeIcon type={connection.type} className="h-3.5 w-3.5" />
+                <ConnectionTypeIcon type={connectionKind(connection)} className="h-3.5 w-3.5" />
                 {connection.name}
               </DropdownMenuItem>
             ))

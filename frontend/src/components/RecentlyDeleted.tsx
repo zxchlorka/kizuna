@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronRight, RotateCcw, Trash2 } from 'lucide-react'
 import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
 import { restoreConnection } from '@/lib/connectionDeletion'
+import { connectionKind } from '@/lib/connectionKind'
 import { getConnectionTagClass } from '@/lib/connectionTags'
 import { daysLeft, remainingShare, timeAgo } from '@/lib/trashTime'
 import { cn } from '@/lib/utils'
@@ -90,7 +91,7 @@ function TrashRow({ item }: { item: TrashEntry }) {
 
   return (
     <li className="relative flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
-      <ConnectionTypeIcon type={item.type} className="h-4 w-4 shrink-0 opacity-70" />
+      <ConnectionTypeIcon type={connectionKind({ type: item.type, redis_config: { flavor: item.flavor } })} className="h-4 w-4 shrink-0 opacity-70" />
       <span className="min-w-0 truncate font-mono text-sm text-foreground/80">{item.name}</span>
       {item.tags?.map((tag) => (
         <span

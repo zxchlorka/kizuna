@@ -3,7 +3,7 @@ import { fetchWithTimeout, throwOnApiError } from '@/lib/http'
 import { useConnectionStore } from '@/stores/connections'
 import { useFoldersStore } from '@/stores/folders'
 import { useLinksStore } from '@/stores/links'
-import type { ConnectionType } from '@/types/api'
+import type { ConnectionType, RedisFlavor } from '@/types/api'
 
 // A deleted connection the server keeps for 30 days. Its settings stay on the
 // server until it is restored.
@@ -11,6 +11,7 @@ export interface TrashEntry {
   id: string
   name: string
   type: ConnectionType
+  flavor?: RedisFlavor
   tags?: string[]
   links: number
   deleted_at: string
