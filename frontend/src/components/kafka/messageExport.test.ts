@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { messageEnvelope } from '@/components/kafka/KafkaMessageDetail'
-import { matchesExport } from '@/components/kafka/KafkaMessageBrowser'
+import { loadedExport, matchesExport } from '@/components/kafka/KafkaMessageBrowser'
 import type { KafkaMessageRow } from '@/stores/kafka'
 
 const SNOWFLAKE = '2091885016401416192'
@@ -60,6 +60,14 @@ describe('matchesExport', () => {
     const parsed = JSON.parse(matchesExport('events_v2', [], true))
     expect(parsed.messages).toEqual([])
     expect(parsed.scan_complete).toBe(true)
+  })
+
+  it('saves loaded pages with whether the log goes on past them', () => {
+    const parsed = JSON.parse(loadedExport('events_v2', [row('{"a":1}'), row('{"a":2}')], false))
+    expect(parsed.topic).toBe('events_v2')
+    expect(parsed.loaded).toBe(2)
+    expect(parsed.reached_end).toBe(false)
+    expect(parsed.messages.map((m: { value: { a: number } }) => m.value.a)).toEqual([1, 2])
   })
 
   it('keeps int64 values across several messages', () => {
