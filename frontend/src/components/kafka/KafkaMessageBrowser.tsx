@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
 import { AlertTriangle, ChevronDown, ChevronRight, ChevronsDown, Download, Filter, Loader2, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { ControlBytesText } from '@/components/kafka/ControlBytesText'
 import { KafkaFormatBadge } from '@/components/kafka/KafkaFormatBadge'
 import { KafkaMessageDetail, messageEnvelope } from '@/components/kafka/KafkaMessageDetail'
 import { KafkaMessageModal } from '@/components/kafka/KafkaMessageModal'
@@ -700,7 +701,9 @@ export function KafkaMessageBrowser({
                           {cell === NO_VALUE ? <span className="text-muted-foreground">{cell}</span> : cell}
                         </td>
                       ))}
-                      <td className="truncate px-3 py-2 font-mono text-xs">{valuePreview(message.value)}</td>
+                      <td className="truncate px-3 py-2 font-mono text-xs">
+                        <ControlBytesText text={valuePreview(message.value)} />
+                      </td>
                       <td className="px-3 py-2">
                         <KafkaFormatBadge format={message.format} />
                       </td>
