@@ -256,6 +256,7 @@ type consumeResult struct {
 //     meta.next_before_offsets; fetches the window right below it.
 func (c *KafkaConnector) GetData(ctx context.Context, topic string, opts connector.DataOpts) (*connector.DataResult, error) {
 	callStart := time.Now()
+	opts.ValueDecoder = valueDecoder(ctx, c.registry, opts.ValueDecoder)
 
 	limit := opts.Limit
 	if limit <= 0 {
