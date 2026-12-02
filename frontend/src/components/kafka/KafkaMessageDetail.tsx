@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Copy, Download, Maximize2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { KafkaFormatBadge } from '@/components/kafka/KafkaFormatBadge'
+import { ControlBytesText } from '@/components/kafka/ControlBytesText'
 import { clipboardFailureMessage, writeClipboardText } from '@/lib/clipboard'
 import { formatJson } from '@/lib/json'
 import { isJsonFormat } from '@/lib/kafkaColumns'
@@ -91,7 +92,7 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
             </Button>
           </div>
           <pre className="max-h-32 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-sm border border-border/70 bg-background/60 px-3 py-2 font-mono text-xs">
-            {message.key === '' ? <span className="text-muted-foreground">(empty)</span> : message.key}
+            {message.key === '' ? <span className="text-muted-foreground">(empty)</span> : <ControlBytesText text={message.key} />}
           </pre>
         </div>
         <div>
@@ -144,7 +145,11 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
         <pre
           className={`${tall ? 'max-h-[62vh]' : 'max-h-72'} overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-sm border border-border/70 bg-background/60 px-3 py-2 font-mono text-xs`}
         >
-          {message.value === '' ? <span className="text-muted-foreground">(empty)</span> : prettyValue(message.value, message.format, pretty)}
+          {message.value === '' ? (
+            <span className="text-muted-foreground">(empty)</span>
+          ) : (
+            <ControlBytesText text={prettyValue(message.value, message.format, pretty)} />
+          )}
         </pre>
       </div>
 
@@ -157,7 +162,9 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
                 {headers.map(([key, value]) => (
                   <tr key={key}>
                     <td className="px-3 py-1.5 font-mono text-cyan-700 dark:text-cyan-300">{key}</td>
-                    <td className="px-3 py-1.5 font-mono [overflow-wrap:anywhere]">{value}</td>
+                    <td className="px-3 py-1.5 font-mono [overflow-wrap:anywhere]">
+                      <ControlBytesText text={value} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
