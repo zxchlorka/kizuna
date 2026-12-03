@@ -61,7 +61,7 @@ export function ShowDDLDialog({ open, connId, object, onOpenChange }: ShowDDLDia
         <DialogHeader>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <DialogTitle className="truncate font-mono text-sm">{object}</DialogTitle>
+              <DialogTitle className="truncate text-sm">{object}</DialogTitle>
               <DialogDescription className="text-xs">The statement that recreates it, read from the catalog just now.</DialogDescription>
             </div>
             <Button variant="outline" size="sm" className="h-8 shrink-0 gap-1.5 px-2.5" onClick={() => void handleCopy()} disabled={!ddl}>

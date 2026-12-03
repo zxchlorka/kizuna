@@ -19,21 +19,21 @@ export function StreamViewer({ columns, rows, meta, loading, onLoadOlder, onLoad
   const consumerGroups = typeof meta.consumer_groups === 'number' ? meta.consumer_groups : 0
 
   return (
-    <div className="overflow-hidden rounded-sm border border-border bg-card">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Redis stream</div>
+          <div className="text-[11px] text-muted-foreground">Redis stream</div>
           <div className="mt-1 flex items-center gap-2 text-sm text-foreground">
-            <Waves className="h-4 w-4 text-orange-500" />
+            <Waves className="h-4 w-4 text-muted-foreground" />
             {total} entries • {consumerGroups} consumer groups
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 font-mono text-[11px]" onClick={onLoadNewer} disabled={loading || !hasNewer}>
+          <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onLoadNewer} disabled={loading || !hasNewer}>
             <ArrowUp className="h-3.5 w-3.5" />
             Load newer
           </Button>
-          <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 font-mono text-[11px]" onClick={onLoadOlder} disabled={loading || !hasOlder}>
+          <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onLoadOlder} disabled={loading || !hasOlder}>
             <ArrowDown className="h-3.5 w-3.5" />
             Load older
           </Button>
@@ -45,7 +45,7 @@ export function StreamViewer({ columns, rows, meta, loading, onLoadOlder, onLoad
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-border text-sm">
-            <thead className="bg-muted/30 text-left text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <thead className="bg-muted/30 text-left text-[11px] text-muted-foreground">
               <tr>
                 {columns.map((column) => (
                   <th key={column.name} className="px-4 py-3 font-medium">

@@ -35,9 +35,9 @@ interface TopicSchema {
 function headlineCard(label: string, value: string, note: string) {
   return (
     <div className="rounded-sm border border-border bg-muted/10 px-3 py-3">
-      <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
+      <div className="text-[11px] text-muted-foreground">{label}</div>
       <div className="mt-2 font-mono text-sm">{value}</div>
-      <div className="mt-1 font-mono text-[11px] leading-relaxed text-muted-foreground">{note}</div>
+      <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{note}</div>
     </div>
   )
 }
@@ -105,7 +105,7 @@ export function KafkaTopicConfig({ connId, topic }: KafkaTopicConfigProps) {
 
       <div className="rounded-sm border border-border">
         <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-          <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <div className="text-[11px] text-muted-foreground">
             All configs ({configs.length})
           </div>
           {loading && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
@@ -113,7 +113,7 @@ export function KafkaTopicConfig({ connId, topic }: KafkaTopicConfigProps) {
         <div className="overflow-x-auto">
           <table className="w-full font-mono text-xs">
             <thead>
-              <tr className="border-b border-border text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <tr className="border-b border-border text-[11px] text-muted-foreground">
                 <th className="px-3 py-2 text-left font-normal">Key</th>
                 <th className="px-3 py-2 text-left font-normal">Value</th>
                 <th className="px-3 py-2 text-left font-normal">Set by</th>

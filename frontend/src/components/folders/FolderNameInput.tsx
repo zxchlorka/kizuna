@@ -40,7 +40,7 @@ export function FolderNameInput({ initial = '', placeholder = 'Folder name', onS
 
   return (
     <div className="flex h-8 items-center gap-2">
-      <Folder className="h-4 w-4 shrink-0 text-amber-500" />
+      <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
       <input
         ref={inputRef}
         autoFocus
@@ -56,7 +56,7 @@ export function FolderNameInput({ initial = '', placeholder = 'Folder name', onS
           if (e.key === 'Escape') onCancel()
         }}
         className={cn(
-          'h-7 w-64 rounded-sm border border-amber-500/50 bg-card/60 px-2 font-mono text-sm',
+          'h-7 w-64 rounded-md border border-input bg-card px-2 text-sm focus-visible:border-foreground/30',
           'placeholder:text-muted-foreground/60 focus-visible:outline-none'
         )}
       />

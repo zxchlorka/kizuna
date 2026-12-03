@@ -71,7 +71,7 @@ export function RedisKeyLookup({ connId }: RedisKeyLookupProps) {
               setError(null)
             }
           }}
-          placeholder="Open key by name…"
+          placeholder="Open key by name"
           spellCheck={false}
           autoComplete="off"
           className="h-8 w-full rounded-sm border border-border bg-background pl-7 pr-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-red-500/50"

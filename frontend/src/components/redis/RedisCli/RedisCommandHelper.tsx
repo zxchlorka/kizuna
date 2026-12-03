@@ -15,15 +15,15 @@ export function RedisCommandHelper({ item }: RedisCommandHelperProps) {
     )
   }
 
-  // detail is "SYNTAX — Description"; split so the syntax pops in accent.
+  // detail is "SYNTAX — Description"; split so the syntax reads first.
   const [syntax, ...rest] = (item.detail ?? '').split(' — ')
   const description = rest.join(' — ')
 
   return (
-    <div className="flex items-start gap-2 rounded-md border border-accent/25 bg-accent/[0.06] px-3 py-1.5">
-      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+    <div className="flex items-start gap-2 rounded-md border border-border bg-secondary px-3 py-1.5">
+      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <div className="min-w-0 font-mono text-[11px] leading-relaxed">
-        <span className="font-semibold text-accent">{syntax || item.label}</span>
+        <span className="font-medium text-foreground">{syntax || item.label}</span>
         {description ? <span className="text-muted-foreground"> — {description}</span> : null}
       </div>
     </div>

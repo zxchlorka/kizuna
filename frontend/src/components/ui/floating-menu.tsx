@@ -50,7 +50,7 @@ export function FloatingMenu({ x, y, onClose, children }: FloatingMenuProps) {
         ref={menuRef}
         // max-w держит меню в узде независимо от данных: значение линка может
         // быть в килобайты длиной, и без этого меню растягивается на весь экран.
-        className="absolute min-w-56 max-w-[36rem] overflow-x-hidden overflow-y-auto rounded-sm border border-border bg-popover py-1 text-popover-foreground shadow-md"
+        className="absolute min-w-56 max-w-[36rem] overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover py-1 text-popover-foreground shadow-md"
         // maxHeight парный к max-w: меню с несколькими группами (PG, Kafka) бывает
         // выше окна, и без него нижние пункты недостижимы -- клампинг позиции
         // упирает меню в верхний край, а низ уходит за экран без прокрутки.
@@ -79,7 +79,7 @@ export function FloatingMenuItem({ disabled, onClick, children }: FloatingMenuIt
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex w-full items-center gap-2 px-3 py-1.5 text-left font-mono text-xs hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
     >
       {/* Ширина меню не должна зависеть от длины значения: метка обрезается
           многоточием, полный текст доступен в LinkPickerDialog. */}
@@ -90,7 +90,7 @@ export function FloatingMenuItem({ disabled, onClick, children }: FloatingMenuIt
 
 export function FloatingMenuLabel({ children }: { children: ReactNode }) {
   return (
-    <div className="truncate px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{children}</div>
+    <div className="truncate px-3 py-1 text-[11px] text-muted-foreground">{children}</div>
   )
 }
 

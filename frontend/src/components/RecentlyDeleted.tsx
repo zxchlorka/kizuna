@@ -96,7 +96,7 @@ function TrashRow({ item }: { item: TrashEntry }) {
       {item.tags?.map((tag) => (
         <span
           key={tag}
-          className={cn('rounded-sm border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]', getConnectionTagClass(tag))}
+          className={cn('rounded-sm border px-1.5 py-0.5 font-mono text-[11px]', getConnectionTagClass(tag))}
         >
           {tag}
         </span>
@@ -111,7 +111,7 @@ function TrashRow({ item }: { item: TrashEntry }) {
           type="button"
           disabled={busy}
           onClick={() => void restore()}
-          className="flex h-7 items-center gap-1.5 rounded-sm border border-amber-500/40 bg-amber-500/8 px-2.5 font-mono text-xs text-amber-500 transition-colors hover:border-amber-500/70 hover:bg-amber-500/15 disabled:opacity-50"
+          className="flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
         >
           <RotateCcw className="h-3 w-3" />
           Restore

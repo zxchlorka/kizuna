@@ -25,7 +25,7 @@ export function SchemaFilterButton({ hiddenCount, disabled = false, onClick }: S
     >
       <Filter className="h-3.5 w-3.5" />
       {hiddenCount > 0 && (
-        <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-foreground px-1 text-[10px] font-semibold leading-4 text-background">
+        <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-foreground px-1 text-[11px] font-medium leading-4 text-background">
           {hiddenCount}
         </span>
       )}

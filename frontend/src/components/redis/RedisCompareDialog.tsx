@@ -83,7 +83,7 @@ export function RedisCompareDialog({ open, connId, anchor, anchorType, onOpenCha
     <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogContent className="max-w-5xl">
         <DialogHeader>
-          <DialogTitle className="font-mono text-sm">Compare keys</DialogTitle>
+          <DialogTitle className="text-sm">Compare keys</DialogTitle>
           <DialogDescription className="font-mono text-xs">
             Shows which values these keys have in common. A field holding a comma-separated list is compared
             element by element, so two keys sharing one id are found even when the rest differs.
@@ -93,7 +93,7 @@ export function RedisCompareDialog({ open, connId, anchor, anchorType, onOpenCha
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-muted/40 px-2 py-1 font-mono text-[11px]">
             {anchor}
-            <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{anchorType}</span>
+            <span className="text-[11px] text-muted-foreground">{anchorType}</span>
           </span>
           {keys.map((key) => (
             <span
@@ -125,7 +125,7 @@ export function RedisCompareDialog({ open, connId, anchor, anchorType, onOpenCha
           <Button
             type="button"
             size="sm"
-            className="h-8 font-mono text-[11px]"
+            className="h-8 text-xs"
             disabled={keys.length === 0 || loading}
             onClick={() => void load()}
           >
@@ -155,7 +155,7 @@ export function RedisCompareDialog({ open, connId, anchor, anchorType, onOpenCha
                 is the line that says why two of them should have been one. */}
             {result.sharedValues.length > 0 ? (
               <div className="rounded-sm border border-emerald-500/35 bg-emerald-500/[0.08] px-3 py-2 font-mono text-[11px]">
-                <span className="text-[10px] uppercase tracking-[0.14em] text-emerald-600 dark:text-emerald-500">
+                <span className="text-[11px] text-emerald-600 dark:text-emerald-500">
                   In common
                 </span>
                 <div className="mt-1 flex flex-col gap-0.5">
@@ -171,7 +171,7 @@ export function RedisCompareDialog({ open, connId, anchor, anchorType, onOpenCha
                 </div>
               </div>
             ) : (
-              <div className="rounded-sm border border-border bg-muted/20 px-3 py-2 font-mono text-[11px] text-muted-foreground">
+              <div className="rounded-sm border border-border bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
                 No value occurs in more than one of these keys.
               </div>
             )}
@@ -179,7 +179,7 @@ export function RedisCompareDialog({ open, connId, anchor, anchorType, onOpenCha
             <div className="max-h-[50vh] overflow-auto rounded-sm border border-border">
               <table className="w-full font-mono text-[11px]">
                 <thead className="sticky top-0 bg-card">
-                  <tr className="border-b border-border text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                  <tr className="border-b border-border text-[11px] text-muted-foreground">
                     <th className="px-2 py-2 text-left font-normal">Field</th>
                     {docs.map((doc) => (
                       <th key={doc.key} className="px-2 py-2 text-left font-normal" title={doc.key}>

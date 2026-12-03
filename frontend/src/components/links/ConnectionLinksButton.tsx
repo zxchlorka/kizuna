@@ -56,7 +56,7 @@ export function ConnectionLinksButton({ connId }: ConnectionLinksButtonProps) {
         type="button"
         size="sm"
         variant="outline"
-        className="h-8 shrink-0 gap-1.5 font-mono text-[11px]"
+        className="h-8 shrink-0 gap-1.5 text-xs"
         onClick={() => setOpen(true)}
         title="Every cross-source link on this connection"
       >

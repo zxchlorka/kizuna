@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowLeft, CheckCircle2, Database, Loader2, Server, ShieldCheck, X, XCircle } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck, X, XCircle } from 'lucide-react'
+import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
 import { Switch } from '@/components/ui/switch'
 import { KafkaConnectionForm } from '@/components/ConnectionWizard/KafkaConnectionForm'
 import { PostgresConnectionForm } from '@/components/ConnectionWizard/PostgresConnectionForm'
@@ -215,10 +216,10 @@ export function ConnectionWizard({ open, onOpenChange, editConnection, initialTy
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 data-[state=open]:animate-fade-in" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100vh-2rem)] w-full max-w-4xl overflow-y-auto rounded-sm border border-border bg-background shadow-2xl data-[state=open]:animate-fade-in"
+          className="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100vh-2rem)] w-full max-w-4xl overflow-y-auto rounded-2xl border border-border bg-card shadow-lg data-[state=open]:animate-fade-in"
         >
           <div className="flex items-center justify-between border-b border-border px-6 py-4">
-            <Dialog.Title className="font-mono text-sm font-bold">
+            <Dialog.Title className="text-sm font-medium">
               {isEdit ? 'Edit Connection' : 'New Connection'}
               <span className="ml-2 text-xs font-normal text-muted-foreground">
                 Step {step} of {isEdit ? 1 : 2}
@@ -236,32 +237,28 @@ export function ConnectionWizard({ open, onOpenChange, editConnection, initialTy
                 <button
                   type="button"
                   onClick={() => selectType('postgres')}
-                  className="group relative flex flex-col items-center gap-2 rounded-sm border-2 border-amber-500/50 bg-amber-500/5 p-4 transition-colors hover:bg-amber-500/10"
+                  className="group relative flex flex-col items-center gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-secondary"
                 >
-                  <Database className="h-7 w-7 text-blue-400" />
-                  <span className="font-mono text-xs font-medium">PostgreSQL</span>
-                  <div className="absolute -left-px -top-px h-2 w-2 bg-amber-500" />
-                  <div className="absolute -right-px -top-px h-2 w-2 bg-amber-500" />
-                  <div className="absolute -left-px -bottom-px h-2 w-2 bg-amber-500" />
-                  <div className="absolute -right-px -bottom-px h-2 w-2 bg-amber-500" />
+                  <ConnectionTypeIcon type="postgres" className="h-6 w-6" />
+                  <span className="text-sm font-medium">PostgreSQL</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => selectType('redis')}
-                  className="group relative flex flex-col items-center gap-2 rounded-sm border border-border bg-background p-4 transition-colors hover:border-red-500/50 hover:bg-red-500/5"
+                  className="group relative flex flex-col items-center gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-secondary"
                 >
-                  <Server className="h-7 w-7 text-red-400" />
-                  <span className="font-mono text-xs font-medium">Redis</span>
-                  <span className="text-[10px] text-muted-foreground">Standalone / Cluster / Sentinel</span>
+                  <ConnectionTypeIcon type="redis" className="h-6 w-6" />
+                  <span className="text-sm font-medium">Redis</span>
+                  <span className="text-xs text-muted-foreground">Standalone / Cluster / Sentinel</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => selectType('kafka')}
-                  className="group relative flex flex-col items-center gap-2 rounded-sm border border-border bg-background p-4 transition-colors hover:border-orange-500/50 hover:bg-orange-500/5"
+                  className="group relative flex flex-col items-center gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-secondary"
                 >
-                  <Database className="h-7 w-7 text-orange-400" />
-                  <span className="font-mono text-xs font-medium">Kafka</span>
-                  <span className="text-[10px] text-muted-foreground">Topics / Consumer groups</span>
+                  <ConnectionTypeIcon type="kafka" className="h-6 w-6" />
+                  <span className="text-sm font-medium">Kafka</span>
+                  <span className="text-xs text-muted-foreground">Topics / Consumer groups</span>
                 </button>
               </div>
             </div>
@@ -279,7 +276,7 @@ export function ConnectionWizard({ open, onOpenChange, editConnection, initialTy
 
               <div className="flex items-center justify-between gap-3 rounded-sm border border-border bg-muted/10 px-3 py-3">
                 <div>
-                  <label className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                  <label className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Read-only
                   </label>
@@ -347,9 +344,9 @@ export function ConnectionWizard({ open, onOpenChange, editConnection, initialTy
                       onClick={handleTest}
                       disabled={!isFormValid || testing || saving}
                       className={cn(
-                        'rounded-sm border px-3 py-2 font-mono text-xs transition-colors',
+                        'rounded-sm border px-3 py-2 text-xs transition-colors',
                         isFormValid && !testing && !saving
-                          ? 'border-amber-500/40 bg-amber-500/8 text-amber-500 hover:border-amber-500/70 hover:bg-amber-500/15'
+                          ? 'border-amber-500/40 bg-amber-500/8 text-amber-500 hover:border-foreground/20 hover:bg-secondary'
                           : 'cursor-not-allowed border-border text-muted-foreground/40'
                       )}
                     >
@@ -368,7 +365,7 @@ export function ConnectionWizard({ open, onOpenChange, editConnection, initialTy
                       onClick={handleSave}
                       disabled={!canSave}
                       className={cn(
-                        'rounded-sm px-4 py-2 font-mono text-xs font-medium transition-colors',
+                        'rounded-sm px-4 py-2 text-xs font-medium transition-colors',
                         canSave
                           ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                           : 'cursor-not-allowed bg-muted text-muted-foreground/40'
@@ -389,7 +386,7 @@ export function ConnectionWizard({ open, onOpenChange, editConnection, initialTy
                 </div>
 
                 {!canSave && isFormValid && !testing && !saving && requiresSuccessfulTest && (
-                  <p className="text-right font-mono text-[10px] text-muted-foreground">
+                  <p className="text-right font-mono text-[11px] text-muted-foreground">
                     {isEdit ? 'Re-test the updated connection before saving.' : 'Successful test required before saving a new connection.'}
                   </p>
                 )}

@@ -40,10 +40,10 @@ export function StringEditor({
   }
 
   return (
-    <div className="rounded-sm border border-border bg-card">
+    <div className="rounded-lg border border-border bg-card">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">String value</div>
+          <div className="text-[11px] text-muted-foreground">String value</div>
           <div className="mt-1 text-sm text-muted-foreground">
             {isJson ? 'JSON detected. You can pretty-print before saving.' : 'Raw string payload.'}
           </div>

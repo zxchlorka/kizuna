@@ -99,11 +99,11 @@ export function ReferencedByDialog({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px]" />
         <Dialog.Content
           aria-describedby="referenced-by-description"
-          className="fixed left-1/2 top-1/2 z-50 flex w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-sm border border-border bg-background shadow-2xl"
+          className="fixed left-1/2 top-1/2 z-50 flex w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg"
         >
           <div className="flex items-start justify-between border-b border-border px-5 py-4">
             <div className="space-y-1">
-              <Dialog.Title className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Dialog.Title className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <Link2 className="h-4 w-4 text-[hsl(var(--accent))]" />
                 Referenced By
               </Dialog.Title>
@@ -168,7 +168,7 @@ export function ReferencedByDialog({
                     <div className="ml-4 flex items-center gap-3">
                       <span className="text-xs text-muted-foreground">
                         {state.loading
-                          ? 'Loading...'
+                          ? 'Loading…'
                           : state.error
                             ? 'Error'
                             : `${state.total ?? 0} records`}
@@ -182,7 +182,7 @@ export function ReferencedByDialog({
           </div>
 
           <div className="flex justify-end border-t border-border bg-muted/10 px-5 py-3">
-            <Button type="button" variant="outline" size="sm" className="h-8 px-3 text-[11px] font-mono" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" size="sm" className="h-8 px-3 text-xs" onClick={() => onOpenChange(false)}>
               Close
             </Button>
           </div>

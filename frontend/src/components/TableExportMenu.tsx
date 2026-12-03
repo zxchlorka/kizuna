@@ -38,7 +38,7 @@ export function TableExportMenu({ totalRowCount, selectedRowCount, onCopy, onExp
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 gap-1.5 font-mono text-[11px]"
+            className="h-8 gap-1.5 text-xs"
             disabled={disabled || noRows}
           >
             <ClipboardCopy className="h-3.5 w-3.5" />
@@ -68,7 +68,7 @@ export function TableExportMenu({ totalRowCount, selectedRowCount, onCopy, onExp
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 gap-1.5 font-mono text-[11px]"
+            className="h-8 gap-1.5 text-xs"
             disabled={disabled || noRows}
           >
             <Download className="h-3.5 w-3.5" />

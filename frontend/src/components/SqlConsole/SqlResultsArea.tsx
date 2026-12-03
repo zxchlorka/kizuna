@@ -46,7 +46,7 @@ function TypeBadge({ typeName }: { typeName: string }) {
 
   return (
     <span
-      className={cn('inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 text-[10px] font-medium lowercase tracking-[0.04em]', badge.className)}
+      className={cn('inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 text-[11px] font-medium lowercase', badge.className)}
       title={badge.title}
     >
       {badge.label}
@@ -263,7 +263,7 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
                         >
                           <span className="flex items-center gap-1">
                             <span>{column}</span>
-                            <span className="text-[10px]">
+                            <span className="text-[11px]">
                               {activeSort === 'asc' ? '▲' : activeSort === 'desc' ? '▼' : ''}
                             </span>
                           </span>
@@ -382,7 +382,7 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
         ) : activeResult.result.row_returning ? (
           <div className="m-3 rounded-sm border border-border bg-muted/20 p-4">
             <div className="flex items-center gap-2 font-mono text-sm text-foreground">
-              <Rows3 className="h-4 w-4 text-amber-500" />
+              <Rows3 className="h-4 w-4 text-muted-foreground" />
               Statement {activeResult.statementIndex + 1} returned {activeResult.result.rows_returned} row{activeResult.result.rows_returned === 1 ? '' : 's'} with no columns
             </div>
             <p className="mt-2 font-mono text-xs text-muted-foreground">

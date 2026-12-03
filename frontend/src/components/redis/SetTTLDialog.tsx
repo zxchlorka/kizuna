@@ -82,11 +82,11 @@ export function SetTTLDialog({ open, keyName, currentTTL, saving, onOpenChange, 
         <form onSubmit={handleSubmit} className="space-y-5">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-amber-500/20 bg-amber-500/10 text-amber-500">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-muted-foreground">
                 <Clock3 className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <DialogTitle className="font-mono text-sm">Set TTL</DialogTitle>
+                <DialogTitle className="text-sm">Set TTL</DialogTitle>
                 <DialogDescription className="truncate font-mono text-[11px] text-muted-foreground">
                   {keyName}
                 </DialogDescription>
@@ -102,7 +102,7 @@ export function SetTTLDialog({ open, keyName, currentTTL, saving, onOpenChange, 
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-9 justify-center font-mono text-xs"
+                  className="h-9 justify-center text-xs"
                   onClick={() => handlePreset(preset.value)}
                 >
                   {preset.label}
@@ -112,7 +112,7 @@ export function SetTTLDialog({ open, keyName, currentTTL, saving, onOpenChange, 
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 justify-center font-mono text-xs"
+                className="h-9 justify-center text-xs"
                 onClick={handlePersist}
               >
                 <TimerReset className="h-3.5 w-3.5" />
@@ -121,7 +121,7 @@ export function SetTTLDialog({ open, keyName, currentTTL, saving, onOpenChange, 
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <label className="block text-[11px] text-muted-foreground">
                 TTL in seconds
               </label>
               <Input

@@ -198,7 +198,7 @@ export function RedisSlotRibbon({ nodes }: { nodes: RedisSlotNode[] }) {
     <div className="border-b border-border">
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Slot map</span>
+          <span className="text-[11px] text-muted-foreground">Slot map</span>
           <span className="font-mono text-[11px] text-muted-foreground">
             {formatExactCount(TOTAL_SLOTS)} slots · {mapped.length} masters
             {stats.unassigned > 0 && (
@@ -211,7 +211,7 @@ export function RedisSlotRibbon({ nodes }: { nodes: RedisSlotNode[] }) {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Colour by</span>
+          <span className="text-[11px] text-muted-foreground">Colour by</span>
           <div className="inline-flex overflow-hidden rounded-sm border border-border">
             {COLOUR_MODES.map((option) => (
               <button
@@ -220,7 +220,7 @@ export function RedisSlotRibbon({ nodes }: { nodes: RedisSlotNode[] }) {
                 aria-pressed={mode === option.id}
                 onClick={() => setMode(option.id)}
                 className={cn(
-                  'px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors',
+                  'px-2 py-1 font-mono text-[11px] transition-colors',
                   mode === option.id
                     ? 'bg-amber-500/15 text-amber-600 dark:text-amber-500'
                     : 'text-muted-foreground hover:text-foreground'
@@ -248,14 +248,14 @@ export function RedisSlotRibbon({ nodes }: { nodes: RedisSlotNode[] }) {
                     it by hand guesses which part is the distinguishing one, and
                     on 10.0.4.11 and a long hostname the guesses differ. */}
                 {segment.node && segment.slots / TOTAL_SLOTS > 0.06 && (
-                  <span className="truncate px-1 pb-0.5 font-mono text-[9px] text-foreground/70">
+                  <span className="truncate px-1 pb-0.5 font-mono text-[11px] text-foreground/70">
                     {segment.node.address}
                   </span>
                 )}
               </div>
             ))}
           </div>
-          <div className="mt-1 flex justify-between font-mono text-[9px] tabular-nums text-muted-foreground">
+          <div className="mt-1 flex justify-between font-mono text-[11px] tabular-nums text-muted-foreground">
             <span>0</span>
             <span>4096</span>
             <span>8192</span>
@@ -267,7 +267,7 @@ export function RedisSlotRibbon({ nodes }: { nodes: RedisSlotNode[] }) {
               the shades mean nothing beyond "next node" and a legend would
               invite reading meaning into them. */}
           {mode !== 'owner' && (
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] text-muted-foreground">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-muted-foreground">
               {HEAT_LABELS.map((label, index) => (
                 <span key={label} className="inline-flex items-center gap-1.5">
                   <span className={cn('inline-block h-2.5 w-2.5 rounded-[1px]', HEAT_CLASSES[index])} />
@@ -279,8 +279,8 @@ export function RedisSlotRibbon({ nodes }: { nodes: RedisSlotNode[] }) {
         </div>
 
         {skewed && (
-          <div className="flex items-start gap-2 rounded-sm border border-amber-500/35 bg-amber-500/[0.08] px-3 py-2 font-mono text-[11px] leading-relaxed">
-            <span className="shrink-0 pt-px text-[10px] uppercase tracking-[0.14em] text-amber-600 dark:text-amber-500">
+          <div className="flex items-start gap-2 rounded-sm border border-amber-500/35 bg-amber-500/[0.08] px-3 py-2 text-[11px] leading-relaxed">
+            <span className="shrink-0 pt-px text-[11px] text-amber-600 dark:text-amber-500">
               Skew
             </span>
             <span>
