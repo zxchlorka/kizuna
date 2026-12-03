@@ -36,7 +36,7 @@ export function MoveToFolderItems({ currentFolderId, movingFolderId, onMove }: M
           className="gap-2 font-mono text-xs"
           style={{ paddingLeft: `${8 + depth * 14}px` }}
         >
-          <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500/80" />
+          <Folder className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">{folder.name}</span>
         </DropdownMenuItem>
       ))}

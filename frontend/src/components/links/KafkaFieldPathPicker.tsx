@@ -110,12 +110,12 @@ export function KafkaFieldPathPicker({ open, rootValue, value, onChange }: Kafka
       </div>
 
       {selected ? (
-        <div className="flex items-center justify-between gap-3 rounded-sm border border-orange-500/30 bg-orange-500/5 px-2 py-2">
-          <span className="font-mono text-xs text-foreground">Selected scalar field</span>
+        <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-secondary px-2 py-2">
+          <span className="text-xs text-foreground">Selected scalar field</span>
           <button
             type="button"
             onClick={() => moveToPath(path.slice(0, -1))}
-            className="font-mono text-[11px] text-orange-600 transition-colors hover:text-orange-500 dark:text-orange-400"
+            className="font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground"
           >
             Change
           </button>
@@ -138,7 +138,7 @@ export function KafkaFieldPathPicker({ open, rootValue, value, onChange }: Kafka
           </SelectContent>
         </Select>
       ) : (
-        <p className="rounded-sm border border-border bg-muted/10 px-2 py-2 font-mono text-[11px] text-muted-foreground">
+        <p className="rounded-sm border border-border bg-muted/10 px-2 py-2 text-[11px] text-muted-foreground">
           This object has no selectable scalar fields.
         </p>
       )}

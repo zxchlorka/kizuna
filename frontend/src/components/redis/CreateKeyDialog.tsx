@@ -151,7 +151,7 @@ export function CreateKeyDialog({ open, saving, onOpenChange, onConfirm }: Creat
                 <Plus className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <DialogTitle className="font-mono text-sm">Create Key</DialogTitle>
+                <DialogTitle className="text-sm">Create Key</DialogTitle>
                 <DialogDescription className="font-mono text-[11px] text-muted-foreground">
                   New Redis key with initial value
                 </DialogDescription>
@@ -161,7 +161,7 @@ export function CreateKeyDialog({ open, saving, onOpenChange, onConfirm }: Creat
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
-              <label className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Key name</label>
+              <label className="block text-[11px] text-muted-foreground">Key name</label>
               <Input
                 value={keyName}
                 onChange={(event) => {
@@ -174,7 +174,7 @@ export function CreateKeyDialog({ open, saving, onOpenChange, onConfirm }: Creat
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Type</label>
+              <label className="block text-[11px] text-muted-foreground">Type</label>
               <Select
                 value={type}
                 onValueChange={(next) => {
@@ -202,7 +202,7 @@ export function CreateKeyDialog({ open, saving, onOpenChange, onConfirm }: Creat
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">TTL</label>
+              <label className="block text-[11px] text-muted-foreground">TTL</label>
               <Input
                 value={ttlText}
                 onChange={(event) => {
@@ -223,14 +223,14 @@ export function CreateKeyDialog({ open, saving, onOpenChange, onConfirm }: Creat
             {type !== 'redis_string' && (
               <div className="space-y-2 md:col-span-2">
                 <div className="flex items-center justify-between">
-                  <label className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <label className="block text-[11px] text-muted-foreground">
                     {type === 'redis_hash' ? 'Fields' : type === 'redis_zset' ? 'Members' : 'Values'}
                   </label>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="h-7 gap-1.5 font-mono text-[11px]"
+                    className="h-7 gap-1.5 text-xs"
                     onClick={() => setEntries((current) => [...current, { field: '', value: '', score: '0' }])}
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -286,12 +286,12 @@ export function CreateKeyDialog({ open, saving, onOpenChange, onConfirm }: Creat
 
                 {type === 'redis_list' && (
                   <div className="flex items-center gap-2 pt-1">
-                    <span className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Direction</span>
+                    <span className="text-[11px] text-muted-foreground">Direction</span>
                     <Button
                       type="button"
                       variant={direction === 'left' ? 'secondary' : 'outline'}
                       size="sm"
-                      className="h-8 font-mono text-xs"
+                      className="h-8 text-xs"
                       onClick={() => setDirection('left')}
                     >
                       LPUSH
@@ -300,7 +300,7 @@ export function CreateKeyDialog({ open, saving, onOpenChange, onConfirm }: Creat
                       type="button"
                       variant={direction === 'right' ? 'secondary' : 'outline'}
                       size="sm"
-                      className="h-8 font-mono text-xs"
+                      className="h-8 text-xs"
                       onClick={() => setDirection('right')}
                     >
                       RPUSH
@@ -312,7 +312,7 @@ export function CreateKeyDialog({ open, saving, onOpenChange, onConfirm }: Creat
 
             {type === 'redis_string' && (
               <div className="space-y-2 md:col-span-2">
-                <label className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Value</label>
+                <label className="block text-[11px] text-muted-foreground">Value</label>
                 <Textarea
                   value={value}
                   onChange={(event) => {

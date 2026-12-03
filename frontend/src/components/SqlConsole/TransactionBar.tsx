@@ -45,13 +45,13 @@ export function TransactionBar({ transaction, running, onCommit, onRollback, onD
       </div>
       <div className="flex items-center gap-1.5">
         {transaction === 'open' && (
-          <Button type="button" size="sm" className="h-7 gap-1.5 font-mono text-[11px]" disabled={running} onClick={onCommit}>
+          <Button type="button" size="sm" className="h-7 gap-1.5 text-xs" disabled={running} onClick={onCommit}>
             <Check className="h-3.5 w-3.5" />
             Commit
           </Button>
         )}
         {!ended && (
-          <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 font-mono text-[11px]" disabled={running} onClick={onRollback}>
+          <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 text-xs" disabled={running} onClick={onRollback}>
             <Undo2 className="h-3.5 w-3.5" />
             Rollback
           </Button>

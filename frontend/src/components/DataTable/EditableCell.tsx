@@ -282,7 +282,7 @@ export function EditableCell({
           {colMeta.nullable && (
             <button
               type="button"
-              className="rounded border border-border bg-background px-1 py-0.5 text-[10px] text-muted-foreground hover:text-foreground"
+              className="rounded border border-border bg-background px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
               onMouseDown={() => {
                 skipBlurCommitRef.current = true
               }}
@@ -293,7 +293,7 @@ export function EditableCell({
           )}
           <button
             type="button"
-            className="rounded border border-border bg-background px-1 py-0.5 text-[10px] text-muted-foreground hover:text-foreground"
+            className="rounded border border-border bg-background px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
             onMouseDown={() => {
               skipBlurCommitRef.current = true
             }}
@@ -303,7 +303,7 @@ export function EditableCell({
           </button>
           <button
             type="button"
-            className="rounded border border-border bg-background px-1 py-0.5 text-[10px] text-muted-foreground hover:text-foreground"
+            className="rounded border border-border bg-background px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
             onMouseDown={() => {
               skipBlurCommitRef.current = true
             }}
@@ -312,7 +312,7 @@ export function EditableCell({
             Cancel
           </button>
         </div>
-        {error && <div className="absolute left-1 top-1 text-[10px] text-destructive">{error}</div>}
+        {error && <div className="absolute left-1 top-1 text-[11px] text-destructive">{error}</div>}
       </div>
     )
   }

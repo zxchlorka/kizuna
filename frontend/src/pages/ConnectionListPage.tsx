@@ -21,6 +21,12 @@ import { LoadingSkeleton } from '@/components/LoadingSkeleton'
 import type { Connection, ConnectionType } from '@/types/api'
 import { HEALTH_POLL_MS, useConnectionHealthStore } from '@/stores/connectionHealth'
 
+const ICON_BTN_CLASS =
+  'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground'
+
+const PRIMARY_BTN_CLASS =
+  'flex h-8 items-center gap-1.5 rounded-md bg-amber-500 px-3 text-sm font-medium text-neutral-950 transition-colors duration-150 hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+
 const TYPE_LABELS: Record<ConnectionType, string> = { postgres: 'Postgres', redis: 'Redis', kafka: 'Kafka' }
 
 export default function ConnectionListPage() {
@@ -207,56 +213,39 @@ export default function ConnectionListPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/90 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="flex h-14 items-center justify-between px-6">
-          <div className="flex items-center gap-2.5 animate-fade-in-up" style={{ animationDelay: '0ms', animationFillMode: 'both' }}>
+          <div className="flex items-center gap-2.5">
             <span className="select-none text-[26px] leading-none text-amber-500">絆</span>
             <span className="select-none font-sans text-[22px] font-medium lowercase leading-none tracking-[-0.01em]">kizuna</span>
           </div>
 
-          <div className="flex items-center gap-2 animate-fade-in-up" style={{ animationDelay: '80ms', animationFillMode: 'both' }}>
+          <div className="flex items-center gap-1">
             <CommandPaletteTrigger />
-            <button
-              onClick={() => navigate('/settings')}
-              className={cn(
-                'group relative flex h-8 w-8 items-center justify-center rounded-sm',
-                'border border-border text-muted-foreground',
-                'transition-all duration-200 hover:border-amber-500/50 hover:text-amber-500'
-              )}
-              title="Settings"
-            >
-              <div className="absolute inset-0 rounded-sm bg-amber-500/0 transition-colors duration-200 group-hover:bg-amber-500/5" />
-              <Settings className="relative z-10 h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-12" />
+            <button onClick={() => navigate('/settings')} className={ICON_BTN_CLASS} title="Settings" aria-label="Settings">
+              <Settings className="h-4 w-4" />
             </button>
             {mounted && (
               <button
                 onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-                className={cn(
-                  'group relative flex h-8 w-8 items-center justify-center rounded-sm',
-                  'border border-border text-muted-foreground',
-                  'transition-all duration-200 hover:border-amber-500/50 hover:text-amber-500'
-                )}
+                className={ICON_BTN_CLASS}
                 title="Toggle theme"
+                aria-label="Toggle theme"
               >
-                <div className="absolute inset-0 rounded-sm bg-amber-500/0 transition-colors duration-200 group-hover:bg-amber-500/5" />
-                {resolvedTheme === 'dark' ? (
-                  <Sun className="relative z-10 h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-45" />
-                ) : (
-                  <Moon className="relative z-10 h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-12" />
-                )}
+                {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
             )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-10">
+      <main className="mx-auto max-w-6xl animate-fade-in-up px-6 py-8">
         {loading && <LoadingSkeleton variant="connections" />}
 
         {error && <ErrorBanner message={error} onRetry={() => void fetchConnections()} />}
 
         {!loading && !error && connections.length === 0 && folders.length === 0 && (
-          <div className="animate-fade-in-up py-16" style={{ animationFillMode: 'both' }}>
+          <div className="py-16">
             <EmptyState variant="no_connections" actionLabel="New Connection" onAction={openCreate} />
           </div>
         )}
@@ -264,35 +253,27 @@ export default function ConnectionListPage() {
         {/* Folders outlive their connections: an emptied tree stays manageable. */}
         {!loading && (connections.length > 0 || folders.length > 0) && (
           <>
-            <div
-              className="mb-6 flex flex-col gap-4 animate-fade-in-up md:flex-row md:items-end md:justify-between"
-              style={{ animationDelay: '40ms', animationFillMode: 'both' }}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-[0.15em] text-muted-foreground">
-                    Connections
-                  </span>
-                  <span className="rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
-                    {visibleConnections.length}
-                  </span>
-                </div>
-                <ConnectionTypeTabs value={selectedType} counts={counts} onChange={handleTypeChange} />
-              </div>
+            <div className="mb-6 flex items-baseline gap-2">
+              <h1 className="text-xl font-medium text-foreground">Connections</h1>
+              <span className="font-mono text-sm tabular-nums text-muted-foreground">{visibleConnections.length}</span>
+            </div>
 
-              <div className="flex items-center gap-2 self-start md:self-auto">
+            <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <ConnectionTypeTabs value={selectedType} counts={counts} onChange={handleTypeChange} />
+
+              <div className="flex items-center gap-2">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <input
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
-                    placeholder="Search by name"
+                    placeholder="Search"
                     aria-label="Search connections by name"
                     className={cn(
-                      'h-8 w-52 rounded-sm border border-border bg-card/60 pl-8 pr-7 font-mono text-xs',
-                      'placeholder:text-muted-foreground/60 focus-visible:border-amber-500/50 focus-visible:outline-none'
+                      'h-8 w-56 rounded-md border border-input bg-card pl-8 pr-7 text-sm transition-colors',
+                      'placeholder:text-muted-foreground focus-visible:border-foreground/30 focus-visible:outline-none'
                     )}
                   />
                   {query && (
@@ -302,7 +283,7 @@ export default function ConnectionListPage() {
                       aria-label="Clear search"
                       className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
@@ -312,22 +293,13 @@ export default function ConnectionListPage() {
                     setQuery('')
                     setCreatingIn('')
                   }}
-                  className={cn(
-                    'flex h-8 items-center gap-1.5 rounded-sm border border-border px-2.5 font-mono text-xs text-muted-foreground transition-all duration-200',
-                    'hover:border-amber-500/40 hover:text-foreground'
-                  )}
+                  className="flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm text-foreground transition-colors duration-150 hover:bg-secondary"
                 >
-                  <FolderPlus className="h-3 w-3" />
+                  <FolderPlus className="h-4 w-4 text-muted-foreground" />
                   Folder
                 </button>
-                <button
-                  onClick={openCreate}
-                  className={cn(
-                    'group flex h-8 items-center gap-1.5 rounded-sm border border-amber-500/40 bg-amber-500/8 px-3 font-mono text-xs font-medium text-amber-500',
-                    'transition-all duration-200 hover:border-amber-500/70 hover:bg-amber-500/15'
-                  )}
-                >
-                  <Plus className="h-3 w-3 transition-transform duration-200 group-hover:rotate-90" />
+                <button onClick={openCreate} className={PRIMARY_BTN_CLASS}>
+                  <Plus className="h-4 w-4" />
                   New
                 </button>
               </div>
@@ -345,15 +317,15 @@ export default function ConnectionListPage() {
                       onClick={(e) => selectTag(tag.key, e)}
                       title="Click to show only this tag, ⌘/Shift-click to add it"
                       className={cn(
-                        'flex items-center gap-1.5 rounded-sm border px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] transition-all duration-200',
+                        'flex h-6 items-center gap-1.5 rounded-sm border px-2 text-xs transition-[color,background-color,border-color] duration-150',
                         active || activeTags.size === 0
                           ? getConnectionTagClass(tag.label)
-                          : 'border-border/60 bg-transparent text-muted-foreground opacity-60 hover:opacity-100',
-                        active && 'ring-1 ring-amber-500/60'
+                          : 'border-border bg-transparent text-muted-foreground hover:text-foreground',
+                        active && 'border-foreground/40'
                       )}
                     >
                       {tag.label}
-                      <span className="tabular-nums opacity-70">{tag.count}</span>
+                      <span className="font-mono tabular-nums opacity-70">{tag.count}</span>
                     </button>
                   )
                 })}
@@ -361,7 +333,7 @@ export default function ConnectionListPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedTags(new Set())}
-                    className="ml-1 font-mono text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    className="ml-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                   >
                     Clear
                   </button>
@@ -370,7 +342,7 @@ export default function ConnectionListPage() {
             )}
 
             {visibleConnections.length === 0 && tree.children.length === 0 && creatingIn === null ? (
-              <div className="animate-fade-in-up py-10" style={{ animationDelay: '80ms', animationFillMode: 'both' }}>
+              <div className="py-10">
                 {query.trim() ? (
                   <EmptyState
                     variant="no_results"
@@ -393,18 +365,15 @@ export default function ConnectionListPage() {
                         <button
                           type="button"
                           onClick={openCreate}
-                          className={cn(
-                            'group flex h-8 items-center gap-1.5 rounded-sm border border-amber-500/40 bg-amber-500/8 px-3 font-mono text-xs font-medium text-amber-500',
-                            'transition-all duration-200 hover:border-amber-500/70 hover:bg-amber-500/15'
-                          )}
+                          className={PRIMARY_BTN_CLASS}
                         >
-                          <Plus className="h-3 w-3 transition-transform duration-200 group-hover:rotate-90" />
+                          <Plus className="h-4 w-4" />
                           New {TYPE_LABELS[selectedType]} connection
                         </button>
                         <button
                           type="button"
                           onClick={() => handleTypeChange('all')}
-                          className="font-mono text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                          className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                         >
                           Show all
                         </button>

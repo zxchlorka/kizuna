@@ -66,11 +66,11 @@ export function CreateIndexForm({ open, tableName, columns, saving, onOpenChange
     }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
-        <Dialog.Content className="fixed inset-0 z-50 m-auto h-fit w-full max-w-xl rounded-sm border border-border bg-background shadow-2xl">
+        <Dialog.Content className="fixed inset-0 z-50 m-auto h-fit w-full max-w-xl rounded-2xl border border-border bg-card shadow-lg">
           <form onSubmit={handleSubmit}>
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
               <div>
-                <Dialog.Title className="font-mono text-sm font-semibold">Create Index</Dialog.Title>
+                <Dialog.Title className="text-sm font-medium">Create Index</Dialog.Title>
                 <p className="mt-1 text-xs text-muted-foreground">Table: {tableName}</p>
               </div>
               <Dialog.Close className="rounded-sm p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -79,11 +79,11 @@ export function CreateIndexForm({ open, tableName, columns, saving, onOpenChange
             </div>
             <div className="space-y-4 px-6 py-5">
               <div>
-                <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Index name</label>
-                <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-amber-500/60" value={name} onChange={(event) => setName(event.target.value)} placeholder={`idx_${tableName}_lookup`} />
+                <label className="mb-1 block text-[11px] text-muted-foreground">Index name</label>
+                <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-foreground/30" value={name} onChange={(event) => setName(event.target.value)} placeholder={`idx_${tableName}_lookup`} />
               </div>
               <div>
-                <label className="mb-2 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Columns</label>
+                <label className="mb-2 block text-[11px] text-muted-foreground">Columns</label>
                 <div className="max-h-52 space-y-2 overflow-y-auto rounded-sm border border-border bg-muted/10 p-3">
                   {columns.map((column) => (
                     <label key={column.name} className="flex items-center justify-between rounded-sm border border-border/70 bg-background px-3 py-2 text-sm">
@@ -94,13 +94,13 @@ export function CreateIndexForm({ open, tableName, columns, saving, onOpenChange
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Unique</label>
-                <button type="button" className="flex h-10 w-full items-center justify-center rounded-sm border border-input bg-background text-xs font-mono hover:border-amber-500/50" onClick={() => setUnique((current) => !current)}>
+                <label className="mb-1 block text-[11px] text-muted-foreground">Unique</label>
+                <button type="button" className="flex h-10 w-full items-center justify-center rounded-sm border border-input bg-background text-xs hover:border-foreground/20" onClick={() => setUnique((current) => !current)}>
                   {unique ? 'UNIQUE' : 'REGULAR'}
                 </button>
               </div>
-              <div className="rounded-sm border border-border bg-card p-4">
-                <p className="mb-2 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">SQL Preview</p>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="mb-2 text-[11px] text-muted-foreground">SQL Preview</p>
                 <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-xs text-foreground">{preview}</pre>
               </div>
               {error && <p className="text-xs text-destructive">{error}</p>}

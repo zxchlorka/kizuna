@@ -83,7 +83,7 @@ export function DatabaseSwitcher({ connId, tabId, connectionLabel }: DatabaseSwi
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-1.5 rounded-sm border border-border bg-muted/30 px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-amber-500/30 hover:text-foreground"
+          className="flex items-center gap-1.5 rounded-sm border border-border bg-muted/30 px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
         >
           <Database className="h-3 w-3" />
           {connectionLabel}

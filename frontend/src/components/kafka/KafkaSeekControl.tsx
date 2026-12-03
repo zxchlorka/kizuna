@@ -90,19 +90,19 @@ export function KafkaSeekControl({
 
   return (
     <form onSubmit={apply} className="flex flex-wrap items-center gap-2">
-      <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">From</span>
+      <span className="text-[11px] text-muted-foreground">From</span>
 
       {/* Mode toggle. Two options only, so a segmented pair reads faster than a
           select and keeps the chosen mode visible without opening anything. */}
-      <div className="flex items-center rounded-sm border border-border p-0.5">
+      <div className="flex items-center rounded-md border border-border p-0.5">
         {(['timestamp', 'offset'] as const).map((option) => (
           <button
             key={option}
             type="button"
             onClick={() => setMode(option)}
             className={cn(
-              'rounded-[2px] px-2 py-0.5 font-mono text-[11px] transition-colors',
-              mode === option ? 'bg-orange-500/15 text-orange-500' : 'text-muted-foreground hover:text-foreground'
+              'rounded-sm px-2 py-0.5 text-xs transition-colors',
+              mode === option ? 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]' : 'text-muted-foreground hover:text-foreground'
             )}
           >
             {option === 'timestamp' ? 'Time' : 'Offset'}
@@ -119,7 +119,7 @@ export function KafkaSeekControl({
           inputMode="numeric"
           spellCheck={false}
           autoComplete="off"
-          className="h-8 w-44 rounded-sm border border-border bg-background px-2 font-mono text-xs tabular-nums outline-none placeholder:text-muted-foreground focus:border-orange-500/50"
+          className="h-8 w-44 rounded-sm border border-border bg-background px-2 font-mono text-xs tabular-nums outline-none placeholder:text-muted-foreground focus:border-foreground/30"
         />
       ) : (
         <input
@@ -127,7 +127,7 @@ export function KafkaSeekControl({
           value={timestampInput}
           onChange={(event) => setTimestampInput(event.target.value)}
           aria-label="Start from time"
-          className="h-8 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-orange-500/50"
+          className="h-8 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-foreground/30"
         />
       )}
 
@@ -135,7 +135,7 @@ export function KafkaSeekControl({
         type="submit"
         size="sm"
         variant="outline"
-        className="h-8 gap-1.5 font-mono text-[11px]"
+        className="h-8 gap-1.5 text-xs"
         disabled={disabled || (mode === 'offset' ? offsetInput.trim() === '' : timestampInput === '')}
       >
         <CornerRightDown className="h-3.5 w-3.5" />
@@ -163,7 +163,7 @@ export function KafkaSeekControl({
           type="button"
           size="sm"
           variant="ghost"
-          className="h-8 gap-1 px-1.5 font-mono text-[11px]"
+          className="h-8 gap-1 px-1.5 text-xs"
           onClick={clear}
           disabled={disabled}
         >

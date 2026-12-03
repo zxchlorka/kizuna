@@ -14,7 +14,7 @@ export function KafkaPartitionsTable({ partitions }: { partitions: ObjectItem[] 
   return (
     <div className="overflow-x-auto rounded-sm border border-border/70">
       <table className="min-w-full divide-y divide-border text-sm">
-        <thead className="bg-muted/30 text-left text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+        <thead className="bg-muted/30 text-left text-[11px] text-muted-foreground">
           <tr>
             <th className="px-3 py-2">Partition</th>
             <th className="px-3 py-2">Messages</th>

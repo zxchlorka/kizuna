@@ -39,7 +39,7 @@ export function BulkDeleteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-mono text-sm">Bulk Delete Keys</DialogTitle>
+          <DialogTitle className="text-sm">Bulk Delete Keys</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             Preview the match count first, then run a batched delete against the current Redis connection.
           </DialogDescription>
@@ -47,7 +47,7 @@ export function BulkDeleteDialog({
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Pattern</label>
+            <label className="block text-[11px] text-muted-foreground">Pattern</label>
             <Input value={pattern} onChange={(event) => onPatternChange(event.target.value)} className="font-mono" placeholder="cache:*" />
           </div>
 
@@ -75,11 +75,11 @@ export function BulkDeleteDialog({
         </div>
 
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" className="gap-1.5 font-mono text-[11px]" disabled={previewing || deleting} onClick={onPreview}>
+          <Button type="button" variant="outline" className="gap-1.5 text-xs" disabled={previewing || deleting} onClick={onPreview}>
             {previewing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             Preview
           </Button>
-          <Button type="button" variant="destructive" className="gap-1.5 font-mono text-[11px]" disabled={deleting || previewCount === null || previewCount === 0} onClick={onDelete}>
+          <Button type="button" variant="destructive" className="gap-1.5 text-xs" disabled={deleting || previewCount === null || previewCount === 0} onClick={onDelete}>
             {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
             Delete {previewCount ?? 0} keys
           </Button>

@@ -76,7 +76,7 @@ export function BulkActions({ connId }: BulkActionsProps) {
 
   return (
     <>
-      <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 px-2 font-mono text-[10px]" onClick={() => setOpen(true)}>
+      <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 px-2 text-xs" onClick={() => setOpen(true)}>
         <Bomb className="h-3.5 w-3.5" />
         Bulk Actions
       </Button>

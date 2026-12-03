@@ -17,16 +17,16 @@ interface TabBarProps {
 
 function tabIcon(kind: 'sql' | 'redis-cli' | 'overview' | ObjectType) {
   if (kind === 'overview') {
-    return <Gauge className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+    return <Gauge className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
   }
   if (kind === 'sql') {
-    return <SquareTerminal className="h-3.5 w-3.5 text-amber-500" />
+    return <SquareTerminal className="h-3.5 w-3.5 text-muted-foreground" />
   }
   if (kind === 'redis-cli') {
     return <TerminalSquare className="h-3.5 w-3.5 text-cyan-500" />
   }
   if (kind === 'namespace') {
-    return <Folder className="h-3.5 w-3.5 text-amber-500" />
+    return <Folder className="h-3.5 w-3.5 text-muted-foreground" />
   }
   if (isRedisObjectType(kind)) {
     switch (kind) {
@@ -39,13 +39,13 @@ function tabIcon(kind: 'sql' | 'redis-cli' | 'overview' | ObjectType) {
       case 'redis_set':
         return <CircleDot className="h-3.5 w-3.5 text-violet-500" />
       case 'redis_zset':
-        return <ListOrdered className="h-3.5 w-3.5 text-amber-500" />
+        return <ListOrdered className="h-3.5 w-3.5 text-pink-500" />
       case 'redis_stream':
-        return <Activity className="h-3.5 w-3.5 text-orange-500" />
+        return <Activity className="h-3.5 w-3.5 text-muted-foreground" />
       case 'redis_json':
         return <Braces className="h-3.5 w-3.5 text-cyan-500" />
       default:
-        return <Database className="h-3.5 w-3.5 text-red-500" />
+        return <Database className="h-3.5 w-3.5 text-muted-foreground" />
     }
   }
   if (kind === 'view') {
@@ -171,7 +171,7 @@ export function TabBar({ connId }: TabBarProps) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 shrink-0 gap-1.5 font-mono text-[11px]"
+            className="h-8 shrink-0 gap-1.5 text-xs"
             onClick={() => openOverviewTab(connId)}
             title="Show memory, limits and key count for this server"
           >
@@ -182,7 +182,7 @@ export function TabBar({ connId }: TabBarProps) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 shrink-0 gap-1.5 font-mono text-[11px]"
+            className="h-8 shrink-0 gap-1.5 text-xs"
             onClick={() => openRedisCliTab(connId)}
             title="Open a new Redis CLI tab"
           >
@@ -197,7 +197,7 @@ export function TabBar({ connId }: TabBarProps) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 shrink-0 gap-1.5 font-mono text-[11px]"
+            className="h-8 shrink-0 gap-1.5 text-xs"
             onClick={() => openOverviewTab(connId)}
             title="Show what this server is doing: activity, blocking, top queries, tables"
           >
@@ -208,7 +208,7 @@ export function TabBar({ connId }: TabBarProps) {
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 shrink-0 gap-1.5 font-mono text-[11px]"
+          className="h-8 shrink-0 gap-1.5 text-xs"
           onClick={() => openSqlTab(connId)}
           title="Open a new SQL console tab"
         >

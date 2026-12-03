@@ -142,7 +142,7 @@ export function CommandPalette() {
             autoComplete="off"
             className="h-12 flex-1 bg-transparent font-mono text-sm outline-none placeholder:text-muted-foreground/60"
           />
-          <kbd className="rounded-sm border border-border px-1.5 font-mono text-[10px] text-muted-foreground">esc</kbd>
+          <kbd className="rounded-sm border border-border px-1.5 font-mono text-[11px] text-muted-foreground">esc</kbd>
         </div>
 
         <div ref={listRef} id="command-palette-list" role="listbox" className="max-h-[50vh] overflow-y-auto p-1.5">
@@ -197,7 +197,7 @@ export function CommandPalette() {
             Tables, views and topics appear once you have opened their connection. Redis namespaces you have browsed are
             remembered; keys themselves are never scanned from here.
           </p>
-          <div className="flex shrink-0 items-center gap-3 font-mono text-[10px] text-muted-foreground/70">
+          <div className="flex shrink-0 items-center gap-3 font-mono text-[11px] text-muted-foreground/70">
             <span>↑↓ move</span>
             <span>↵ open</span>
             <span>{PALETTE_SHORTCUT} toggle</span>

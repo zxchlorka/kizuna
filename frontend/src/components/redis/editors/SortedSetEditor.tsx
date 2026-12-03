@@ -41,10 +41,10 @@ export function SortedSetEditor({ rows, saving, readOnly = false, onUpdateScore,
   }, [rows, sortDir, sortKey])
 
   return (
-    <div className="rounded-sm border border-border bg-card">
+    <div className="rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Sorted set</div>
+          <div className="text-[11px] text-muted-foreground">Sorted set</div>
           <div className="mt-1 text-sm text-muted-foreground">Edit scores inline and sort by score or member.</div>
         </div>
 
@@ -86,7 +86,7 @@ export function SortedSetEditor({ rows, saving, readOnly = false, onUpdateScore,
 
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border text-sm">
-          <thead className="bg-muted/30 text-left text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <thead className="bg-muted/30 text-left text-[11px] text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">Score</th>
               <th className="px-4 py-3 font-medium">Member</th>
@@ -121,7 +121,7 @@ export function SortedSetEditor({ rows, saving, readOnly = false, onUpdateScore,
                   </td>
                   <td className="px-4 py-3">
                     {readOnly ? (
-                      <div className="text-right text-[10px] uppercase tracking-[0.12em] text-muted-foreground">—</div>
+                      <div className="text-right text-[11px] text-muted-foreground">—</div>
                     ) : (
                       <div className="flex justify-end gap-2">
                         {editing ? (
@@ -134,7 +134,7 @@ export function SortedSetEditor({ rows, saving, readOnly = false, onUpdateScore,
                             </Button>
                           </>
                         ) : null}
-                        <Button type="button" size="icon" variant="outline" className="h-8 w-8 text-destructive" onClick={() => void onDelete(member)} disabled={saving}>
+                        <Button type="button" size="icon" variant="outline" className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void onDelete(member)} disabled={saving}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>

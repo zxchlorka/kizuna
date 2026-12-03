@@ -26,9 +26,9 @@ interface CreateLinkDialogProps {
   editLink?: LinkRecord
 }
 
-const labelClass = 'text-[10px] uppercase tracking-[0.14em] text-muted-foreground'
+const labelClass = 'text-[11px] text-muted-foreground'
 const inputClass =
-  'h-8 w-full rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-orange-500/50'
+  'h-8 w-full rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-foreground/30'
 
 export function CreateLinkDialog({
   open,

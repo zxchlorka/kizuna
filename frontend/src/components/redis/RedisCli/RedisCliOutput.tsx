@@ -44,7 +44,7 @@ export function RedisCliOutput({ connId, entries }: RedisCliOutputProps) {
             <TerminalSquare className="h-5 w-5 text-accent/70" />
           </div>
           <div className="space-y-1">
-            <p className="font-mono text-sm text-foreground">Redis session ready</p>
+            <p className="text-sm text-foreground">Redis session ready</p>
             <p className="font-mono text-xs text-muted-foreground">
               Type a command below — try <span className="text-accent">PING</span> or{' '}
               <span className="text-accent">INFO server</span>.
@@ -59,7 +59,7 @@ export function RedisCliOutput({ connId, entries }: RedisCliOutputProps) {
               <div key={entry.id} className="group/entry border-l-2 border-border pl-3 transition-colors hover:border-accent/40">
                 <div className="flex items-center justify-between gap-3 font-mono text-[13px]">
                   <div className="min-w-0 truncate">
-                    <span className="mr-2 select-none font-semibold text-accent">redis&gt;</span>
+                    <span className="mr-2 select-none font-medium text-accent">redis&gt;</span>
                     <span className="text-foreground">{entry.statement}</span>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -67,14 +67,14 @@ export function RedisCliOutput({ connId, entries }: RedisCliOutputProps) {
                       <button
                         type="button"
                         onClick={() => openKey(cmdKey)}
-                        className="inline-flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:border-accent/40 hover:text-foreground"
+                        className="inline-flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground hover:border-accent/40 hover:text-foreground"
                         title={`Open key ${cmdKey}`}
                       >
                         <ArrowUpRight className="h-3 w-3" />
                         open {cmdKey}
                       </button>
                     ) : null}
-                    <span className="rounded-full border border-border bg-muted/30 px-2 py-0.5 text-[10px] tabular-nums text-muted-foreground">
+                    <span className="rounded-full border border-border bg-muted/30 px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">
                       {entry.result.duration_ms}ms
                     </span>
                   </div>

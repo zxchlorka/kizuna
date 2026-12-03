@@ -355,12 +355,12 @@ export function KafkaMessageBrowser({
     <div className="relative space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Partition</span>
+          <span className="text-[11px] text-muted-foreground">Partition</span>
           <Select
             value={partitionFilter === null ? allPartitions : String(partitionFilter)}
             onValueChange={(value) => onPartitionChange(value === allPartitions ? null : Number.parseInt(value, 10))}
           >
-            <SelectTrigger className="h-8 w-36 font-mono text-xs">
+            <SelectTrigger className="h-8 w-36 text-xs">
               <SelectValue placeholder="All partitions" />
             </SelectTrigger>
             <SelectContent>
@@ -388,7 +388,7 @@ export function KafkaMessageBrowser({
 
           {/* Which end of the log to read from. Two states, so a segmented pair
               keeps the current one visible without opening anything. */}
-          <div className="flex items-center rounded-sm border border-border p-0.5" role="group" aria-label="Read order">
+          <div className="flex items-center rounded-md border border-border p-0.5" role="group" aria-label="Read order">
             {(['newest', 'oldest'] as const).map((option) => (
               <button
                 key={option}
@@ -397,8 +397,8 @@ export function KafkaMessageBrowser({
                 disabled={loading || scanning}
                 onClick={() => onDirectionChange(option)}
                 className={cn(
-                  'rounded-[2px] px-2 py-0.5 font-mono text-[11px] transition-colors disabled:opacity-50',
-                  direction === option ? 'bg-orange-500/15 text-orange-500' : 'text-muted-foreground hover:text-foreground'
+                  'rounded-sm px-2 py-0.5 text-xs transition-colors disabled:opacity-50',
+                  direction === option ? 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 {option === 'newest' ? 'Newest' : 'Oldest'}
@@ -408,12 +408,12 @@ export function KafkaMessageBrowser({
         </div>
         <div className="flex items-center gap-2">
           {loading && messages.length > 0 && (
-            <span className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
+            <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
               Refreshing…
             </span>
           )}
-          <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 font-mono text-[11px]" onClick={onRefresh} disabled={loading || scanning}>
+          <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onRefresh} disabled={loading || scanning}>
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
             Refresh
           </Button>
@@ -425,14 +425,14 @@ export function KafkaMessageBrowser({
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 gap-1.5 font-mono text-[11px]"
+          className="h-8 gap-1.5 text-xs"
           onClick={() => setFilterDialogOpen(true)}
           title="Build the conditions a message must satisfy"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           Filters
           {readyConditions.length > 0 && (
-            <span className="rounded-sm border border-orange-500/30 bg-orange-500/5 px-1.5 text-[10px] uppercase tracking-[0.12em] text-orange-600 dark:text-orange-400">
+            <span className="rounded-sm bg-amber-500/15 px-1.5 text-[11px] text-amber-700 dark:text-amber-400">
               {readyConditions.length}
               {readyConditions.length > 1 ? ` ${mode}` : ''}
             </span>
@@ -442,7 +442,7 @@ export function KafkaMessageBrowser({
           type="submit"
           size="sm"
           variant="outline"
-          className="h-8 gap-1.5 font-mono text-[11px]"
+          className="h-8 gap-1.5 text-xs"
           disabled={!canFilter}
           title="Filter the messages already loaded below — instant, no request"
         >
@@ -453,7 +453,7 @@ export function KafkaMessageBrowser({
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 gap-1.5 font-mono text-[11px]"
+          className="h-8 gap-1.5 text-xs"
           disabled={!canSearch}
           onClick={() => setConfirmOpen(true)}
           title="Scan the whole topic on the server — slower, one request per step"
@@ -465,7 +465,7 @@ export function KafkaMessageBrowser({
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 gap-1.5 font-mono text-[11px]"
+          className="h-8 gap-1.5 text-xs"
           onClick={() => setExportOpen(true)}
           title="Download chosen fields of every message in this range as CSV"
         >
@@ -480,7 +480,7 @@ export function KafkaMessageBrowser({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 gap-1.5 font-mono text-[11px]"
+            className="h-8 gap-1.5 text-xs"
             onClick={() => {
               const name = `kafka-messages-${timestampForFilename()}.json`
               downloadTextFile(name, 'application/json', loadedExport(topic, visibleMessages, !hasMore))
@@ -531,7 +531,7 @@ export function KafkaMessageBrowser({
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 gap-1 px-1.5 font-mono text-[11px]"
+            className="h-6 gap-1 px-1.5 text-xs"
             onClick={resetDraft(onClearFilter)}
           >
             <X className="h-3 w-3" />
@@ -542,7 +542,7 @@ export function KafkaMessageBrowser({
 
       {searchActive && (
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
-          {scanning && <Loader2 className="h-3 w-3 animate-spin text-orange-500" />}
+          {scanning && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
           <span>
             {scanning || deepScanning ? 'Scanning… ' : ''}Scanned {scanned.toLocaleString()}
             {/* The share is what makes the count mean something. A quarter of a
@@ -578,7 +578,7 @@ export function KafkaMessageBrowser({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-6 gap-1 px-1.5 font-mono text-[11px]"
+              className="h-6 gap-1 px-1.5 text-xs"
               onClick={() => {
                 const name = `kafka-matches-${timestampForFilename()}.json`
                 downloadTextFile(name, 'application/json', matchesExport(topic, messages, scanComplete))
@@ -601,7 +601,7 @@ export function KafkaMessageBrowser({
               type="button"
               size="sm"
               variant="outline"
-              className="h-6 gap-1 px-1.5 font-mono text-[11px]"
+              className="h-6 gap-1 px-1.5 text-xs"
               onClick={deepScanning ? onCancelScanAll : onCancelScan}
             >
               <X className="h-3 w-3" />
@@ -612,7 +612,7 @@ export function KafkaMessageBrowser({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-6 gap-1 px-1.5 font-mono text-[11px]"
+              className="h-6 gap-1 px-1.5 text-xs"
               onClick={resetDraft(onClearSearch)}
             >
               <X className="h-3 w-3" />
@@ -643,7 +643,7 @@ export function KafkaMessageBrowser({
               single-line JSON value would otherwise stretch the table (and the
               expanded detail row with it) far past the viewport. */}
           <table className="w-full min-w-full table-fixed divide-y divide-border text-sm">
-            <thead className="group/head bg-muted/30 text-left text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <thead className="group/head bg-muted/30 text-left text-[11px] text-muted-foreground">
               <tr>
                 {/* In the first column, not after the last one. Parked at the
                     end it sat behind a horizontal scroll — invisible until you
@@ -656,7 +656,7 @@ export function KafkaMessageBrowser({
                     onClick={() => { setPickerIndex(-1); setPickerOpen(true) }}
                     title="Show a JSON field as its own column"
                     aria-label="Add a column"
-                    className="flex h-5 w-5 items-center justify-center rounded-sm border border-border text-muted-foreground transition-colors hover:border-orange-500/50 hover:text-foreground"
+                    className="flex h-5 w-5 items-center justify-center rounded-sm border border-border text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
                   >
                     <Plus className="h-3 w-3" />
                   </button>
@@ -757,7 +757,7 @@ export function KafkaMessageBrowser({
               type="button"
               variant="outline"
               size="sm"
-              className="h-8 w-full gap-1.5 font-mono text-[11px]"
+              className="h-8 w-full gap-1.5 text-xs"
               onClick={onCancelScanAll}
             >
               <X className="h-3.5 w-3.5" />
@@ -777,7 +777,7 @@ export function KafkaMessageBrowser({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 flex-1 gap-1.5 font-mono text-[11px]"
+                className="h-8 flex-1 gap-1.5 text-xs"
                 disabled={scanning}
                 onClick={onScanMore}
               >
@@ -788,7 +788,7 @@ export function KafkaMessageBrowser({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 flex-1 gap-1.5 font-mono text-[11px]"
+                className="h-8 flex-1 gap-1.5 text-xs"
                 disabled={scanning}
                 onClick={onScanAll}
                 title="Keep scanning older messages until the beginning of the log. Cancel anytime — matches found so far stay."
@@ -803,7 +803,7 @@ export function KafkaMessageBrowser({
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 w-full gap-1.5 font-mono text-[11px]"
+            className="h-8 w-full gap-1.5 text-xs"
             disabled={loadingOlder}
             onClick={onLoadOlder}
           >
@@ -993,12 +993,12 @@ export function KafkaMessageBrowser({
               walk to run forwards: a time is the point you want to start FROM,
               and searching backwards from it would leave the record behind. */}
           <label className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
-            <span className="uppercase tracking-[0.14em] text-[10px]">Start from</span>
+            <span className="text-[11px]">Start from</span>
             <input
               type="datetime-local"
               value={startFrom}
               onChange={(event) => setStartFrom(event.target.value)}
-              className="h-8 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-orange-500/50"
+              className="h-8 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-foreground/30"
             />
             <span>optional — leave empty to start at the newest records</span>
           </label>

@@ -37,13 +37,13 @@ export function ToastViewport() {
             <div className="flex items-start gap-3">
               <Icon className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-xs font-semibold">{toast.title}</p>
+                <p className="text-sm font-medium">{toast.title}</p>
                 {toast.message && <p className="mt-1 text-xs opacity-90">{toast.message}</p>}
               </div>
               {toast.action && (
                 <button
                   type="button"
-                  className="shrink-0 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-1 font-mono text-[11px] font-medium text-amber-500 transition-colors hover:border-amber-500/70 hover:bg-amber-500/20"
+                  className="shrink-0 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-500 transition-colors hover:border-foreground/20 hover:bg-secondary"
                   onClick={() => {
                     dismiss(toast.id)
                     toast.action?.onClick()

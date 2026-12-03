@@ -75,7 +75,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
   return (
     <div className="space-y-4">
       <div>
-        <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Connection string <span className="normal-case tracking-normal opacity-60">— optional, fills the rest</span>
         </label>
         <Input
@@ -96,7 +96,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
       </div>
 
       <div>
-        <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Name
         </label>
         <Input
@@ -110,7 +110,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_96px]">
         <div>
-          <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
             Host
           </label>
           <Input
@@ -122,7 +122,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
           />
         </div>
         <div>
-          <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
             Port
           </label>
           <Input
@@ -135,7 +135,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
       </div>
 
       <div>
-        <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Database
         </label>
         <Input
@@ -148,7 +148,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
             Username
           </label>
           <Input
@@ -159,7 +159,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
           />
         </div>
         <div>
-          <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
             Password
             {isEdit && <span className="ml-1 normal-case opacity-50">(blank = keep)</span>}
           </label>
@@ -176,7 +176,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
       <div className="space-y-4 rounded-md border border-border/60 p-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <label className="block text-[11px] font-medium text-muted-foreground">
               TLS
             </label>
             <p className="mt-1 text-[11px] text-muted-foreground">{activeMode.hint}</p>
@@ -205,7 +205,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
             <div>
               <label
                 htmlFor="pg-ssl-root-cert"
-                className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+                className="mb-1 block text-[11px] font-medium text-muted-foreground"
               >
                 CA certificate (PEM)
               </label>
@@ -226,7 +226,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
             <div>
               <label
                 htmlFor="pg-ssl-server-name"
-                className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+                className="mb-1 block text-[11px] font-medium text-muted-foreground"
               >
                 Server name <span className="normal-case tracking-normal opacity-60">— optional</span>
               </label>
@@ -247,7 +247,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
               <div>
                 <label
                   htmlFor="pg-ssl-client-cert"
-                  className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+                  className="mb-1 block text-[11px] font-medium text-muted-foreground"
                 >
                   Client certificate
                 </label>
@@ -263,7 +263,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
               <div>
                 <label
                   htmlFor="pg-ssl-client-key"
-                  className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+                  className="mb-1 block text-[11px] font-medium text-muted-foreground"
                 >
                   Client key
                   {isEdit && form.pgSslClientCert && (
@@ -289,7 +289,7 @@ export function PostgresConnectionForm({ form, onChange, isEdit }: PostgresConne
       </div>
 
       <div>
-        <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Tags
         </label>
         <ConnectionTagsField value={form.tagsText} onChange={(value) => onChange({ tagsText: value })} />

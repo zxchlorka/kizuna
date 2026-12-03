@@ -204,15 +204,15 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
   return (
     <div className="flex flex-1 overflow-auto p-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-        <div className="rounded-sm border border-border bg-card">
+        <div className="rounded-lg border border-border bg-card">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-4 py-4">
             <div className="flex min-w-0 items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-orange-500/20 bg-orange-500/5">
-                <MessagesSquare className="h-4.5 w-4.5 text-orange-500" />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-background">
+                <MessagesSquare className="h-4.5 w-4.5 text-muted-foreground" />
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Kafka topic</div>
-                <h2 className="mt-1 truncate font-mono text-lg font-semibold text-foreground">{topic}</h2>
+                <div className="text-[11px] text-muted-foreground">Kafka topic</div>
+                <h2 className="mt-1 truncate text-lg font-medium text-foreground">{topic}</h2>
                 <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
                   <span>{partitions.length} partitions</span>
                   <span>·</span>
@@ -233,11 +233,11 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
                 onClick={() => setProtoOpen(true)}
                 title={proto ? `${proto.file_name}: ${proto.message}` : 'Read binary messages with a .proto contract'}
               >
-                <FileCode2 className={cn('h-3.5 w-3.5', proto && 'text-violet-500')} />
+                <FileCode2 className="h-3.5 w-3.5" />
                 {proto ? `proto · ${shortMessageName(proto.message)}` : 'Add proto'}
               </Button>
               {readOnly ? (
-                <span className="inline-flex items-center gap-1.5 rounded-sm border border-amber-500/30 bg-amber-500/5 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-amber-600 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1.5 rounded-sm border border-border px-2 py-1 text-xs text-muted-foreground">
                   <Lock className="h-3 w-3" />
                   Read-only
                 </span>
@@ -245,7 +245,7 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
                 <Button
                   type="button"
                   size="sm"
-                  className="h-8 gap-1.5 bg-orange-500 text-white hover:bg-orange-400"
+                  className="h-8 gap-1.5 bg-amber-500 text-neutral-950 hover:bg-amber-400"
                   onClick={() => setProduceOpen(true)}
                 >
                   <Send className="h-3.5 w-3.5" />
@@ -266,16 +266,16 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
                 type="button"
                 onClick={() => setActiveTab(id)}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-t-sm border-b-2 px-3 py-2 font-mono text-xs transition-colors',
+                  'flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors',
                   activeTab === id
-                    ? 'border-orange-500 text-foreground'
+                    ? 'border-foreground text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {label}
                 {id === 'groups' && groups.length > 0 && (
-                  <span className="rounded-sm border border-border bg-muted/20 px-1 text-[10px]">{groups.length}</span>
+                  <span className="rounded-sm border border-border bg-muted/20 px-1 text-[11px]">{groups.length}</span>
                 )}
               </button>
             ))}

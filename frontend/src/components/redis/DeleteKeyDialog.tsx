@@ -39,7 +39,7 @@ export function DeleteKeyDialog({ open, keyName, deleting, onOpenChange, onConfi
               <AlertTriangle className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="font-mono text-sm">Delete Key</DialogTitle>
+              <DialogTitle className="text-sm">Delete Key</DialogTitle>
               <DialogDescription className="truncate font-mono text-[11px] text-muted-foreground">
                 {keyName}
               </DialogDescription>

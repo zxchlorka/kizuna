@@ -41,10 +41,10 @@ export function ListEditor({
   const [direction, setDirection] = useState<'left' | 'right'>('right')
 
   return (
-    <div className="rounded-sm border border-border bg-card">
+    <div className="rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">List items</div>
+          <div className="text-[11px] text-muted-foreground">List items</div>
           <div className="mt-1 text-sm text-muted-foreground">Paged view with directional inserts.</div>
         </div>
 
@@ -67,7 +67,7 @@ export function ListEditor({
 
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border text-sm">
-          <thead className="bg-muted/30 text-left text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <thead className="bg-muted/30 text-left text-[11px] text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">Index</th>
               <th className="px-4 py-3 font-medium">Value</th>
@@ -101,7 +101,7 @@ export function ListEditor({
                   </td>
                   <td className="px-4 py-3">
                     {readOnly ? (
-                      <div className="text-right text-[10px] uppercase tracking-[0.12em] text-muted-foreground">—</div>
+                      <div className="text-right text-[11px] text-muted-foreground">—</div>
                     ) : (
                       <div className="flex justify-end gap-2">
                         {editing ? (
@@ -114,7 +114,7 @@ export function ListEditor({
                             </Button>
                           </>
                         ) : null}
-                        <Button type="button" size="icon" variant="outline" className="h-8 w-8 text-destructive" onClick={() => void onDelete(index)} disabled={saving}>
+                        <Button type="button" size="icon" variant="outline" className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void onDelete(index)} disabled={saving}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>

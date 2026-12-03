@@ -77,10 +77,10 @@ export function TreeDatabaseSwitcher({ pageConnId, viewConnId }: TreeDatabaseSwi
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="mb-2 flex w-full items-center gap-1.5 rounded-sm border border-border bg-muted/10 px-2 py-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-amber-500/30 hover:text-foreground"
+          className="mb-2 flex w-full items-center gap-1.5 rounded-sm border border-border bg-muted/10 px-2 py-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
           title="Switch which database the tree shows"
         >
-          <Database className="h-3 w-3 shrink-0 text-amber-500" />
+          <Database className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate text-left">{currentDatabase || 'database'}</span>
           <ChevronDown className="h-3 w-3 shrink-0" />
         </button>

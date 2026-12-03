@@ -18,7 +18,7 @@ export function CommandPaletteTrigger({ compact = false }: { compact?: boolean }
         className="flex items-center gap-1 rounded px-1.5 py-1 text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         <Search className="h-4 w-4" />
-        <kbd className="font-mono text-[10px] leading-none text-muted-foreground/70">{PALETTE_SHORTCUT}</kbd>
+        <kbd className="font-mono text-[11px] leading-none text-muted-foreground/70">{PALETTE_SHORTCUT}</kbd>
       </button>
     )
   }
@@ -30,12 +30,12 @@ export function CommandPaletteTrigger({ compact = false }: { compact?: boolean }
       aria-label="Go to connection, table or topic"
       className={cn(
         'group flex h-8 w-56 items-center gap-2 rounded-sm border border-border px-2.5 text-xs text-muted-foreground',
-        'transition-colors duration-200 hover:border-amber-500/50 hover:text-foreground'
+        'transition-colors duration-200 hover:border-foreground/20 hover:text-foreground'
       )}
     >
       <Search className="h-3.5 w-3.5 shrink-0" />
-      <span className="flex-1 text-left">Go to…</span>
-      <kbd className="rounded-sm border border-border/80 bg-muted/30 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground/80 group-hover:border-amber-500/30">
+      <span className="flex-1 text-left">Go to</span>
+      <kbd className="rounded-sm border border-border/80 bg-muted/30 px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground/80 group-hover:border-foreground/20">
         {PALETTE_SHORTCUT}
       </kbd>
     </button>

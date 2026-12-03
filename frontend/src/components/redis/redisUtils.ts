@@ -12,16 +12,16 @@ const REDIS_TYPE_LABELS: Record<string, string> = {
   namespace: 'Namespace',
 }
 
+// Same hue per type as the tree icons, as a soft chip without a loud border.
 const REDIS_TYPE_CLASSES: Record<string, string> = {
-  redis_string: 'border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400',
-  redis_hash: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  redis_list: 'border-sky-500/20 bg-sky-500/10 text-sky-600 dark:text-sky-400',
-  redis_set: 'border-violet-500/20 bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  redis_zset: 'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  redis_stream: 'border-orange-500/20 bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  redis_json: 'border-cyan-500/20 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
-  namespace: 'border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400',
-  default: 'border-border bg-muted/40 text-muted-foreground',
+  redis_string: 'border-transparent bg-red-500/10 text-red-700 dark:text-red-300',
+  redis_hash: 'border-transparent bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  redis_list: 'border-transparent bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  redis_set: 'border-transparent bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  redis_zset: 'border-transparent bg-pink-500/10 text-pink-700 dark:text-pink-300',
+  redis_stream: 'border-transparent bg-orange-500/10 text-orange-700 dark:text-orange-300',
+  redis_json: 'border-transparent bg-cyan-500/10 text-cyan-700 dark:text-cyan-300',
+  default: 'border-border bg-secondary text-secondary-foreground',
 }
 
 export function getRedisObjectTypeLabel(type: ObjectType | string | undefined): string {
@@ -74,7 +74,7 @@ export function getRedisTTLStyle(ttlSeconds?: number | null): string {
   if (ttlSeconds < 3600) {
     return 'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400'
   }
-  return 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+  return 'border-border bg-muted/40 text-muted-foreground'
 }
 
 // Pretty-printed form of a stored value, or the value itself when it is not

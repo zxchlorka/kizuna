@@ -350,7 +350,7 @@ export function DataTable({
                               {!isNullOp && (
                                 <input
                                   type="text"
-                                  placeholder="filter..."
+                                  placeholder="Filter"
                                   value={state.value}
                                   onChange={(e) => onFilterChange(columnId, { ...state, value: e.target.value })}
                                   className="h-6 w-full min-w-0 rounded border border-border bg-background px-1.5 text-xs text-foreground placeholder:text-muted-foreground/60 outline-none ring-ring/20 focus:ring-2"

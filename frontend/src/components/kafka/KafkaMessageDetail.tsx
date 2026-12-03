@@ -78,12 +78,12 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <div className="mb-1 flex items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Key</span>
+            <span className="text-[11px] text-muted-foreground">Key</span>
             <Button
               type="button"
               size="sm"
               variant="ghost"
-              className="h-6 gap-1 px-2 font-mono text-[10px]"
+              className="h-6 gap-1 px-2 text-xs"
               disabled={message.key === ''}
               onClick={() => void copyToClipboard(message.key, 'Key')}
             >
@@ -96,7 +96,7 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
           </pre>
         </div>
         <div>
-          <div className="mb-1 flex h-6 items-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Metadata</div>
+          <div className="mb-1 flex h-6 items-center text-[11px] text-muted-foreground">Metadata</div>
           <div className="rounded-sm border border-border/70 bg-background/60 px-3 py-2 font-mono text-xs text-muted-foreground">
             <div>partition {message.partition} · offset {message.offset}</div>
             <div className="mt-1">{message.timestamp}</div>
@@ -106,11 +106,11 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
 
       <div>
         <div className="mb-1 flex items-center gap-2">
-          <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
             Value <KafkaFormatBadge format={message.format} />
           </span>
           {isJsonFormat(message.format) && (
-            <Button type="button" size="sm" variant="ghost" className="h-6 px-2 font-mono text-[10px]" onClick={() => setPretty((current) => !current)}>
+            <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setPretty((current) => !current)}>
               {pretty ? 'Raw' : 'Formatted'}
             </Button>
           )}
@@ -118,7 +118,7 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 gap-1 px-2 font-mono text-[10px]"
+            className="h-6 gap-1 px-2 text-xs"
             onClick={() => void copyToClipboard(prettyValue(message.value, message.format, pretty), 'Value')}
           >
             <Copy className="h-3 w-3" />
@@ -128,7 +128,7 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 gap-1 px-2 font-mono text-[10px]"
+            className="h-6 gap-1 px-2 text-xs"
             onClick={saveToFile}
             title="Save this message as a JSON file"
           >
@@ -136,7 +136,7 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
             Save
           </Button>
           {onExpand && (
-            <Button type="button" size="sm" variant="ghost" className="h-6 gap-1 px-2 font-mono text-[10px]" onClick={onExpand}>
+            <Button type="button" size="sm" variant="ghost" className="h-6 gap-1 px-2 text-xs" onClick={onExpand}>
               <Maximize2 className="h-3 w-3" />
               Expand
             </Button>
@@ -155,7 +155,7 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
 
       {headers.length > 0 && (
         <div>
-          <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Headers</div>
+          <div className="mb-1 text-[11px] text-muted-foreground">Headers</div>
           <div className="overflow-x-auto rounded-sm border border-border/70">
             <table className="min-w-[260px] divide-y divide-border text-xs">
               <tbody className="divide-y divide-border/60">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Eye, Lock, PanelLeftClose, PanelLeft, Plus, RefreshCw, Settings, SlidersHorizontal, Table2, Zap } from 'lucide-react'
+import { ArrowLeft, Eye, Lock, PanelLeftClose, PanelLeft, Plus, RefreshCw, Settings, Table2, Zap } from 'lucide-react'
 import { CommandPaletteTrigger } from '@/components/CommandPaletteTrigger'
 import { CreateKeyDialog } from '@/components/redis/CreateKeyDialog'
 import { BulkActions } from '@/components/redis/BulkActions'
@@ -181,7 +181,7 @@ export function Sidebar({ connId }: SidebarProps) {
   return (
     <div
       className={cn(
-        'flex h-full flex-col border-r border-border bg-background transition-all',
+        'flex h-full flex-col border-r border-border bg-background transition',
         collapsed ? 'w-10' : 'w-72'
       )}
     >
@@ -233,15 +233,12 @@ export function Sidebar({ connId }: SidebarProps) {
               />
             )
           ) : isRedisConnection ? (
-            <div className="mb-3 rounded-sm border border-border bg-muted/10 p-2">
-              <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="h-3.5 w-3.5" />
-                  Redis Tree
-                </div>
+            <div className="mb-2 px-1">
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>Keys</span>
                 <div className="flex items-center gap-2">
                   {readOnly ? (
-                    <span className="inline-flex items-center gap-1 rounded-sm border border-amber-500/30 bg-amber-500/5 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-amber-600 dark:text-amber-400">
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                       <Lock className="h-3 w-3" />
                       Read-only
                     </span>
@@ -279,7 +276,7 @@ export function Sidebar({ connId }: SidebarProps) {
               </div>
               {isClusterConnection && clusterNodes.length > 0 && (
                 <div className="mt-2 flex items-center gap-2">
-                  <span className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Node</span>
+                  <span className="shrink-0 text-[11px] text-muted-foreground">Node</span>
                   <Select
                     value={selectedNode || '__all__'}
                     onValueChange={(value) => void setSelectedNode(connId, value === '__all__' ? '' : value)}
@@ -300,19 +297,11 @@ export function Sidebar({ connId }: SidebarProps) {
               )}
             </div>
           ) : isKafkaConnection ? (
-            <div className="mb-3 rounded-sm border border-border bg-muted/10 p-2">
-              <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Kafka Topics
-              </div>
-            </div>
+            <div className="mb-2 px-1 text-xs text-muted-foreground">Topics</div>
           ) : (
-            <div className="mb-3 rounded-sm border border-border bg-muted/10 p-2">
-              <div className="mb-2 flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="h-3.5 w-3.5" />
-                  Tree Filters
-                </div>
+            <div className="mb-3 px-1">
+              <div className="mb-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>Show</span>
                 <SchemaFilterButton
                   hiddenCount={hiddenSchemaCount}
                   disabled={availableSchemas.length === 0}
@@ -328,7 +317,7 @@ export function Sidebar({ connId }: SidebarProps) {
                       type="button"
                       size="sm"
                       variant={active ? 'secondary' : 'outline'}
-                      className="h-8 gap-1.5 px-2 font-mono text-[11px]"
+                      className="h-8 gap-1.5 px-2 text-xs"
                       onClick={() => setTreeVisibility(key, !active)}
                     >
                       <Icon className="h-3.5 w-3.5" />

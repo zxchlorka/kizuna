@@ -81,10 +81,10 @@ export function LargeValueModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="flex h-[80vh] w-full max-w-5xl flex-col rounded-lg border border-border bg-background shadow-2xl">
+      <div className="flex h-[80vh] w-full max-w-5xl flex-col rounded-2xl border border-border bg-card shadow-lg">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+            <h3 className="text-sm font-medium text-foreground">{title}</h3>
             <p className="text-xs text-muted-foreground">
               {readOnly ? (isJson ? 'JSON preview' : 'Text preview') : isJson ? 'JSON editor' : 'Text editor'}
             </p>

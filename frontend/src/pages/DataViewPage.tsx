@@ -155,7 +155,7 @@ export default function DataViewPage() {
                 )}
                 <span className="min-w-0 truncate font-mono text-muted-foreground">
                   {healthChecking
-                    ? 'Checking connection...'
+                    ? 'Checking connection…'
                     : healthStatus === 'unhealthy'
                       ? healthEntry?.error ?? 'Connection is offline.'
                       : 'Connection health has not been checked yet.'}
@@ -165,7 +165,7 @@ export default function DataViewPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-7 shrink-0 gap-1.5 font-mono text-[11px]"
+                className="h-7 shrink-0 gap-1.5 text-xs"
                 disabled={healthChecking}
                 onClick={() => void refreshHealth(id, { force: true }).catch(() => undefined)}
               >

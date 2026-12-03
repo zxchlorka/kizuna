@@ -71,7 +71,7 @@ export function KafkaProtoDialog({ open, onOpenChange, connId, topic, proto, onC
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-mono text-sm">Protobuf contract</DialogTitle>
+          <DialogTitle className="text-sm">Protobuf contract</DialogTitle>
           <DialogDescription className="font-mono text-xs">
             Binary messages of this topic are read as the chosen message type and shown as JSON. JSON and text
             messages stay as they are.
@@ -106,7 +106,7 @@ export function KafkaProtoDialog({ open, onOpenChange, connId, topic, proto, onC
 
         {offered.length > 0 && (
           <div>
-            <p className="mb-1.5 font-mono text-[11px] text-muted-foreground">Recent files</p>
+            <p className="mb-1.5 text-[11px] text-muted-foreground">Recent files</p>
             <ul className="max-h-48 divide-y divide-border/60 overflow-auto rounded-sm border border-border/80">
               {offered.map((item) => (
                 <li key={item.id}>
@@ -114,10 +114,10 @@ export function KafkaProtoDialog({ open, onOpenChange, connId, topic, proto, onC
                     type="button"
                     disabled={busy}
                     onClick={() => void run(() => saveTopicProto(connId, topic, { recent_id: item.id }))}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-amber-500/8 disabled:opacity-50"
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-secondary disabled:opacity-50"
                     title={`Attach ${item.file_name} to ${topic}`}
                   >
-                    <FileCode2 className="h-3.5 w-3.5 shrink-0 text-amber-500/80" />
+                    <FileCode2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-mono text-xs text-foreground">
                         {item.file_name}
@@ -161,7 +161,7 @@ export function KafkaProtoDialog({ open, onOpenChange, connId, topic, proto, onC
               type="button"
               size="sm"
               variant="ghost"
-              className="gap-1.5 font-mono text-xs text-muted-foreground hover:text-destructive"
+              className="gap-1.5 text-xs text-muted-foreground hover:text-destructive"
               disabled={busy}
               onClick={() =>
                 void run(async () => {
@@ -181,7 +181,7 @@ export function KafkaProtoDialog({ open, onOpenChange, connId, topic, proto, onC
               type="button"
               size="sm"
               variant={proto ? 'outline' : 'default'}
-              className="gap-1.5 font-mono text-xs"
+              className="gap-1.5 text-xs"
               disabled={busy}
               onClick={() => fileInput.current?.click()}
             >
@@ -189,7 +189,7 @@ export function KafkaProtoDialog({ open, onOpenChange, connId, topic, proto, onC
               {proto ? 'Replace file' : 'Choose .proto file'}
             </Button>
             {proto && (
-              <Button type="button" size="sm" className="font-mono text-xs" onClick={() => onOpenChange(false)}>
+              <Button type="button" size="sm" className="text-xs" onClick={() => onOpenChange(false)}>
                 Done
               </Button>
             )}
