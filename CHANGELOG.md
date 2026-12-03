@@ -3,6 +3,34 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.16.0 — 2026-12-04
+
+### Interface
+
+- A visual pass over every screen. Neutral graphite surfaces in both themes,
+  with amber as the one accent: primary buttons, selection, warnings and
+  unsaved cells. The graph-paper background, glows, corner brackets and
+  amber hovers are gone. Hover is now a small surface step.
+- Labels are in sentence case at 11px and up. Buttons, titles, labels and
+  explanations use the interface font; monospace stays on data: hosts, keys,
+  values, SQL and counts. Corners are rounded by size: 6px on tags, 8px on
+  buttons and inputs, 12px on cards, 16px on dialogs.
+- Colour marks categories. Environment tags are red for `production`, blue
+  for `dev` and violet for `stage`. Tree and tab icons have one colour per
+  object type. Postgres column types and Kafka message formats are tinted
+  text, and Redis key types are soft chips. Kafka screens use amber instead
+  of their own orange.
+- The `production` banner is red, like the tag.
+- Connection card: the address, user and tags read top to bottom. The type
+  shows as a word, such as `Postgres` or `Dragonfly`, next to a steady status
+  dot with the latency in milliseconds. Move, Edit and Delete appear on hover.
+  A Kafka card shows its brokers instead of `:0/`.
+- The SQL editor gutter and active line follow the graphite palette.
+  **Explain** and **Analyze** have plain icons.
+- Redis CLI: tables such as the `HGETALL` result span the full width, like a
+  plain value. Long values are cut at the edge of their column and open on
+  click.
+
 ## v0.15.1 — 2026-12-02
 
 ### Redis
