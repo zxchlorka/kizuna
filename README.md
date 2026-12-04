@@ -180,11 +180,11 @@ The producer can send one message, a batch of comma-separated JSON objects in **
 
 ## Cross-source links
 
-The same value lives in three places at once: `user_id` in a Kafka event, the `profile:1008` key in Redis, a column in `public.orders`. Normally that means copying it from window to window. Kizuna lets you describe the jump once.
+The same value lives in three places at once: `user_id` in a Kafka event, the `profile:1019` key in Redis, a column in `public.orders`. Normally that means copying it from window to window. Kizuna lets you describe the jump once.
 
 **Setup takes half a minute.** Right-click a message → **Create link…** → point at the `user_id` field and say it addresses the `profile:*` key in Redis. Done.
 
-**After that it just works.** Right-click any message in that topic and the menu already offers `Redis: profile:1008`. From there the same gesture opens `public.orders` filtered by that same `user_id`. Kizuna builds the filter, the breadcrumb, and the reverse jumps itself — nothing gets copied by hand.
+**After that it just works.** Right-click any message in that topic and the menu already offers `Redis: profile:1019`. From there the same gesture opens `public.orders` filtered by that same `user_id`. Kizuna builds the filter, the breadcrumb, and the reverse jumps itself — nothing gets copied by hand.
 
 The clip below shows exactly that: the menu is empty, then the jump appears in it.
 
