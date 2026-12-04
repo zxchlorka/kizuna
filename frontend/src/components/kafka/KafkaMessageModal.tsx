@@ -21,7 +21,7 @@ export function KafkaMessageModal({ message, onClose }: KafkaMessageModalProps) 
         {message && (
           <>
             <DialogHeader className="px-4 pt-4">
-              <DialogTitle className="font-mono text-sm font-medium">
+              <DialogTitle className="text-sm font-medium">
                 Message · partition {message.partition} · offset {message.offset}
               </DialogTitle>
             </DialogHeader>

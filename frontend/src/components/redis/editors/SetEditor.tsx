@@ -25,10 +25,10 @@ export function SetEditor({ rows, saving, readOnly = false, onInsert, onDelete, 
   }, [rows, search])
 
   return (
-    <div className="rounded-sm border border-border bg-card">
+    <div className="rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Set members</div>
+          <div className="text-[11px] text-muted-foreground">Set members</div>
           <div className="mt-1 text-sm text-muted-foreground">Searchable member list with single-click removal.</div>
         </div>
 

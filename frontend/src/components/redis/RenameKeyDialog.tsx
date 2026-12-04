@@ -46,11 +46,11 @@ export function RenameKeyDialog({ open, keyName, saving, onOpenChange, onConfirm
         <form onSubmit={handleSubmit} className="space-y-5">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-amber-500/20 bg-amber-500/10 text-amber-500">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-muted-foreground">
                 <PenLine className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <DialogTitle className="font-mono text-sm">Rename key</DialogTitle>
+                <DialogTitle className="text-sm">Rename key</DialogTitle>
                 <DialogDescription className="truncate font-mono text-[11px] text-muted-foreground">
                   {keyName}
                 </DialogDescription>
@@ -59,7 +59,7 @@ export function RenameKeyDialog({ open, keyName, saving, onOpenChange, onConfirm
           </DialogHeader>
 
           <div className="space-y-2">
-            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <label className="block text-[11px] text-muted-foreground">
               New name
             </label>
             <Input

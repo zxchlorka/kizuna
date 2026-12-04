@@ -50,7 +50,7 @@ export function RedisResultFormatter({ result }: RedisResultFormatterProps) {
   return (
     <div className="space-y-2">
       {isJson ? (
-        <Button type="button" size="sm" variant="ghost" className="h-6 gap-1 px-1 font-mono text-[10px]" onClick={() => setPrettyJson((current) => !current)}>
+        <Button type="button" size="sm" variant="ghost" className="h-6 gap-1 px-1 font-mono text-[11px]" onClick={() => setPrettyJson((current) => !current)}>
           {prettyJson ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
           {prettyJson ? 'Formatted JSON' : 'Raw JSON'}
         </Button>

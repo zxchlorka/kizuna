@@ -37,7 +37,7 @@ export function ConnectionTagsField({ value, onChange }: ConnectionTagsFieldProp
               type="button"
               variant={active ? 'secondary' : 'outline'}
               size="sm"
-              className="h-8 px-3 font-mono text-[11px] uppercase tracking-[0.12em]"
+              className="h-8 px-3 text-xs"
               onClick={() => onChange(toggleTag(value, tag))}
             >
               {tag}
@@ -51,7 +51,7 @@ export function ConnectionTagsField({ value, onChange }: ConnectionTagsFieldProp
         placeholder="production, reporting"
         className="font-mono"
       />
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-[11px] text-muted-foreground">
         Use tags like `production` to keep the safety banner and card badges consistent.
       </p>
     </div>

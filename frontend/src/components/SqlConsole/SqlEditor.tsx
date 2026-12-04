@@ -132,30 +132,30 @@ export function buildTheme(dark: boolean): Extension {
         backgroundColor: 'transparent',
       },
       '.cm-scroller': {
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+        fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
         overflow: 'auto',
       },
       '.cm-content': {
         padding: '16px 18px',
-        caretColor: dark ? '#f8fafc' : '#0f172a',
+        caretColor: dark ? '#ededed' : '#171717',
       },
       '.cm-gutters': {
-        backgroundColor: dark ? 'rgba(15, 23, 42, 0.42)' : 'rgba(248, 250, 252, 0.9)',
-        color: dark ? '#94a3b8' : '#64748b',
-        borderRight: dark ? '1px solid rgba(71, 85, 105, 0.55)' : '1px solid rgba(203, 213, 225, 0.9)',
+        backgroundColor: 'transparent',
+        color: dark ? '#85858b' : '#737373',
+        borderRight: dark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
       },
       '.cm-activeLine': {
-        backgroundColor: dark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(148, 163, 184, 0.14)',
+        backgroundColor: dark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.035)',
       },
       '.cm-activeLineGutter': {
-        backgroundColor: dark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(148, 163, 184, 0.14)',
+        backgroundColor: dark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.035)',
       },
       '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
         backgroundColor: dark ? 'rgba(234, 179, 8, 0.26)' : 'rgba(245, 158, 11, 0.22)',
       },
       '.cm-tooltip': {
-        border: dark ? '1px solid rgba(71, 85, 105, 0.8)' : '1px solid rgba(203, 213, 225, 0.9)',
-        backgroundColor: dark ? '#0f172a' : '#ffffff',
+        border: dark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
+        backgroundColor: dark ? '#19191b' : '#ffffff',
       },
       '.cm-activeStatement': {
         backgroundColor: dark ? 'rgba(245, 158, 11, 0.05)' : 'rgba(245, 158, 11, 0.07)',

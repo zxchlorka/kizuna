@@ -24,8 +24,8 @@ const statusLabel: Record<ExportJob['status'], string> = {
 }
 
 const barTone: Record<ExportJob['status'], string> = {
-  starting: 'bg-orange-500',
-  running: 'bg-orange-500',
+  starting: 'bg-amber-500',
+  running: 'bg-amber-500',
   done: 'bg-emerald-500',
   failed: 'bg-destructive',
   cancelled: 'bg-muted-foreground',
@@ -87,7 +87,7 @@ function ExportRow({
         {job.status === 'running' && (
           <button
             type="button"
-            className="shrink-0 rounded-sm font-mono text-[11px] text-muted-foreground transition-colors hover:text-destructive"
+            className="shrink-0 rounded-sm text-xs text-muted-foreground transition-colors hover:text-destructive"
             onClick={() => onStop(job.id)}
             aria-label={`Stop the export of ${job.topic}`}
           >
@@ -97,7 +97,7 @@ function ExportRow({
         {!isActive(job) && (
           <button
             type="button"
-            className="shrink-0 rounded-sm font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+            className="shrink-0 rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground"
             onClick={() => onDismiss(job.id)}
             aria-label={`Dismiss the export of ${job.topic}`}
           >
@@ -152,7 +152,7 @@ export function ExportsPanel() {
     <>
       <div
         className={cn(
-          'fixed bottom-4 right-4 z-50 max-w-[calc(100vw-2rem)] rounded-sm border border-border bg-card shadow-lg',
+          'fixed bottom-4 right-4 z-50 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-card shadow-lg',
           expanded ? 'w-[22rem]' : 'w-72'
         )}
       >
@@ -191,7 +191,7 @@ export function ExportsPanel() {
         </button>
         {!expanded && summary.running > 0 && (
           <div className="h-0.5 bg-muted">
-            <div className="h-full bg-orange-500 transition-[width] duration-700 ease-out" style={{ width: `${summary.percent}%` }} />
+            <div className="h-full bg-amber-500 transition-[width] duration-700 ease-out" style={{ width: `${summary.percent}%` }} />
           </div>
         )}
       </div>

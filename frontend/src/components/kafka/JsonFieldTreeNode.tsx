@@ -96,7 +96,7 @@ export function JsonFieldTreeNode({
           'rounded-sm py-1 pr-2 transition-colors',
           primaryAction ? 'cursor-pointer' : 'cursor-default',
           isSelected
-            ? 'bg-orange-500/10 ring-1 ring-inset ring-orange-500/40'
+            ? 'bg-amber-500/10 ring-1 ring-inset ring-amber-500/40'
             : isFocused
               ? 'bg-muted/60'
               : 'hover:bg-muted/40'
@@ -128,7 +128,7 @@ export function JsonFieldTreeNode({
             <span
               key={type}
               className={cn(
-                'rounded-sm border px-1 py-px font-mono text-[9px] uppercase tracking-[0.06em]',
+                'rounded-sm border px-1 py-px font-mono text-[11px]',
                 typeBadgeStyles[type]
               )}
             >
@@ -145,7 +145,7 @@ export function JsonFieldTreeNode({
         {/* Presence — silent at full coverage, see `partial` above. */}
         <span
           className={cn(
-            'text-right font-mono text-[10px] tabular-nums',
+            'text-right font-mono text-[11px] tabular-nums',
             partial ? 'text-amber-600 dark:text-amber-400' : 'text-transparent'
           )}
           title={`Present in ${node.seenCount} of ${node.sampleCount} sampled messages`}

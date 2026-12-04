@@ -140,7 +140,7 @@ export function JsonEditor({ rows, saving, onSave }: JsonEditorProps) {
           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setSelectedPath(node.path)}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs text-foreground">{node.path}</span>
-              <span className="rounded-sm border border-cyan-500/20 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-cyan-700 dark:text-cyan-300">
+              <span className="rounded-sm border border-cyan-500/20 bg-cyan-500/10 px-2 py-0.5 text-[11px] text-cyan-700 dark:text-cyan-300">
                 {node.type}
               </span>
             </div>
@@ -172,7 +172,7 @@ export function JsonEditor({ rows, saving, onSave }: JsonEditorProps) {
                     <Button
                       type="button"
                       size="sm"
-                      className="h-7 gap-1.5 font-mono text-[11px]"
+                      className="h-7 gap-1.5 text-xs"
                       disabled={saving}
                       onClick={() => {
                         const parsed = parseDraftValue(node.type, draftValue)
@@ -195,7 +195,7 @@ export function JsonEditor({ rows, saving, onSave }: JsonEditorProps) {
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="h-7 font-mono text-[11px]"
+                      className="h-7 text-xs"
                       onClick={() => {
                         setEditingPath(null)
                         setEditorError(null)
@@ -212,7 +212,7 @@ export function JsonEditor({ rows, saving, onSave }: JsonEditorProps) {
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="h-6 gap-1 px-2 font-mono text-[10px]"
+                    className="h-6 gap-1 px-2 text-xs"
                     onClick={() => {
                       setSelectedPath(node.path)
                       setEditingPath(node.path)
@@ -237,10 +237,10 @@ export function JsonEditor({ rows, saving, onSave }: JsonEditorProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-sm border border-border bg-card">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Redis JSON</div>
+          <div className="text-[11px] text-muted-foreground">Redis JSON</div>
           <div className="mt-1 flex items-center gap-2 text-sm text-foreground">
             <Braces className="h-4 w-4 text-cyan-500" />
             Inline edits are limited to existing leaf paths.

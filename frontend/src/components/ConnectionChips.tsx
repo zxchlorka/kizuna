@@ -60,7 +60,7 @@ export function ConnectionChips({ activeId }: ConnectionChipsProps) {
               className={cn(
                 'group flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-1 font-mono text-xs',
                 isActive
-                  ? 'border-accent/40 bg-accent/10 text-foreground'
+                  ? 'border-border bg-secondary text-foreground'
                   : 'border-border bg-background text-muted-foreground hover:text-foreground'
               )}
             >

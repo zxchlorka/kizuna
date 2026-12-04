@@ -43,7 +43,7 @@ export function KafkaFilterDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
-          <DialogTitle className="font-mono text-sm">Message filters</DialogTitle>
+          <DialogTitle className="text-sm">Message filters</DialogTitle>
           {/* One line. The two rules worth knowing — joiner precedence and how
               [] fans out — are shown where they apply instead of up here: a
               single-condition filter, which is most of them, needs neither and
@@ -124,7 +124,7 @@ export function KafkaFilterDialog({
                     aria-label={`Field for condition ${index + 1}`}
                     spellCheck={false}
                     autoComplete="off"
-                    className="h-8 min-w-0 flex-1 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-orange-500/50"
+                    className="h-8 min-w-0 flex-1 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-foreground/30"
                   />
                   <Button
                     type="button"
@@ -185,7 +185,7 @@ export function KafkaFilterDialog({
                 spellCheck={false}
                 autoComplete="off"
                 className={cn(
-                  'h-8 min-w-0 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-orange-500/50 disabled:cursor-not-allowed disabled:opacity-50',
+                  'h-8 min-w-0 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-foreground/30 disabled:cursor-not-allowed disabled:opacity-50',
                   // With no field box on the row, the key's value takes the space it left.
                   conditionTarget(condition) === 'key' ? 'flex-1' : 'w-44 shrink-0'
                 )}
@@ -218,7 +218,7 @@ export function KafkaFilterDialog({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 gap-1.5 font-mono text-[11px]"
+            className="h-8 gap-1.5 text-xs"
             onClick={() => onConditionsChange([...rows, { ...emptyCondition }])}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -228,7 +228,7 @@ export function KafkaFilterDialog({
             type="button"
             size="sm"
             variant="secondary"
-            className="h-8 font-mono text-[11px]"
+            className="h-8 text-xs"
             onClick={() => onOpenChange(false)}
           >
             Done

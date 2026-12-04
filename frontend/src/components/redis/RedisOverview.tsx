@@ -40,7 +40,7 @@ function str(extra: Record<string, unknown> | undefined, key: string): string | 
 function statCard(label: string, value: string, hint?: string) {
   return (
     <div className="rounded-sm border border-border bg-muted/10 px-3 py-3">
-      <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
+      <div className="text-[11px] text-muted-foreground">{label}</div>
       <div className="mt-2 font-mono text-sm">{value}</div>
       {hint && <div className="mt-1 font-mono text-[11px] text-muted-foreground">{hint}</div>}
     </div>
@@ -65,7 +65,7 @@ function MemoryMeter({ used, max }: { used: number; max: number }) {
           {level !== 'normal' && (
             <span
               className={cn(
-                'inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em]',
+                'inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px]',
                 level === 'critical'
                   ? 'border-red-500/30 bg-red-500/5 text-red-600 dark:text-red-400'
                   : 'border-orange-500/30 bg-orange-500/5 text-orange-600 dark:text-orange-400'
@@ -153,20 +153,20 @@ export function RedisOverview({ connId }: RedisOverviewProps) {
   return (
     <div className="flex-1 overflow-auto p-4">
       <div className="mx-auto flex max-w-4xl flex-col gap-3">
-        <div className="rounded-sm border border-border bg-card p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-red-500/30 bg-red-500/5">
-                <Database className="h-5 w-5 text-red-500" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-background">
+                <Database className="h-5 w-5 text-muted-foreground" />
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Redis overview</div>
+                <div className="text-[11px] text-muted-foreground">Redis overview</div>
                 <div className="mt-1 truncate font-mono text-lg">{connection?.name ?? connId}</div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   {[mode, info?.version && `v${info.version}`, role].filter(Boolean).map((badge) => (
                     <span
                       key={badge as string}
-                      className="inline-flex items-center rounded-sm border border-border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground"
+                      className="inline-flex items-center rounded-sm border border-border px-2 py-1 font-mono text-[11px] text-muted-foreground"
                     >
                       {badge}
                     </span>
@@ -178,7 +178,7 @@ export function RedisOverview({ connId }: RedisOverviewProps) {
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 shrink-0 gap-1.5 font-mono text-[11px]"
+              className="h-7 shrink-0 gap-1.5 text-xs"
               disabled={loading}
               onClick={() => void load()}
             >
@@ -203,11 +203,11 @@ export function RedisOverview({ connId }: RedisOverviewProps) {
 
         {info && (
           <>
-            <div className="rounded-sm border border-border bg-card p-4">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Memory</div>
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="text-[11px] text-muted-foreground">Memory</div>
               <div className="mt-3">
                 {used === null ? (
-                  <div className="font-mono text-xs text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     This server did not report its memory use.
                   </div>
                 ) : max !== null && max > 0 ? (
@@ -261,7 +261,7 @@ export function RedisOverview({ connId }: RedisOverviewProps) {
             {nodeRows.length > 0 && (
               <div className="rounded-sm border border-border">
                 <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
-                  <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <div className="text-[11px] text-muted-foreground">
                     Masters ({nodeRows.length})
                   </div>
                   <div className="font-mono text-[11px] text-muted-foreground">
@@ -278,7 +278,7 @@ export function RedisOverview({ connId }: RedisOverviewProps) {
                 <div className="overflow-x-auto">
                   <table className="w-full font-mono text-xs">
                     <thead>
-                      <tr className="border-b border-border text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                      <tr className="border-b border-border text-[11px] text-muted-foreground">
                         <th className="px-3 py-2 text-left font-normal">Node</th>
                         {hasSlots && <th className="px-3 py-2 text-left font-normal">Slot ranges</th>}
                         {hasSlots && <th className="px-3 py-2 text-right font-normal">Slots</th>}

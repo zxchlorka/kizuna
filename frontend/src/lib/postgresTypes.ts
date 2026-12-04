@@ -7,14 +7,16 @@ export interface PostgresTypeBadge {
   title: string
 }
 
+// Tinted text, no pill: the hue tells number from text from time at a glance,
+// while the column name stays the loudest thing in the header.
 const TYPE_CLASS_BY_CATEGORY: Record<PostgresTypeCategory, string> = {
-  numeric: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
-  text: 'border-green-500/30 bg-green-500/10 text-green-600 dark:text-green-400',
-  boolean: 'border-purple-500/30 bg-purple-500/10 text-purple-600 dark:text-purple-400',
-  temporal: 'border-orange-500/30 bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  uuid: 'border-pink-500/30 bg-pink-500/10 text-pink-600 dark:text-pink-400',
-  json: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-600 dark:text-yellow-400',
-  other: 'border-gray-500/30 bg-gray-500/10 text-gray-600 dark:text-gray-400',
+  numeric: 'border-transparent bg-transparent text-cyan-700 dark:text-cyan-400',
+  text: 'border-transparent bg-transparent text-green-700 dark:text-green-400',
+  boolean: 'border-transparent bg-transparent text-purple-700 dark:text-purple-400',
+  temporal: 'border-transparent bg-transparent text-orange-700 dark:text-orange-400',
+  uuid: 'border-transparent bg-transparent text-pink-700 dark:text-pink-400',
+  json: 'border-transparent bg-transparent text-yellow-700 dark:text-yellow-400',
+  other: 'border-transparent bg-transparent text-muted-foreground',
 }
 
 const TYPE_ALIASES: Record<string, string> = {

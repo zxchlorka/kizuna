@@ -325,7 +325,7 @@ export function ConnectionFolderTree({
       {showTopLevelTarget && (
         <div
           className={cn(
-            'flex h-9 items-center gap-2 rounded-sm border border-dashed px-3 font-mono text-xs transition-colors',
+            'flex h-9 items-center gap-2 rounded-md border border-dashed px-3 text-xs transition-colors',
             overFolderId === ''
               ? 'border-amber-500/60 bg-amber-500/[0.06] text-amber-500'
               : 'border-border text-muted-foreground'

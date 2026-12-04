@@ -124,7 +124,7 @@ export function KafkaProduceModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100vh-2rem)] max-w-3xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-mono text-sm">Produce to Kafka</DialogTitle>
+          <DialogTitle className="text-sm">Produce to Kafka</DialogTitle>
           <DialogDescription className="text-xs">
             Single message, several comma-separated JSON objects, or a loop with{' '}
             <code className="rounded-sm bg-muted px-1 font-mono">{'{{ i }}'}</code> expressions.
@@ -140,7 +140,7 @@ export function KafkaProduceModal({
                 onClick={() => setMode(item.id)}
                 className={cn(
                   'flex-1 rounded-sm px-3 py-1.5 font-mono text-xs transition-colors',
-                  mode === item.id ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400' : 'text-muted-foreground hover:text-foreground'
+                  mode === item.id ? 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 {item.label}
@@ -150,11 +150,11 @@ export function KafkaProduceModal({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Topic</label>
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Topic</label>
               <Input value={topicName} onChange={(event) => setTopicName(event.target.value)} className="font-mono text-xs" />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Partition</label>
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Partition</label>
               <Select value={partition} onValueChange={setPartition}>
                 <SelectTrigger className="h-9 font-mono text-xs">
                   <SelectValue placeholder="Auto" />
@@ -172,7 +172,7 @@ export function KafkaProduceModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
               Key <span className="text-muted-foreground/60">(optional{mode === 'loop' ? ', supports {{i}}' : ''})</span>
             </label>
             <Input
@@ -186,22 +186,22 @@ export function KafkaProduceModal({
           {mode === 'loop' && (
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Start</label>
+                <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Start</label>
                 <Input value={start} onChange={(event) => setStart(event.target.value)} inputMode="numeric" className="font-mono text-xs" />
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Step</label>
+                <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Step</label>
                 <Input value={step} onChange={(event) => setStep(event.target.value)} inputMode="numeric" className="font-mono text-xs" />
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Count</label>
+                <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Count</label>
                 <Input value={count} onChange={(event) => setCount(event.target.value)} inputMode="numeric" className="font-mono text-xs" />
               </div>
             </div>
           )}
 
           <div>
-            <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
               {mode === 'multi' ? 'Messages (comma-separated JSON)' : mode === 'loop' ? 'Template' : 'Value (JSON)'}
             </label>
             <Textarea
@@ -214,8 +214,8 @@ export function KafkaProduceModal({
 
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Headers (optional)</label>
-              <Button type="button" size="sm" variant="ghost" className="h-6 gap-1 px-2 font-mono text-[10px]" onClick={() => setHeaders((prev) => [...prev, { key: '', value: '' }])}>
+              <label className="text-[11px] font-medium text-muted-foreground">Headers (optional)</label>
+              <Button type="button" size="sm" variant="ghost" className="h-6 gap-1 px-2 text-xs" onClick={() => setHeaders((prev) => [...prev, { key: '', value: '' }])}>
                 <Plus className="h-3 w-3" />
                 Add
               </Button>
@@ -233,7 +233,7 @@ export function KafkaProduceModal({
 
           <div className="rounded-sm border border-border bg-muted/10 p-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Preview</span>
+              <span className="text-[11px] text-muted-foreground">Preview</span>
               <span className="font-mono text-[11px] text-muted-foreground">
                 {expansion.errors.length > 0 ? 'invalid' : `${expansion.messages.length} message${expansion.messages.length === 1 ? '' : 's'}`}
               </span>
@@ -245,7 +245,7 @@ export function KafkaProduceModal({
                 ))}
               </div>
             ) : expansion.messages.length === 0 ? (
-              <div className="font-mono text-[11px] text-muted-foreground">Enter a value to see the expanded messages.</div>
+              <div className="text-[11px] text-muted-foreground">Enter a value to see the expanded messages.</div>
             ) : (
               <div className="space-y-1.5">
                 {expansion.messages.slice(0, PREVIEW_LIMIT).map((message, index) => (
@@ -266,7 +266,7 @@ export function KafkaProduceModal({
           <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="button" size="sm" className="gap-1.5 bg-orange-500 text-white hover:bg-orange-400" disabled={!canSend} onClick={() => void handleSend()}>
+          <Button type="button" size="sm" className="gap-1.5 bg-amber-500 text-neutral-950 hover:bg-amber-400" disabled={!canSend} onClick={() => void handleSend()}>
             {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
             Produce {expansion.messages.length > 0 && expansion.errors.length === 0 ? expansion.messages.length : ''}
           </Button>

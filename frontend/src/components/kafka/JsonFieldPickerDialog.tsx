@@ -215,7 +215,7 @@ export function JsonFieldPickerDialog({ open, onOpenChange, messages, onUseField
       <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ListTree className="h-4 w-4 text-orange-500" />
+            <ListTree className="h-4 w-4 text-muted-foreground" />
             Choose a field
           </DialogTitle>
           <DialogDescription>
@@ -253,10 +253,10 @@ export function JsonFieldPickerDialog({ open, onOpenChange, messages, onUseField
                 aria-label="Filter fields by name"
                 spellCheck={false}
                 autoComplete="off"
-                className="h-8 w-full rounded-sm border border-border bg-background pl-7 pr-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-orange-500/50"
+                className="h-8 w-full rounded-sm border border-border bg-background pl-7 pr-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-foreground/30"
               />
               {filtering && (
-                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[10px] tabular-nums text-muted-foreground">
+                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[11px] tabular-nums text-muted-foreground">
                   {visible.length} {visible.length === 1 ? 'field' : 'fields'}
                 </span>
               )}
@@ -270,7 +270,7 @@ export function JsonFieldPickerDialog({ open, onOpenChange, messages, onUseField
               <div
                 className={cn(
                   fieldRowGrid,
-                  'px-2 pb-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground/70'
+                  'px-2 pb-1.5 font-mono text-[11px] text-muted-foreground/70'
                 )}
               >
                 <span>Field</span>
@@ -290,7 +290,7 @@ export function JsonFieldPickerDialog({ open, onOpenChange, messages, onUseField
                 onFocus={() => {
                   if (!focusedPath) focusAt(0)
                 }}
-                className="max-h-[52vh] min-h-[16rem] overflow-y-auto overflow-x-hidden rounded-sm border border-border bg-background/40 p-1 outline-none focus-visible:ring-1 focus-visible:ring-orange-500/40"
+                className="max-h-[52vh] min-h-[16rem] overflow-y-auto overflow-x-hidden rounded-sm border border-border bg-background/40 p-1 outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 {noMatches ? (
                   <p className="px-2 py-6 text-center font-mono text-[11px] text-muted-foreground">
@@ -333,7 +333,7 @@ export function JsonFieldPickerDialog({ open, onOpenChange, messages, onUseField
                       {segment.type === 'index' ? (
                         <span className="text-cyan-600 dark:text-cyan-400">[ ]</span>
                       ) : (
-                        <span className={last ? 'text-orange-500' : 'text-muted-foreground'}>{segment.key}</span>
+                        <span className={last ? 'text-foreground' : 'text-muted-foreground'}>{segment.key}</span>
                       )}
                     </Fragment>
                   )
@@ -353,7 +353,7 @@ export function JsonFieldPickerDialog({ open, onOpenChange, messages, onUseField
             <Button
               type="button"
               size="sm"
-              className={cn('bg-orange-500 text-white hover:bg-orange-400', !selectedPath && 'pointer-events-none opacity-50')}
+              className={cn('bg-amber-500 text-neutral-950 hover:bg-amber-400', !selectedPath && 'pointer-events-none opacity-50')}
               disabled={!selectedPath}
               onClick={useSelected}
             >

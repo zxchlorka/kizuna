@@ -87,7 +87,7 @@ export function KafkaExportDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="font-mono text-sm">Export fields to CSV</DialogTitle>
+            <DialogTitle className="text-sm">Export fields to CSV</DialogTitle>
             <DialogDescription className="font-mono text-xs">
               One column per field. Messages with none of them are skipped.
             </DialogDescription>
@@ -112,7 +112,7 @@ export function KafkaExportDialog({
                   spellCheck={false}
                   autoComplete="off"
                   autoFocus={index === 0}
-                  className="h-8 min-w-0 flex-1 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-orange-500/50"
+                  className="h-8 min-w-0 flex-1 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-foreground/30"
                 />
                 <Button
                   type="button"
@@ -142,7 +142,7 @@ export function KafkaExportDialog({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 w-fit gap-1.5 px-2 font-mono text-[11px] text-muted-foreground"
+              className="h-7 w-fit gap-1.5 px-2 text-xs text-muted-foreground"
               onClick={() => setFields((current) => [...current, ''])}
             >
               <Plus className="h-3.5 w-3.5" />
@@ -166,7 +166,7 @@ export function KafkaExportDialog({
               type="button"
               size="sm"
               variant="ghost"
-              className="font-mono text-xs"
+              className="text-xs"
               onClick={() => onOpenChange(false)}
             >
               Cancel
@@ -175,7 +175,7 @@ export function KafkaExportDialog({
               type="submit"
               form="kafka-export-form"
               size="sm"
-              className="gap-1.5 font-mono text-xs"
+              className="gap-1.5 text-xs"
               disabled={chosen.length === 0}
             >
               <Download className="h-3.5 w-3.5" />

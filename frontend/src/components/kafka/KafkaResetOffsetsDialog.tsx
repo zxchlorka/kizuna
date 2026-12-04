@@ -102,7 +102,7 @@ export function KafkaResetOffsetsDialog({ connId, topic, group, partitions, prod
       <DialogContent className="max-w-md">
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle className="font-mono text-sm">Reset offsets</DialogTitle>
+            <DialogTitle className="text-sm">Reset offsets</DialogTitle>
             <DialogDescription className="text-xs">
               Moves <span className="font-mono text-foreground">{group.name}</span> on every partition of{' '}
               <span className="font-mono text-foreground">{topic}</span>.
@@ -129,7 +129,7 @@ export function KafkaResetOffsetsDialog({ connId, topic, group, partitions, prod
                     onClick={() => setMode(item.id)}
                     className={cn(
                       'flex-1 rounded-sm px-3 py-1.5 font-mono text-xs transition-colors',
-                      mode === item.id ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400' : 'text-muted-foreground hover:text-foreground'
+                      mode === item.id ? 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]' : 'text-muted-foreground hover:text-foreground'
                     )}
                   >
                     {item.label}
@@ -143,7 +143,7 @@ export function KafkaResetOffsetsDialog({ connId, topic, group, partitions, prod
                   value={time}
                   onChange={(event) => setTime(event.target.value)}
                   aria-label="Reset to time"
-                  className="h-9 w-full rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-orange-500/50"
+                  className="h-9 w-full rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-foreground/30"
                 />
               )}
 
@@ -153,7 +153,7 @@ export function KafkaResetOffsetsDialog({ connId, topic, group, partitions, prod
 
               {production && (
                 <div>
-                  <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                  <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                     Production connection. Type the group name to confirm
                   </label>
                   <Input

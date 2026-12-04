@@ -65,7 +65,7 @@ export function KafkaConsumerGroups({ groups, onReset }: KafkaConsumerGroupsProp
   return (
     <div className="overflow-x-auto rounded-sm border border-border/70">
       <table className="min-w-full divide-y divide-border text-sm">
-        <thead className="bg-muted/30 text-left text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+        <thead className="bg-muted/30 text-left text-[11px] text-muted-foreground">
           <tr>
             <th className="w-8 px-2 py-2" />
             <th className="px-3 py-2">Group</th>
@@ -96,7 +96,7 @@ export function KafkaConsumerGroups({ groups, onReset }: KafkaConsumerGroupsProp
                   <td className="px-3 py-2 font-mono text-xs">{members}</td>
                   <td className="px-3 py-2">
                     <span
-                      className={cn('rounded-sm border px-1.5 py-0.5 font-mono text-[10px] tabular-nums', lagBadgeTone(group.row_count))}
+                      className={cn('rounded-sm border px-1.5 py-0.5 font-mono text-[11px] tabular-nums', lagBadgeTone(group.row_count))}
                       title={`${formatExactCount(group.row_count)} messages behind`}
                     >
                       {formatCompactCount(group.row_count)}
@@ -112,7 +112,7 @@ export function KafkaConsumerGroups({ groups, onReset }: KafkaConsumerGroupsProp
                             <button
                               type="button"
                               onClick={() => onReset(group)}
-                              className="flex items-center gap-1.5 rounded-sm border border-border px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-orange-500/50 hover:text-foreground"
+                              className="flex items-center gap-1.5 rounded-sm border border-border px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
                             >
                               <RotateCcw className="h-3 w-3" />
                               Reset offsets
@@ -134,7 +134,7 @@ export function KafkaConsumerGroups({ groups, onReset }: KafkaConsumerGroupsProp
                               <span className="w-10 shrink-0 text-muted-foreground">p{partitionLag.partition}</span>
                               <div className="h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-muted/40">
                                 <div
-                                  className={cn('h-full rounded-full transition-all', lagBarTone(group.row_count))}
+                                  className={cn('h-full rounded-full transition', lagBarTone(group.row_count))}
                                   style={{ width: `${Math.min(100, (partitionLag.lag / maxLag) * 100)}%` }}
                                 />
                               </div>

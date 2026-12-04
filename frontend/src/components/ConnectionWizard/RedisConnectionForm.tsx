@@ -57,7 +57,7 @@ export function RedisConnectionForm({ form, onChange, isEdit }: RedisConnectionF
   return (
     <div className="space-y-4">
       <div>
-        <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Name
         </label>
         <Input
@@ -70,7 +70,7 @@ export function RedisConnectionForm({ form, onChange, isEdit }: RedisConnectionF
       </div>
 
       <div>
-        <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Tags
         </label>
         <ConnectionTagsField value={form.tagsText} onChange={(value) => onChange({ tagsText: value })} />
@@ -78,10 +78,10 @@ export function RedisConnectionForm({ form, onChange, isEdit }: RedisConnectionF
 
       <div className="flex items-center justify-between gap-3">
         <div>
-          <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Server</span>
+          <span className="block text-[11px] font-medium text-muted-foreground">Server</span>
           <p className="mt-1 text-[11px] text-muted-foreground">Dragonfly connects the same way; it only gets its own icon.</p>
         </div>
-        <div role="radiogroup" aria-label="Server" className="flex shrink-0 rounded-sm border border-border p-0.5">
+        <div role="radiogroup" aria-label="Server" className="flex shrink-0 rounded-md border border-border p-0.5">
           {REDIS_FLAVORS.map((flavor) => (
             <button
               key={flavor.value}
@@ -106,7 +106,7 @@ export function RedisConnectionForm({ form, onChange, isEdit }: RedisConnectionF
       <div className="space-y-2 rounded-sm border border-border bg-muted/10 px-3 py-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <label className="block text-[11px] font-medium text-muted-foreground">
               Connection mode
             </label>
             <p className="mt-1 text-[11px] text-muted-foreground">
@@ -130,7 +130,7 @@ export function RedisConnectionForm({ form, onChange, isEdit }: RedisConnectionF
         {showStandaloneAddress && (
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_96px]">
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                 Host
               </label>
               <Input
@@ -141,7 +141,7 @@ export function RedisConnectionForm({ form, onChange, isEdit }: RedisConnectionF
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                 Port
               </label>
               <Input
@@ -156,7 +156,7 @@ export function RedisConnectionForm({ form, onChange, isEdit }: RedisConnectionF
 
         {form.mode === 'cluster' && (
           <div>
-            <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
               Cluster brokers
             </label>
             <Textarea
@@ -167,7 +167,7 @@ redis-2:6379
 redis-3:6379`}
               className="font-mono"
             />
-            <p className="mt-1 text-[10px] text-muted-foreground">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               One broker address per line. Host and port are discovered from this list.
             </p>
           </div>
@@ -176,7 +176,7 @@ redis-3:6379`}
         {form.mode === 'sentinel' && (
           <div className="space-y-3">
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                 Master name
               </label>
               <Input
@@ -187,7 +187,7 @@ redis-3:6379`}
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                 Sentinel addresses
               </label>
               <Textarea
@@ -197,7 +197,7 @@ redis-3:6379`}
 sentinel-2:26379`}
                 className="font-mono"
               />
-              <p className="mt-1 text-[10px] text-muted-foreground">
+              <p className="mt-1 text-[11px] text-muted-foreground">
                 One sentinel address per line.
               </p>
             </div>
@@ -207,7 +207,7 @@ sentinel-2:26379`}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
             Username
           </label>
           <Input
@@ -218,7 +218,7 @@ sentinel-2:26379`}
           />
         </div>
         <div>
-          <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
             Password
             {isEdit && <span className="ml-1 normal-case opacity-50">(blank = keep)</span>}
           </label>
@@ -239,7 +239,7 @@ sentinel-2:26379`}
           className="flex w-full items-center justify-between text-left"
         >
           <div>
-            <div className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <div className="text-[11px] font-medium text-muted-foreground">
               Advanced settings
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
@@ -253,7 +253,7 @@ sentinel-2:26379`}
           <div className="space-y-3 pt-1">
             {form.mode === 'standalone' && (
               <div>
-                <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                   Database
                 </label>
                 <Input
@@ -265,14 +265,14 @@ sentinel-2:26379`}
                   placeholder="0"
                   className="font-mono"
                 />
-                <p className="mt-1 text-[10px] text-muted-foreground">
+                <p className="mt-1 text-[11px] text-muted-foreground">
                   Used by standalone Redis connections only.
                 </p>
               </div>
             )}
 
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                 Separator
               </label>
               <Input
@@ -285,7 +285,7 @@ sentinel-2:26379`}
 
             <div className="flex items-center justify-between rounded-sm border border-border bg-background px-3 py-2.5">
               <div>
-                <div className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">TLS</div>
+                <div className="text-[11px] font-medium text-muted-foreground">TLS</div>
                 <p className="mt-1 text-[11px] text-muted-foreground">Enable encrypted transport when required.</p>
               </div>
               <Switch checked={form.tlsEnabled} onCheckedChange={(checked) => onChange({ tlsEnabled: checked })} />

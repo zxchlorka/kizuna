@@ -42,10 +42,10 @@ export default function SettingsPage() {
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-6">
           <div>
-            <p className="text-sm font-semibold text-foreground">Settings</p>
+            <p className="text-sm font-medium text-foreground">Settings</p>
             <p className="text-xs text-muted-foreground">Application preferences</p>
           </div>
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 font-mono text-xs" onClick={() => navigate(-1)}>
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-3.5 w-3.5" />
             Back
           </Button>
@@ -53,9 +53,9 @@ export default function SettingsPage() {
       </header>
 
       <main className="mx-auto max-w-4xl px-6 py-10">
-        <div className="rounded-sm border border-border bg-card p-6">
+        <div className="rounded-lg border border-border bg-card p-6">
           <div className="mb-5">
-            <p className="text-sm font-semibold text-foreground">Theme</p>
+            <p className="text-sm font-medium text-foreground">Theme</p>
             <p className="mt-1 text-xs text-muted-foreground">Switch between light, dark, and system appearance.</p>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
@@ -67,15 +67,15 @@ export default function SettingsPage() {
                 className={cn(
                   'flex items-center gap-3 rounded-sm border px-4 py-4 text-left transition-colors',
                   theme === value
-                    ? 'border-amber-500/50 bg-amber-500/10 text-foreground'
-                    : 'border-border bg-background hover:border-amber-500/30 hover:bg-amber-500/5'
+                    ? 'border-border bg-secondary text-foreground'
+                    : 'border-border bg-background hover:border-foreground/20 hover:bg-secondary'
                 )}
               >
                 <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-border bg-muted/20">
-                  <Icon className="h-4 w-4 text-accent-amber" />
+                  <Icon className="h-4 w-4 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="font-mono text-sm">{label}</p>
+                  <p className="text-sm">{label}</p>
                   <p className="text-xs text-muted-foreground">{value === 'system' ? 'Follow OS setting' : `${label} mode only`}</p>
                 </div>
               </button>
@@ -83,16 +83,16 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="mt-6 rounded-sm border border-border bg-card p-6">
+        <div className="mt-6 rounded-lg border border-border bg-card p-6">
           <div className="mb-5">
-            <p className="text-sm font-semibold text-foreground">Cross-source links</p>
+            <p className="text-sm font-medium text-foreground">Cross-source links</p>
             <p className="mt-1 text-xs text-muted-foreground">
               Right-click a Kafka message to open a linked Redis key or Postgres row. Create links from the message
               menu; remove them here.
             </p>
           </div>
           {links.length === 0 ? (
-            <p className="font-mono text-xs text-muted-foreground">No links yet.</p>
+            <p className="text-xs text-muted-foreground">No links yet.</p>
           ) : (
             <div className="space-y-2">
               {links.map((link) => (

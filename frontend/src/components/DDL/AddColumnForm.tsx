@@ -56,11 +56,11 @@ export function AddColumnForm({ open, tableName, saving, onOpenChange, onSubmit 
     }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
-        <Dialog.Content className="fixed inset-0 z-50 m-auto h-fit w-full max-w-xl rounded-sm border border-border bg-background shadow-2xl">
+        <Dialog.Content className="fixed inset-0 z-50 m-auto h-fit w-full max-w-xl rounded-2xl border border-border bg-card shadow-lg">
           <form onSubmit={handleSubmit}>
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
               <div>
-                <Dialog.Title className="font-mono text-sm font-semibold">Add Column</Dialog.Title>
+                <Dialog.Title className="text-sm font-medium">Add Column</Dialog.Title>
                 <p className="mt-1 text-xs text-muted-foreground">Table: {tableName}</p>
               </div>
               <Dialog.Close className="rounded-sm p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -69,11 +69,11 @@ export function AddColumnForm({ open, tableName, saving, onOpenChange, onSubmit 
             </div>
             <div className="space-y-4 px-6 py-5">
               <div>
-                <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Column name</label>
-                <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-amber-500/60" value={name} onChange={(event) => setName(event.target.value)} placeholder="created_by" />
+                <label className="mb-1 block text-[11px] text-muted-foreground">Column name</label>
+                <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-foreground/30" value={name} onChange={(event) => setName(event.target.value)} placeholder="created_by" />
               </div>
               <div>
-                <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Type</label>
+                <label className="mb-1 block text-[11px] text-muted-foreground">Type</label>
                 <Select value={type} onValueChange={setType}>
                   <SelectTrigger className="h-10 w-full text-xs">
                     <SelectValue />
@@ -89,14 +89,14 @@ export function AddColumnForm({ open, tableName, saving, onOpenChange, onSubmit 
               </div>
               <div className="grid gap-3 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Nullable</label>
-                  <button type="button" className="flex h-10 w-full items-center justify-center rounded-sm border border-input bg-background text-xs font-mono hover:border-amber-500/50" onClick={() => setNullable((current) => !current)}>
+                  <label className="mb-1 block text-[11px] text-muted-foreground">Nullable</label>
+                  <button type="button" className="flex h-10 w-full items-center justify-center rounded-sm border border-input bg-background text-xs hover:border-foreground/20" onClick={() => setNullable((current) => !current)}>
                     {nullable ? 'YES' : 'NO'}
                   </button>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Default</label>
-                  <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-amber-500/60" value={defaultValue} onChange={(event) => setDefaultValue(event.target.value)} placeholder="false" />
+                  <label className="mb-1 block text-[11px] text-muted-foreground">Default</label>
+                  <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-foreground/30" value={defaultValue} onChange={(event) => setDefaultValue(event.target.value)} placeholder="false" />
                 </div>
               </div>
               {error && <p className="text-xs text-destructive">{error}</p>}
