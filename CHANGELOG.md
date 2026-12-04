@@ -31,6 +31,14 @@ gives the same notes from the command line.
   plain value. Long values are cut at the edge of their column and open on
   click.
 
+### Links
+
+- **Target connection** in Create link is a searchable list instead of a long
+  dropdown. Type any words from the name, type, tag, folder or host, such as
+  `stage redis`. Each row shows the type icon, environment tags, folder and
+  address, so connections with the same name in different folders are told
+  apart. Arrow keys and Enter pick one, and **Change** opens the list again.
+
 ## v0.15.1 — 2026-12-02
 
 ### Redis
