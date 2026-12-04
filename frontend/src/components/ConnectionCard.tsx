@@ -3,6 +3,7 @@ import { Activity, FolderInput, Lock, Pencil, RefreshCw, Trash2 } from 'lucide-r
 import { useNavigate } from 'react-router-dom'
 import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
 import { connectionKind, type ConnectionKind } from '@/lib/connectionKind'
+import { connectionAddress } from '@/lib/connectionSearch'
 import { DeleteConnectionDialog } from '@/components/DeleteConnectionDialog'
 import { MoveToFolderItems } from '@/components/folders/MoveToFolderItems'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -138,11 +139,7 @@ export function ConnectionCard({ connection, onDelete, onEdit }: ConnectionCardP
   })()
 
   const tags = connection.tags ?? []
-  // Kafka has no single host: show the bootstrap brokers instead of an empty ":0/".
-  const address =
-    connection.type === 'kafka'
-      ? (connection.kafka_config?.brokers ?? []).join(', ')
-      : `${connection.host}:${connection.port}/${String(connection.database ?? 0)}`
+  const address = connectionAddress(connection)
   const detailLabel = connection.username || ''
 
   return (
