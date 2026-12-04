@@ -38,7 +38,7 @@ export function DeleteConnectionDialog({
               <AlertTriangle className="h-4.5 w-4.5" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="font-mono text-sm uppercase tracking-[0.12em] text-foreground">
+              <DialogTitle className="text-sm text-foreground">
                 Delete connection
               </DialogTitle>
               <DialogDescription className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -61,7 +61,7 @@ export function DeleteConnectionDialog({
             Cancel
           </Button>
           <Button type="button" variant="destructive" size="sm" onClick={() => void onConfirm()} disabled={deleting}>
-            {deleting ? 'Deleting...' : 'Delete'}
+            {deleting ? 'Deleting…' : 'Delete'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -110,14 +110,14 @@ export function PostgresOverview({ connId }: PostgresOverviewProps) {
   return (
     <div className="flex-1 overflow-auto p-4">
       <div className="mx-auto flex max-w-6xl flex-col gap-3">
-        <div className="rounded-sm border border-border bg-card p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-blue-500/30 bg-blue-500/5">
-                <Database className="h-5 w-5 text-blue-500" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-background">
+                <Database className="h-5 w-5 text-muted-foreground" />
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Postgres overview</div>
+                <div className="text-[11px] text-muted-foreground">Postgres overview</div>
                 <div className="mt-1 truncate font-mono text-lg">{connection?.name ?? connId}</div>
               </div>
             </div>
@@ -125,7 +125,7 @@ export function PostgresOverview({ connId }: PostgresOverviewProps) {
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 shrink-0 gap-1.5 font-mono text-[11px]"
+              className="h-7 shrink-0 gap-1.5 text-xs"
               disabled={loading}
               onClick={() => void load()}
             >
@@ -145,9 +145,9 @@ export function PostgresOverview({ connId }: PostgresOverviewProps) {
                 aria-label={`${label} section`}
                 aria-pressed={section === id}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 font-mono text-[11px] transition-colors',
+                  'flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition-colors',
                   section === id
-                    ? 'border-blue-500/40 bg-blue-500/5 text-blue-600 dark:text-blue-400'
+                    ? 'border-border bg-secondary text-foreground'
                     : 'border-transparent text-muted-foreground hover:bg-muted'
                 )}
               >
@@ -158,7 +158,7 @@ export function PostgresOverview({ connId }: PostgresOverviewProps) {
           </div>
         </div>
 
-        {active && <div className="px-1 font-mono text-[11px] leading-relaxed text-muted-foreground">{active.blurb}</div>}
+        {active && <div className="px-1 text-[11px] leading-relaxed text-muted-foreground">{active.blurb}</div>}
 
         {loading && <LoadingSkeleton variant="table" />}
 
@@ -171,13 +171,13 @@ export function PostgresOverview({ connId }: PostgresOverviewProps) {
         {!loading && !error && result && (
           <div className="rounded-sm border border-border">
             <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <div className="text-[11px] text-muted-foreground">
                 {result.rows.length} {result.rows.length === 1 ? 'row' : 'rows'}
               </div>
               {/* The scope of the numbers travels with them: a figure that does
                   not say what it covers is the one that gets misread. */}
               {result.meta?.hint && (
-                <div className="font-mono text-[11px] text-muted-foreground">{result.meta.hint}</div>
+                <div className="text-xs text-muted-foreground">{result.meta.hint}</div>
               )}
             </div>
 
@@ -185,20 +185,20 @@ export function PostgresOverview({ connId }: PostgresOverviewProps) {
                 "<insufficient privilege>" needs its explanation before the rows,
                 not beside them. */}
             {result.meta?.notice && (
-              <div className="border-b border-amber-500/30 bg-amber-500/5 px-3 py-2 font-mono text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
+              <div className="border-b border-amber-500/30 bg-amber-500/5 px-3 py-2 text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
                 {result.meta.notice}
               </div>
             )}
 
             {result.rows.length === 0 ? (
-              <div className="px-3 py-8 text-center font-mono text-xs text-muted-foreground">
+              <div className="px-3 py-8 text-center text-xs text-muted-foreground">
                 Nothing to report right now.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full font-mono text-xs">
                   <thead>
-                    <tr className="border-b border-border text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <tr className="border-b border-border text-[11px] text-muted-foreground">
                       {result.columns.map((column) => (
                         <th key={column.name} className={cn('px-3 py-2 font-normal', alignFor(column.name))}>
                           {column.name}

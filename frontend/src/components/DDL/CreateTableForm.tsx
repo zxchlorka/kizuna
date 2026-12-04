@@ -88,11 +88,11 @@ export function CreateTableForm({ open, schema, saving, onOpenChange, onSubmit }
     }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
-        <Dialog.Content className="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100vh-2rem)] w-full max-w-4xl overflow-y-auto rounded-sm border border-border bg-background shadow-2xl">
+        <Dialog.Content className="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100vh-2rem)] w-full max-w-4xl overflow-y-auto rounded-2xl border border-border bg-card shadow-lg">
           <form onSubmit={handleSubmit}>
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
               <div>
-                <Dialog.Title className="font-mono text-sm font-semibold">Create Table</Dialog.Title>
+                <Dialog.Title className="text-sm font-medium">Create Table</Dialog.Title>
                 <p className="mt-1 text-xs text-muted-foreground">Schema: {schema}</p>
               </div>
               <Dialog.Close className="rounded-sm p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -102,14 +102,14 @@ export function CreateTableForm({ open, schema, saving, onOpenChange, onSubmit }
 
             <div className="space-y-5 px-6 py-5">
               <div>
-                <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Table name</label>
-                <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-amber-500/60" value={tableName} onChange={(event) => setTableName(event.target.value)} placeholder="events_archive" />
+                <label className="mb-1 block text-[11px] text-muted-foreground">Table name</label>
+                <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-foreground/30" value={tableName} onChange={(event) => setTableName(event.target.value)} placeholder="events_archive" />
               </div>
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-medium text-foreground">Columns</p>
-                  <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 font-mono text-xs" onClick={() => setColumns((current) => [...current, initialColumn()])}>
+                  <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => setColumns((current) => [...current, initialColumn()])}>
                     <Plus className="h-3.5 w-3.5" />
                     Add Column
                   </Button>
@@ -119,11 +119,11 @@ export function CreateTableForm({ open, schema, saving, onOpenChange, onSubmit }
                   {columns.map((column, index) => (
                     <div key={index} className="grid gap-3 rounded-sm border border-border bg-muted/10 p-3 md:grid-cols-[1.4fr_1fr_0.8fr_0.8fr_1fr_auto]">
                       <div>
-                        <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Name</label>
-                        <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-amber-500/60" value={column.name} onChange={(event) => updateColumn(index, { name: event.target.value })} placeholder="id" />
+                        <label className="mb-1 block text-[11px] text-muted-foreground">Name</label>
+                        <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-foreground/30" value={column.name} onChange={(event) => updateColumn(index, { name: event.target.value })} placeholder="id" />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Type</label>
+                        <label className="mb-1 block text-[11px] text-muted-foreground">Type</label>
                         <Select value={column.type} onValueChange={(value) => updateColumn(index, { type: value })}>
                           <SelectTrigger className="h-10 w-full text-xs">
                             <SelectValue />
@@ -138,20 +138,20 @@ export function CreateTableForm({ open, schema, saving, onOpenChange, onSubmit }
                         </Select>
                       </div>
                       <div>
-                        <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Nullable</label>
-                        <button type="button" className="flex h-10 w-full items-center justify-center rounded-sm border border-input bg-background text-xs font-mono hover:border-amber-500/50" onClick={() => updateColumn(index, { nullable: !column.nullable })}>
+                        <label className="mb-1 block text-[11px] text-muted-foreground">Nullable</label>
+                        <button type="button" className="flex h-10 w-full items-center justify-center rounded-sm border border-input bg-background text-xs hover:border-foreground/20" onClick={() => updateColumn(index, { nullable: !column.nullable })}>
                           {column.nullable ? 'YES' : 'NO'}
                         </button>
                       </div>
                       <div>
-                        <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Primary key</label>
-                        <button type="button" className="flex h-10 w-full items-center justify-center rounded-sm border border-input bg-background text-xs font-mono hover:border-amber-500/50" onClick={() => updateColumn(index, { primary_key: !column.primary_key, nullable: column.primary_key ? column.nullable : false })}>
+                        <label className="mb-1 block text-[11px] text-muted-foreground">Primary key</label>
+                        <button type="button" className="flex h-10 w-full items-center justify-center rounded-sm border border-input bg-background text-xs hover:border-foreground/20" onClick={() => updateColumn(index, { primary_key: !column.primary_key, nullable: column.primary_key ? column.nullable : false })}>
                           {column.primary_key ? 'PK' : 'No'}
                         </button>
                       </div>
                       <div>
-                        <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Default</label>
-                        <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-amber-500/60" value={typeof column.default === 'string' ? column.default : ''} onChange={(event) => updateColumn(index, { default: event.target.value })} placeholder="CURRENT_TIMESTAMP" />
+                        <label className="mb-1 block text-[11px] text-muted-foreground">Default</label>
+                        <input className="w-full rounded-sm border border-input bg-background px-3 py-2 text-sm font-mono outline-none focus:border-foreground/30" value={typeof column.default === 'string' ? column.default : ''} onChange={(event) => updateColumn(index, { default: event.target.value })} placeholder="CURRENT_TIMESTAMP" />
                       </div>
                       <div className="flex items-end justify-end">
                         <Button type="button" size="sm" variant="outline" className="h-10 px-3" onClick={() => setColumns((current) => current.filter((_, columnIndex) => columnIndex !== index))} disabled={columns.length === 1}>
@@ -163,8 +163,8 @@ export function CreateTableForm({ open, schema, saving, onOpenChange, onSubmit }
                 </div>
               </div>
 
-              <div className="rounded-sm border border-border bg-card p-4">
-                <p className="mb-2 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">SQL Preview</p>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="mb-2 text-[11px] text-muted-foreground">SQL Preview</p>
                 <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-xs text-foreground">{preview}</pre>
               </div>
 

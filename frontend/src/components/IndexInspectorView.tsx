@@ -103,7 +103,7 @@ export function IndexInspectorView({ connId, object, tabId }: IndexInspectorView
   if (isLoading && !info) {
     return (
       <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
-        <div className="rounded-sm border border-border bg-card p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-1 items-start gap-3">
               <Skeleton className="h-10 w-10 rounded-sm" />
@@ -171,7 +171,7 @@ export function IndexInspectorView({ connId, object, tabId }: IndexInspectorView
       )}
 
       <div className="flex flex-1 flex-col overflow-auto p-4">
-        <div className="rounded-sm border border-border bg-card">
+        <div className="rounded-lg border border-border bg-card">
           <div className="border-b border-border px-4 py-4">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div className="min-w-0 space-y-3">
@@ -181,12 +181,12 @@ export function IndexInspectorView({ connId, object, tabId }: IndexInspectorView
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate font-mono text-lg font-semibold text-foreground">{info.name}</h2>
-                      <span className="inline-flex items-center rounded border border-border bg-muted px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                      <h2 className="truncate text-lg font-medium text-foreground">{info.name}</h2>
+                      <span className="inline-flex items-center rounded border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
                         {info.method || 'index'}
                       </span>
                       {info.is_unique && (
-                        <span className="inline-flex items-center rounded border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-emerald-500">
+                        <span className="inline-flex items-center rounded border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-500">
                           <KeyRound className="mr-1 h-3 w-3" />
                           unique
                         </span>
@@ -200,18 +200,18 @@ export function IndexInspectorView({ connId, object, tabId }: IndexInspectorView
 
                 <div className="grid gap-3 md:grid-cols-3">
                   <div className="rounded-sm border border-border bg-muted/10 px-3 py-3">
-                    <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Owner table</div>
+                    <div className="text-[11px] text-muted-foreground">Owner table</div>
                     <div className="mt-2 flex items-center gap-2 font-mono text-sm text-foreground">
                       <Table2 className="h-3.5 w-3.5 text-blue-500" />
                       <span>{info.owner_table || 'unknown'}</span>
                     </div>
                   </div>
                   <div className="rounded-sm border border-border bg-muted/10 px-3 py-3">
-                    <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Columns</div>
+                    <div className="text-[11px] text-muted-foreground">Columns</div>
                     <div className="mt-2 font-mono text-sm text-foreground">{info.columns.length}</div>
                   </div>
                   <div className="rounded-sm border border-border bg-muted/10 px-3 py-3">
-                    <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Object type</div>
+                    <div className="text-[11px] text-muted-foreground">Object type</div>
                     <div className="mt-2 font-mono text-sm text-foreground">{info.object_type}</div>
                   </div>
                 </div>
@@ -237,14 +237,14 @@ export function IndexInspectorView({ connId, object, tabId }: IndexInspectorView
           <div className="grid gap-4 p-4 xl:grid-cols-[0.9fr_1.1fr]">
             <section className="space-y-4">
               <div className="rounded-sm border border-border bg-muted/10">
-                <div className="border-b border-border px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                <div className="border-b border-border px-3 py-2 text-[11px] text-muted-foreground">
                   Indexed columns
                 </div>
                 <div className="space-y-2 p-3">
                   {info.columns.length > 0 ? (
                     info.columns.map((column, index) => (
                       <div key={`${column}-${index}`} className="flex items-center gap-3 rounded-sm border border-border bg-background px-3 py-2">
-                        <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-muted text-[10px] font-medium text-muted-foreground">
+                        <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-muted text-[11px] font-medium text-muted-foreground">
                           {index + 1}
                         </div>
                         <span className="font-mono text-sm text-foreground">{column}</span>
@@ -260,7 +260,7 @@ export function IndexInspectorView({ connId, object, tabId }: IndexInspectorView
 
               {info.predicate && (
                 <section className="rounded-sm border border-border bg-muted/10">
-                  <div className="border-b border-border px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <div className="border-b border-border px-3 py-2 text-[11px] text-muted-foreground">
                     Condition
                   </div>
                   <div className="p-3">
@@ -274,7 +274,7 @@ export function IndexInspectorView({ connId, object, tabId }: IndexInspectorView
 
             <section className="rounded-sm border border-border bg-muted/10">
               <div className="flex items-center justify-between border-b border-border px-3 py-2">
-                <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">SQL definition</div>
+                <div className="text-[11px] text-muted-foreground">SQL definition</div>
                 <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-[11px]" onClick={handleCopyDefinition}>
                   <Copy className="h-3.5 w-3.5" />
                   Copy

@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, Rows3, Sparkles } from 'lucide-react'
+import { AlertTriangle, Ban, ListTree, Rows3 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SqlResultItem } from '@/stores/sqlConsole'
 
@@ -26,9 +26,9 @@ export function SqlResultTab({ item, active, onClick }: SqlResultTabProps) {
       ) : isCanceled ? (
         <Ban className="h-3.5 w-3.5 text-muted-foreground" />
       ) : item.kind === 'explain' ? (
-        <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+        <ListTree className="h-3.5 w-3.5 text-muted-foreground" />
       ) : (
-        <Rows3 className="h-3.5 w-3.5 text-emerald-500" />
+        <Rows3 className="h-3.5 w-3.5 text-muted-foreground" />
       )}
       <span className="font-mono">{item.label}</span>
     </button>

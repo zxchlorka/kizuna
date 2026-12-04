@@ -140,15 +140,15 @@ function getIcon(type: string, expanded?: boolean) {
   switch (type) {
     case 'schema':
       return expanded ? (
-        <FolderOpen className="h-4 w-4 text-[hsl(var(--accent))]" />
+        <FolderOpen className="h-4 w-4 text-muted-foreground" />
       ) : (
         <Folder className="h-4 w-4 text-muted-foreground" />
       )
     case 'namespace':
       return expanded ? (
-        <FolderOpen className="h-4 w-4 text-red-500" />
+        <FolderOpen className="h-4 w-4 text-muted-foreground" />
       ) : (
-        <Folder className="h-4 w-4 text-red-500" />
+        <Folder className="h-4 w-4 text-muted-foreground" />
       )
     case 'table':
       return <Table2 className="h-4 w-4 text-blue-500" />
@@ -165,13 +165,13 @@ function getIcon(type: string, expanded?: boolean) {
     case 'redis_set':
       return <CircleDot className="h-4 w-4 text-violet-500" />
     case 'redis_zset':
-      return <ListOrdered className="h-4 w-4 text-amber-500" />
+      return <ListOrdered className="h-4 w-4 text-pink-500" />
     case 'redis_stream':
-      return <Activity className="h-4 w-4 text-orange-500" />
+      return <Activity className="h-4 w-4 text-muted-foreground" />
     case 'redis_json':
       return <Braces className="h-4 w-4 text-cyan-500" />
     case 'kafka_topic':
-      return <MessagesSquare className="h-4 w-4 text-orange-500" />
+      return <MessagesSquare className="h-4 w-4 text-muted-foreground" />
     default:
       return <Table2 className="h-4 w-4 text-muted-foreground" />
   }
@@ -440,7 +440,7 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
             )}
             {groupedChildren.unattachedIndexes.length > 0 && (
               <div className="mt-2 space-y-1 rounded-sm border border-dashed border-border/70 bg-muted/10 px-2 py-2">
-                <div className="px-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                <div className="px-1 text-[11px] text-muted-foreground">
                   Unattached indexes
                 </div>
                 <div className="space-y-0.5">
@@ -468,12 +468,12 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
       >
         {getIcon(item.type)}
         <span className="truncate">{item.name}</span>
-        <span className="rounded-sm border border-border bg-muted/20 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+        <span className="rounded-sm border border-border bg-muted/20 px-1.5 py-0.5 text-[11px] text-muted-foreground">
           {getObjectTypeLabel(item.type)}
         </span>
         {ttl && (
           <span
-            className={`ml-auto shrink-0 rounded-sm border px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] ${
+            className={`ml-auto shrink-0 rounded-sm border px-1.5 py-0.5 text-[11px] font-mono ${
               ttl === 'No TTL'
                 ? 'border-border bg-muted/20 text-muted-foreground'
                 : item.ttl_seconds !== undefined && item.ttl_seconds > 0 && item.ttl_seconds < 300
@@ -544,7 +544,7 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
           >
             {getIcon('namespace', expanded)}
             <span className="truncate">{node.name}</span>
-            <span className="ml-auto shrink-0 rounded-sm border border-red-500/20 bg-red-500/5 px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] text-red-500">
+            <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
               {formatCount(node.keyCount)} keys
             </span>
           </button>
@@ -588,11 +588,11 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
         {getIcon('kafka_topic')}
         <span className="truncate">{item.name}</span>
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
-          <span className="rounded-sm border border-orange-500/20 bg-orange-500/5 px-1.5 py-0.5 font-mono text-[10px] text-orange-500">
+          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
             {partitions}p
           </span>
           {item.row_count > 0 && (
-            <span className="font-mono text-[10px] text-muted-foreground">{formatCount(item.row_count)}</span>
+            <span className="font-mono text-[11px] text-muted-foreground">{formatCount(item.row_count)}</span>
           )}
         </span>
       </button>
@@ -686,8 +686,8 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
           <input
             value={topicSearch}
             onChange={(event) => setTopicSearch(event.target.value)}
-            placeholder="Filter topics…"
-            className="h-8 w-full rounded-sm border border-border bg-background pl-7 pr-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-orange-500/50"
+            placeholder="Filter topics"
+            className="h-8 w-full rounded-sm border border-border bg-background pl-7 pr-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-foreground/30"
           />
         </div>
         <div className="space-y-0.5">

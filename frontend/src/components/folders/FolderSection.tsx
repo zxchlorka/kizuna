@@ -71,15 +71,15 @@ export function FolderSection({ node, controls, renderConnections }: FolderSecti
             disabled={controls.searching}
             title={controls.searching ? 'Folders stay open while searching' : undefined}
             aria-expanded={open}
-            className="flex min-w-0 items-center gap-2 rounded-sm py-1 pr-1 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500/60 disabled:cursor-default"
+            className="flex min-w-0 items-center gap-2 rounded-sm py-1 pr-1 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-default"
           >
             <ChevronRight
               className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150', open && 'rotate-90')}
             />
             {open ? (
-              <FolderOpen className="h-4 w-4 shrink-0 text-amber-500" />
+              <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
             ) : (
-              <Folder className="h-4 w-4 shrink-0 text-amber-500/80" />
+              <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
             )}
             <span className="truncate font-mono text-sm font-medium text-foreground">{folder.name}</span>
           </button>
@@ -92,7 +92,7 @@ export function FolderSection({ node, controls, renderConnections }: FolderSecti
               <button
                 type="button"
                 aria-label={`Folder actions for ${folder.name}`}
-                className="rounded-sm p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-amber-500/10 hover:text-amber-500 focus-visible:opacity-100 group-hover/folder:opacity-100 data-[state=open]:opacity-100"
+                className="rounded-sm p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-secondary hover:text-foreground focus-visible:opacity-100 group-hover/folder:opacity-100 data-[state=open]:opacity-100"
               >
                 <MoreHorizontal className="h-3.5 w-3.5" />
               </button>

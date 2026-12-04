@@ -33,10 +33,10 @@ export function HashEditor({
   const [newValue, setNewValue] = useState('')
 
   return (
-    <div className="rounded-sm border border-border bg-card">
+    <div className="rounded-lg border border-border bg-card">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Hash fields</div>
+          <div className="text-[11px] text-muted-foreground">Hash fields</div>
           <div className="mt-1 text-sm text-muted-foreground">
             {readOnly ? (readOnlyNote ?? 'Read-only connection.') : 'Double-click a value to edit it inline.'}
           </div>
@@ -62,7 +62,7 @@ export function HashEditor({
 
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border text-sm">
-          <thead className="bg-muted/30 text-left text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <thead className="bg-muted/30 text-left text-[11px] text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">Field</th>
               <th className="px-4 py-3 font-medium">Value</th>
@@ -96,7 +96,7 @@ export function HashEditor({
                   </td>
                   <td className="px-4 py-3">
                     {readOnly ? (
-                      <div className="text-right text-[10px] uppercase tracking-[0.12em] text-muted-foreground">—</div>
+                      <div className="text-right text-[11px] text-muted-foreground">—</div>
                     ) : (
                       <div className="flex justify-end gap-2">
                         {editing ? (
@@ -109,7 +109,7 @@ export function HashEditor({
                             </Button>
                           </>
                         ) : null}
-                        <Button type="button" size="icon" variant="outline" className="h-8 w-8 text-destructive" onClick={() => void onDelete(field)} disabled={saving}>
+                        <Button type="button" size="icon" variant="outline" className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void onDelete(field)} disabled={saving}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>

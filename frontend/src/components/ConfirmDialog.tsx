@@ -53,7 +53,7 @@ export function ConfirmDialog({
 
         {preview && (
           <div className="rounded-sm border border-border bg-muted/20 p-3">
-            <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="mb-2 font-mono text-[11px] text-muted-foreground">
               {preview.label}
             </p>
             <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-foreground">

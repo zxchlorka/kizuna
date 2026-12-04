@@ -57,11 +57,11 @@ export function SchemaFilterDialog({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px]" />
         <Dialog.Content
           aria-describedby="schema-filter-description"
-          className="fixed left-1/2 top-1/2 z-50 flex w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-sm border border-border bg-background shadow-2xl"
+          className="fixed left-1/2 top-1/2 z-50 flex w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lg"
         >
           <div className="flex items-start justify-between border-b border-border px-5 py-4">
             <div className="space-y-1">
-              <Dialog.Title className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Dialog.Title className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <Database className="h-4 w-4 text-[hsl(var(--accent))]" />
                 Visible Schemas
               </Dialog.Title>
@@ -85,7 +85,7 @@ export function SchemaFilterDialog({
 
           <div className="space-y-4 px-5 py-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="rounded-sm border border-border bg-muted/20 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <div className="rounded-sm border border-border bg-muted/20 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
                 {selectedCount} of {schemas.length} visible
               </div>
               <div className="flex items-center gap-2">
@@ -94,7 +94,7 @@ export function SchemaFilterDialog({
                   variant="ghost"
                   size="sm"
                   disabled={!canSelectAll || saving}
-                  className="h-7 px-2.5 text-[11px] font-mono"
+                  className="h-7 px-2.5 text-xs"
                   onClick={() => setDraftSelection(schemas)}
                 >
                   Select all
@@ -104,7 +104,7 @@ export function SchemaFilterDialog({
                   variant="ghost"
                   size="sm"
                   disabled={!canDeselectAll || saving}
-                  className="h-7 px-2.5 text-[11px] font-mono"
+                  className="h-7 px-2.5 text-xs"
                   onClick={() => setDraftSelection([])}
                 >
                   Deselect all
@@ -166,7 +166,7 @@ export function SchemaFilterDialog({
                 variant="outline"
                 size="sm"
                 disabled={saving}
-                className="h-8 px-3 font-mono text-[11px]"
+                className="h-8 px-3 text-xs"
                 onClick={() => onOpenChange(false)}
               >
                 Cancel
@@ -175,7 +175,7 @@ export function SchemaFilterDialog({
                 type="button"
                 size="sm"
                 disabled={saving || schemas.length === 0 || isUnchanged}
-                className="h-8 px-3 font-mono text-[11px]"
+                className="h-8 px-3 text-xs"
                 onClick={() => void handleSave()}
               >
                 {saving ? 'Saving…' : 'Save'}

@@ -22,7 +22,7 @@ export function LoadingSkeleton({ variant }: LoadingSkeletonProps) {
     return (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[...Array(2)].map((_, index) => (
-          <div key={index} className="rounded-sm border border-border bg-card p-4">
+          <div key={index} className="rounded-lg border border-border bg-card p-4">
             <div className="flex items-start gap-3">
               <Skeleton className="h-8 w-8 rounded-sm" />
               <div className="flex-1 space-y-2">

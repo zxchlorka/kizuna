@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { ConnectionPicker } from '@/components/links/ConnectionPicker'
 import { KafkaFieldPathPicker } from '@/components/links/KafkaFieldPathPicker'
 import { useConnectionStore } from '@/stores/connections'
 import { useLinksStore } from '@/stores/links'
@@ -26,9 +27,9 @@ interface CreateLinkDialogProps {
   editLink?: LinkRecord
 }
 
-const labelClass = 'text-[10px] uppercase tracking-[0.14em] text-muted-foreground'
+const labelClass = 'text-[11px] text-muted-foreground'
 const inputClass =
-  'h-8 w-full rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-orange-500/50'
+  'h-8 w-full rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-foreground/30'
 
 export function CreateLinkDialog({
   open,
@@ -223,18 +224,7 @@ export function CreateLinkDialog({
 
           <div className="space-y-1">
             <label className={labelClass}>Target connection</label>
-            <Select value={targetConnId} onValueChange={setTargetConnId}>
-              <SelectTrigger className="h-8 font-mono text-xs">
-                <SelectValue placeholder="Pick a connection" />
-              </SelectTrigger>
-              <SelectContent>
-                {targetOptions.map((conn) => (
-                  <SelectItem key={conn.id} value={conn.id} className="font-mono text-xs">
-                    {conn.name} ({conn.type})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ConnectionPicker connections={targetOptions} value={targetConnId} onChange={setTargetConnId} />
           </div>
 
           {targetKind === 'redis' && (

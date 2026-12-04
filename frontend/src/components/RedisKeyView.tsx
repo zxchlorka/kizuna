@@ -658,18 +658,18 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
     <>
       <div className="flex flex-1 overflow-auto p-6">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-          <div className="rounded-sm border border-border bg-card">
+          <div className="rounded-lg border border-border bg-card">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-4 py-4">
               <div className="flex min-w-0 items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-red-500/20 bg-red-500/5">
-                  <KeyRound className="h-4.5 w-4.5 text-red-500" />
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-background">
+                  <KeyRound className="h-4.5 w-4.5 text-muted-foreground" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Redis key</div>
+                  <div className="text-[11px] text-muted-foreground">Redis key</div>
                   {/* Renaming edits this name, so the pencil sits on it rather
                       than in the row of actions on the far side of the header. */}
                   <div className="mt-1 flex min-w-0 items-center gap-1.5">
-                    <h2 className="truncate font-mono text-lg font-semibold text-foreground">{object}</h2>
+                    <h2 className="truncate text-lg font-medium text-foreground">{object}</h2>
                     {!readOnly && (
                       <Button
                         type="button"
@@ -686,7 +686,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                     )}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className={cn('inline-flex items-center rounded-sm border px-2 py-1 text-[10px] uppercase tracking-[0.14em]', getRedisTypePillClass(metaType ?? objectType))}>
+                    <span className={cn('inline-flex items-center rounded-sm border px-2 py-1 text-[11px]', getRedisTypePillClass(metaType ?? objectType))}>
                       {getRedisObjectTypeLabel(metaType ?? objectType)}
                     </span>
                     {/* Beside TTL rather than in a panel of its own: how much a
@@ -694,7 +694,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                         not alongside which connection it came from. */}
                     {memoryBytes !== null && (
                       <span
-                        className="inline-flex items-center rounded-sm border border-sky-500/30 bg-sky-500/5 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-sky-600 dark:text-sky-400"
+                        className="inline-flex items-center rounded-sm border border-border px-2 py-1 font-mono text-[11px] tabular-nums text-muted-foreground"
                         title="Memory this key occupies, sampled by Redis on large collections"
                       >
                         <Binary className="mr-1 h-3 w-3" />
@@ -702,7 +702,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                       </span>
                     )}
                     {ttlLabel && readOnly && (
-                      <span className={cn('inline-flex items-center rounded-sm border px-2 py-1 text-[10px] font-mono uppercase tracking-[0.14em]', getRedisTTLStyle(currentTTL))}>
+                      <span className={cn('inline-flex items-center rounded-sm border px-2 py-1 text-[11px] font-mono', getRedisTTLStyle(currentTTL))}>
                         <TimerReset className="mr-1 h-3 w-3" />
                         {ttlLabel}
                       </span>
@@ -710,7 +710,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                     {ttlLabel && !readOnly && (
                       <button
                         type="button"
-                        className={cn('inline-flex items-center rounded-sm border px-2 py-1 text-[10px] font-mono uppercase tracking-[0.14em]', getRedisTTLStyle(currentTTL))}
+                        className={cn('inline-flex items-center rounded-sm border px-2 py-1 text-xs', getRedisTTLStyle(currentTTL))}
                         onClick={() => setTTLDialogOpen(true)}
                       >
                         <TimerReset className="mr-1 h-3 w-3" />
@@ -719,7 +719,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                     )}
                     {hasBinary && (
                       <span
-                        className="inline-flex items-center rounded-sm border border-sky-500/30 bg-sky-500/5 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-sky-600 dark:text-sky-400"
+                        className="inline-flex items-center rounded-sm border border-border px-2 py-1 font-mono text-[11px] tabular-nums text-muted-foreground"
                         title="Value is not valid UTF-8. Shown as \xNN escapes; editing is disabled so the original bytes are not destroyed."
                       >
                         <Binary className="mr-1 h-3 w-3" />
@@ -741,7 +741,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                           type="button"
                           onClick={() => openLinkTarget(link, value)}
                           title={linkSummary(link, connectionName)}
-                          className="inline-flex min-w-0 max-w-[22rem] items-center gap-1 rounded-sm border border-violet-500/30 bg-violet-500/5 px-2 py-1 font-mono text-[10px] text-violet-600 transition-colors hover:bg-violet-500/10 dark:text-violet-400"
+                          className="inline-flex min-w-0 max-w-[22rem] items-center gap-1 rounded-sm border border-violet-500/30 bg-violet-500/5 px-2 py-1 font-mono text-[11px] text-violet-600 transition-colors hover:bg-violet-500/10 dark:text-violet-400"
                         >
                           <Link2 className="h-3 w-3 shrink-0" />
                           <span className="truncate">{linkTargetLabel(link, value)}</span>
@@ -751,7 +751,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                         <button
                           type="button"
                           onClick={() => setPickerGroup('key')}
-                          className="rounded-sm px-1 font-mono text-[10px] text-muted-foreground hover:text-foreground"
+                          className="rounded-sm px-1 font-mono text-[11px] text-muted-foreground hover:text-foreground"
                         >
                           {`+${followableLinks.length - LINK_CHIP_CAP} more`}
                         </button>
@@ -790,13 +790,13 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                       )
                     })}
                     {keyLinks.length > LINK_MENU_CAP && (
-                      <DropdownMenuItem className="font-mono text-xs" onClick={() => setPickerGroup('key')}>
+                      <DropdownMenuItem className="text-xs" onClick={() => setPickerGroup('key')}>
                         {`Show all (${keyLinks.length})…`}
                       </DropdownMenuItem>
                     )}
                     {reverseLinks.length > 0 && <DropdownMenuSeparator />}
                     {reverseLinks.length > 0 && (
-                      <div className="px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                      <div className="px-2 py-1 text-[11px] text-muted-foreground">
                         Back to source
                       </div>
                     )}
@@ -818,7 +818,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                       )
                     })}
                     {reverseLinks.length > LINK_MENU_CAP && (
-                      <DropdownMenuItem className="font-mono text-xs" onClick={() => setPickerGroup('reverse')}>
+                      <DropdownMenuItem className="text-xs" onClick={() => setPickerGroup('reverse')}>
                         {`Show all (${reverseLinks.length})…`}
                       </DropdownMenuItem>
                     )}
@@ -827,17 +827,17 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                         выглядел пропавшим — переход делается правым кликом. */}
                     {perElementLinks.length > 0 && <DropdownMenuSeparator />}
                     {perElementLinks.length > 0 && (
-                      <div className="px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                      <div className="px-2 py-1 text-[11px] text-muted-foreground">
                         Per-element · right-click a value
                       </div>
                     )}
                     {perElementLinks.slice(0, LINK_MENU_CAP).map((link) => (
-                      <DropdownMenuItem key={`pe-${link.id}`} disabled className="font-mono text-xs">
+                      <DropdownMenuItem key={`pe-${link.id}`} disabled className="text-xs">
                         <span className="block min-w-0 max-w-[32rem] truncate">{linkSummary(link)}</span>
                       </DropdownMenuItem>
                     ))}
                     {perElementLinks.length > LINK_MENU_CAP && (
-                      <DropdownMenuItem className="font-mono text-xs" onClick={() => setPickerGroup('perElement')}>
+                      <DropdownMenuItem className="text-xs" onClick={() => setPickerGroup('perElement')}>
                         {`Show all (${perElementLinks.length})…`}
                       </DropdownMenuItem>
                     )}
@@ -845,12 +845,12 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                         source, so they are shown, not followed. */}
                     {inboundOnlyLinks.length > 0 && <DropdownMenuSeparator />}
                     {inboundOnlyLinks.length > 0 && (
-                      <div className="px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                      <div className="px-2 py-1 text-[11px] text-muted-foreground">
                         Points here · not reversible
                       </div>
                     )}
                     {inboundOnlyLinks.slice(0, LINK_MENU_CAP).map((link) => (
-                      <DropdownMenuItem key={`in-${link.id}`} disabled className="font-mono text-xs">
+                      <DropdownMenuItem key={`in-${link.id}`} disabled className="text-xs">
                         <span className="block min-w-0 max-w-[32rem] truncate">
                           {linkSummary(link, connectionName)}
                         </span>
@@ -863,7 +863,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                       reverseLinks.length > 0 ||
                       perElementLinks.length > 0 ||
                       inboundOnlyLinks.length > 0) && <DropdownMenuSeparator />}
-                    <DropdownMenuItem className="font-mono text-xs" onClick={() => setCreateLinkOpen(true)}>
+                    <DropdownMenuItem className="text-xs" onClick={() => setCreateLinkOpen(true)}>
                       + Create link…
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -885,7 +885,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                   <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
                 </Button>
                 {readOnly ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-sm border border-amber-500/30 bg-amber-500/5 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-amber-600 dark:text-amber-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-sm border border-border px-2 py-1 text-xs text-muted-foreground">
                     <Lock className="h-3 w-3" />
                     Read-only
                   </span>
@@ -941,9 +941,9 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                   <>
                     <Button
                       type="button"
-                      variant="destructive"
+                      variant="outline"
                       size="sm"
-                      className="h-8 w-8 p-0"
+                      className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => setDeleteDialogOpen(true)}
                       disabled={saving}
                       title="Delete key"
@@ -992,7 +992,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
       <Dialog open={copyOpen} onOpenChange={setCopyOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-mono text-sm">Copy key</DialogTitle>
+            <DialogTitle className="text-sm">Copy key</DialogTitle>
             <DialogDescription className="font-mono text-xs">
               {readOnly
                 ? `${object} is on a read-only connection, so it can only be copied to another one.`
@@ -1001,7 +1001,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
           </DialogHeader>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">To connection</span>
+            <span className="text-[11px] text-muted-foreground">To connection</span>
             <Select value={copyTarget} onValueChange={setCopyTarget}>
               <SelectTrigger className="h-8 font-mono text-xs" aria-label="Destination connection">
                 <SelectValue />

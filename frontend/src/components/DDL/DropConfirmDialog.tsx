@@ -64,7 +64,7 @@ export function DropConfirmDialog({
                 <AlertTriangle className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <DialogTitle className="font-mono text-sm font-semibold">{title}</DialogTitle>
+                <DialogTitle className="text-sm font-medium">{title}</DialogTitle>
                 <DialogDescription className="mt-1 text-xs">{description}</DialogDescription>
               </div>
             </div>
@@ -76,7 +76,7 @@ export function DropConfirmDialog({
 
           {choices && choices.length > 0 && (
             <div>
-              <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+              <label className="mb-1 block text-[11px] text-muted-foreground">
                 {targetLabel}
               </label>
               <Select value={selectedTarget} onValueChange={setSelectedTarget}>
@@ -95,7 +95,7 @@ export function DropConfirmDialog({
           )}
 
           <div>
-            <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+            <label className="mb-1 block text-[11px] text-muted-foreground">
               Type {targetLabel} to confirm
             </label>
             <Input

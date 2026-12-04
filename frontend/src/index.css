@@ -4,74 +4,68 @@
 
 @layer base {
   :root {
-    /* Light mode — clean slate with amber accent */
-    --background: 210 20% 97%;
-    --foreground: 215 25% 10%;
+    /* Light: graphite neutrals, amber is the only hue in the chrome */
+    --background: 0 0% 98%;
+    --foreground: 0 0% 9%;
 
     --card: 0 0% 100%;
-    --card-foreground: 215 25% 10%;
+    --card-foreground: 0 0% 9%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215 25% 10%;
+    --popover-foreground: 0 0% 9%;
 
-    /* Primary: deep slate-blue — professional, serious */
-    --primary: 215 35% 20%;
-    --primary-foreground: 210 20% 97%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
 
-    /* Secondary: light warm gray */
-    --secondary: 210 15% 92%;
-    --secondary-foreground: 215 25% 20%;
+    /* Raised surfaces: active rows, inputs, hover */
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 0 0% 32%;
 
-    /* Muted: subtle backgrounds */
-    --muted: 210 15% 94%;
-    --muted-foreground: 215 15% 45%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 0 0% 45%;
 
-    /* Accent: electric amber — the signature color */
     --accent: 38 92% 50%;
-    --accent-foreground: 215 25% 10%;
+    --accent-foreground: 0 0% 9%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 215 20% 86%;
-    --input: 215 20% 86%;
+    --border: 240 6% 90%;
+    --input: 240 6% 88%;
     --ring: 38 92% 50%;
 
-    --radius: 0.25rem;
+    /* Cards and panels; rounded-md (8px) for controls, rounded-sm (6px) for tags */
+    --radius: 12px;
   }
 
   .dark {
-    /* Dark mode — near-black terminal with amber accent */
-    --background: 216 28% 7%;
-    --foreground: 210 20% 90%;
+    /* Dark: graphite neutrals, depth from surface steps and hairlines */
+    --background: 240 2% 8%;
+    --foreground: 0 0% 93%;
 
-    --card: 216 24% 10%;
-    --card-foreground: 210 20% 90%;
+    --card: 240 4% 10%;
+    --card-foreground: 0 0% 93%;
 
-    --popover: 216 24% 10%;
-    --popover-foreground: 210 20% 90%;
+    --popover: 240 4% 10%;
+    --popover-foreground: 0 0% 93%;
 
-    /* Primary in dark: bright foreground */
-    --primary: 210 20% 90%;
-    --primary-foreground: 216 28% 7%;
+    --primary: 0 0% 93%;
+    --primary-foreground: 240 2% 8%;
 
-    /* Secondary: slightly lighter dark */
-    --secondary: 216 20% 15%;
-    --secondary-foreground: 210 20% 80%;
+    --secondary: 240 3% 14%;
+    --secondary-foreground: 240 3% 64%;
 
-    /* Muted: dim backgrounds for deprioritized content */
-    --muted: 216 20% 13%;
-    --muted-foreground: 215 15% 50%;
+    --muted: 240 3% 12%;
+    --muted-foreground: 240 3% 53%;
 
-    /* Accent: same electric amber, pops on dark */
     --accent: 38 92% 50%;
-    --accent-foreground: 216 28% 7%;
+    --accent-foreground: 240 2% 8%;
 
-    --destructive: 0 62% 50%;
+    --destructive: 0 72% 59%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 216 18% 18%;
-    --input: 216 18% 18%;
+    --border: 240 3% 17%;
+    --input: 240 3% 19%;
     --ring: 38 92% 50%;
   }
 }
@@ -93,18 +87,6 @@
     line-height: 1.6;
   }
 
-  /* Subtle grid-line texture — the "engineer's graph paper" effect */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: -1;
-    background-image:
-      linear-gradient(to right, hsl(var(--border) / 0.3) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--border) / 0.3) 1px, transparent 1px);
-    background-size: 32px 32px;
-  }
 
   #root {
     position: relative;
@@ -148,18 +130,6 @@
     color: hsl(38 92% 50%);
   }
 
-  /* Terminal-style blinking cursor for data fields */
-  .cursor-blink::after {
-    content: '|';
-    animation: blink 1.2s step-end infinite;
-    color: hsl(var(--accent));
-    margin-left: 1px;
-  }
-
-  @keyframes blink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0; }
-  }
 
   /* Transparent amber backgrounds that Tailwind doesn't generate as bg-amber-500/8 */
   .bg-amber-500\/8 {

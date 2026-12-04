@@ -65,14 +65,14 @@ export function EmptyState({
     >
       {!hideIcon && (
         <div className={cn('mb-3 flex items-center justify-center rounded-sm border border-border bg-muted/30', compact ? 'h-10 w-10' : 'h-14 w-14')}>
-          <Icon className={cn('text-accent-amber', compact ? 'h-4 w-4' : 'h-5 w-5')} />
+          <Icon className={cn('text-muted-foreground', compact ? 'h-4 w-4' : 'h-5 w-5')} />
         </div>
       )}
-      <p className={cn('font-mono text-foreground', compact ? 'text-xs' : 'text-sm')}>{title ?? preset.title}</p>
+      <p className={cn('font-medium text-foreground', compact ? 'text-xs' : 'text-sm')}>{title ?? preset.title}</p>
       <p className={cn('mt-1 max-w-sm text-muted-foreground', compact ? 'text-[11px]' : 'text-xs')}>{description ?? preset.description}</p>
       {children}
       {!children && actionLabel && onAction && (
-        <Button size="sm" variant="outline" className="mt-4 h-8 gap-2 font-mono text-xs" onClick={onAction}>
+        <Button size="sm" variant="outline" className="mt-4 h-8 gap-2 text-xs" onClick={onAction}>
           {actionLabel}
         </Button>
       )}

@@ -19,7 +19,7 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
   return (
     <div className="space-y-4">
       <div>
-        <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Name
         </label>
         <Input
@@ -32,14 +32,14 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
       </div>
 
       <div>
-        <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Tags
         </label>
         <ConnectionTagsField value={form.tagsText} onChange={(value) => onChange({ tagsText: value })} />
       </div>
 
       <div>
-        <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Bootstrap brokers
         </label>
         <Textarea
@@ -54,7 +54,7 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
       <div className="space-y-3 rounded-sm border border-border bg-muted/10 px-3 py-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <label className="block text-[11px] font-medium text-muted-foreground">
               SASL authentication
             </label>
             <p className="mt-1 text-[11px] text-muted-foreground">PLAIN and SCRAM mechanisms are supported.</p>
@@ -80,7 +80,7 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
         {saslEnabled && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                 Username
               </label>
               <Input
@@ -91,7 +91,7 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                 Password
               </label>
               <Input
@@ -107,7 +107,7 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
 
         <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-3">
           <div>
-            <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <label className="block text-[11px] font-medium text-muted-foreground">
               TLS
             </label>
             <p className="mt-1 text-[11px] text-muted-foreground">Encrypt broker connections.</p>
@@ -119,7 +119,7 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
           <div>
             <label
               htmlFor="kafka-tls-ca-pem"
-              className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+              className="mb-1 block text-[11px] font-medium text-muted-foreground"
             >
               CA certificate (PEM)
             </label>
@@ -142,7 +142,7 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
         <div>
           <label
             htmlFor="kafka-registry-url"
-            className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+            className="block text-[11px] font-medium text-muted-foreground"
           >
             Schema Registry
           </label>
@@ -161,7 +161,7 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
         {form.kafkaRegistryUrl.trim() !== '' && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                 Username
               </label>
               <Input
@@ -172,7 +172,7 @@ export function KafkaConnectionForm({ form, onChange, isEdit }: KafkaConnectionF
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
                 Password
               </label>
               <Input

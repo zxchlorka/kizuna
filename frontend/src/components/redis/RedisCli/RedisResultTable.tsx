@@ -54,8 +54,18 @@ export function RedisResultTable({ result }: RedisResultTableProps) {
 
   return (
     <div className="overflow-x-auto rounded-sm border border-border/70">
-      <table className="min-w-[260px] divide-y divide-border text-sm">
-        <thead className="bg-muted/30 text-left text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+      {/* Full width like the plain-value block; a fixed layout lets long values
+          truncate against the column instead of a hard max width. */}
+      <table className="w-full table-fixed divide-y divide-border text-sm">
+        {result.columns.length > 1 && (
+          <colgroup>
+            <col className="w-1/4" />
+            {result.columns.slice(1).map((_, index) => (
+              <col key={index} />
+            ))}
+          </colgroup>
+        )}
+        <thead className="bg-muted/30 text-left text-[11px] text-muted-foreground">
           <tr>
             {result.columns.map((column) => (
               <th key={column} className="px-3 py-2 font-medium">
@@ -95,7 +105,7 @@ export function RedisResultTable({ result }: RedisResultTableProps) {
                       <div
                         title={display}
                         className={cn(
-                          'max-w-[28rem] truncate font-mono text-xs',
+                          'truncate font-mono text-xs',
                           isKeyColumn ? 'font-medium text-accent' : 'text-foreground',
                           isNumeric && 'tabular-nums'
                         )}

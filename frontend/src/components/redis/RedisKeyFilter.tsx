@@ -54,7 +54,7 @@ export function RedisKeyFilter({ connId }: RedisKeyFilterProps) {
         spellCheck={false}
         autoComplete="off"
         aria-label="Filter Redis keys by pattern"
-        className="h-8 w-full rounded-sm border border-border bg-background pl-7 pr-7 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-amber-500/50"
+        className="h-8 w-full rounded-sm border border-border bg-background pl-7 pr-7 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-foreground/30"
       />
       {draft && (
         <button

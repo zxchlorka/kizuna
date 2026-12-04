@@ -27,7 +27,7 @@ export function DDLDropdown({ disabled = false, onAction }: DDLDropdownProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
-        <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2.5 font-mono text-xs">
+        <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2.5 text-xs">
           DDL
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </Button>

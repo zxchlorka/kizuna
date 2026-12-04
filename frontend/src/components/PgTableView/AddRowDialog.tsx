@@ -132,10 +132,10 @@ export function AddRowDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="flex max-h-[85vh] w-full max-w-5xl flex-col rounded-lg border border-border bg-background shadow-2xl">
+      <div className="flex max-h-[85vh] w-full max-w-5xl flex-col rounded-2xl border border-border bg-card shadow-lg">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Add row to {object}</h3>
+            <h3 className="text-sm font-medium text-foreground">Add row to {object}</h3>
             <p className="text-xs text-muted-foreground">Fill only required fields. Empty optional fields use DB defaults/NULL.</p>
           </div>
           <button
@@ -158,7 +158,7 @@ export function AddRowDialog({
               <div key={column.name} className="space-y-1">
                 <label className="block text-xs font-medium text-foreground">
                   {column.name}
-                  <span className="ml-1 text-[10px] text-muted-foreground">({column.data_type})</span>
+                  <span className="ml-1 text-[11px] text-muted-foreground">({column.data_type})</span>
                 </label>
 
                 {isBool ? (
@@ -202,8 +202,8 @@ export function AddRowDialog({
                   />
                 )}
 
-                {helper && <p className="text-[10px] text-muted-foreground">{helper}</p>}
-                {newRowErrors[column.name] && <p className="text-[10px] text-destructive">{newRowErrors[column.name]}</p>}
+                {helper && <p className="text-[11px] text-muted-foreground">{helper}</p>}
+                {newRowErrors[column.name] && <p className="text-[11px] text-destructive">{newRowErrors[column.name]}</p>}
               </div>
             )
           })}

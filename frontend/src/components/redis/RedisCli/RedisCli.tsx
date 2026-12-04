@@ -90,7 +90,7 @@ export function RedisCli({ tabId, connId }: RedisCliProps) {
 
   if (!tab) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-background font-mono text-sm text-muted-foreground">
+      <div className="flex flex-1 items-center justify-center bg-background text-sm text-muted-foreground">
         Preparing Redis CLI…
       </div>
     )
@@ -101,22 +101,19 @@ export function RedisCli({ tabId, connId }: RedisCliProps) {
     // amber) regardless of the app theme — a terminal reads best dark, and this
     // keeps it cohesive instead of a clashing gray block.
     <div className="dark relative flex h-full flex-1 flex-col overflow-hidden bg-background text-foreground">
-      {/* Subtle amber glow anchoring the console to the app's accent identity */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,hsl(var(--accent)/0.06),transparent)]" />
-
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card/40 px-4 py-2.5 backdrop-blur-sm">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md border border-accent/25 bg-accent/10">
-            <TerminalSquare className="h-4 w-4 text-accent" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background">
+            <TerminalSquare className="h-4 w-4 text-muted-foreground" />
           </div>
           <div>
-            <div className="font-mono text-xs font-semibold tracking-wide text-foreground">Redis CLI</div>
+            <div className="text-sm font-medium text-foreground">Redis CLI</div>
             <div className="font-mono text-[11px] text-muted-foreground">{connectionLabel}</div>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {tab.running ? (
-            <div className="flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/5 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-accent">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
               Running
             </div>
@@ -125,7 +122,7 @@ export function RedisCli({ tabId, connId }: RedisCliProps) {
             type="button"
             size="sm"
             variant="ghost"
-            className="h-7 gap-1.5 px-2 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
             onClick={() => clearOutput(tabId)}
           >
             <Eraser className="h-3.5 w-3.5" />
@@ -136,10 +133,10 @@ export function RedisCli({ tabId, connId }: RedisCliProps) {
 
       <RedisCliOutput connId={connId} entries={tab.entries} />
 
-      <div className="relative z-10 space-y-2.5 border-t border-border bg-card/40 px-4 py-3 backdrop-blur-sm">
+      <div className="relative z-10 space-y-2.5 border-t border-border bg-card px-4 py-3">
         <RedisCommandHelper item={helperItem} />
-        <div className="group flex items-stretch gap-2 rounded-md border border-border bg-background/80 pl-3 transition-colors focus-within:border-accent/60 focus-within:shadow-[0_0_0_3px_hsl(var(--accent)/0.12)]">
-          <div className="flex select-none items-center pt-3 font-mono text-sm font-semibold text-accent">redis&gt;</div>
+        <div className="group flex items-stretch gap-2 rounded-md border border-border bg-background/80 pl-3 transition-colors focus-within:border-foreground/30">
+          <div className="flex select-none items-center pt-3 font-mono text-sm font-medium text-accent">redis&gt;</div>
           <div className="flex-1 py-0.5">
             <RedisCliInput
               ref={inputRef}
@@ -155,7 +152,7 @@ export function RedisCli({ tabId, connId }: RedisCliProps) {
             <Button
               type="button"
               size="sm"
-              className="h-8 gap-1.5 bg-accent font-mono text-[11px] font-semibold text-accent-foreground hover:bg-accent/90"
+              className="h-8 gap-1.5 bg-accent text-xs font-medium text-accent-foreground hover:bg-accent/90"
               disabled={tab.running}
               onClick={() => handleRun(tab.editorValue)}
             >
@@ -164,21 +161,21 @@ export function RedisCli({ tabId, connId }: RedisCliProps) {
             </Button>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-0.5 font-mono text-[10px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-0.5 font-mono text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1">
-            <kbd className="rounded border border-border bg-muted/40 px-1 py-px text-[9px]">Enter</kbd>
+            <kbd className="rounded border border-border bg-muted/40 px-1 py-px text-[11px]">Enter</kbd>
             run
           </span>
           <span className="flex items-center gap-1">
-            <kbd className="rounded border border-border bg-muted/40 px-1 py-px text-[9px]">Shift+Enter</kbd>
+            <kbd className="rounded border border-border bg-muted/40 px-1 py-px text-[11px]">Shift+Enter</kbd>
             pipeline
           </span>
           <span className="flex items-center gap-1">
-            <kbd className="rounded border border-border bg-muted/40 px-1 py-px text-[9px]">↑↓</kbd>
+            <kbd className="rounded border border-border bg-muted/40 px-1 py-px text-[11px]">↑↓</kbd>
             history
           </span>
           <span className="flex items-center gap-1">
-            <kbd className="rounded border border-border bg-muted/40 px-1 py-px text-[9px]">Ctrl+L</kbd>
+            <kbd className="rounded border border-border bg-muted/40 px-1 py-px text-[11px]">Ctrl+L</kbd>
             clear
           </span>
         </div>
