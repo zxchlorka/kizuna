@@ -1,13 +1,7 @@
 import { useNavigate } from 'react-router-dom'
-import { Plus, X } from 'lucide-react'
+import { LayoutGrid, Plus, X } from 'lucide-react'
 import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
 import { connectionKind } from '@/lib/connectionKind'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/components/ui/dropdown-menu'
 import { confirmCloseConsoles } from '@/lib/sqlSessions'
 import { cn } from '@/lib/utils'
 import { useConnectionStore } from '@/stores/connections'
@@ -15,7 +9,8 @@ import { tabPageId, useWorkspaceStore } from '@/stores/workspace'
 import { findConnection } from '@/lib/databaseConnection'
 
 interface ConnectionChipsProps {
-  activeId: string
+  // Undefined on the connection list, which then shows as the active tab.
+  activeId?: string
 }
 
 export function ConnectionChips({ activeId }: ConnectionChipsProps) {
@@ -47,71 +42,72 @@ export function ConnectionChips({ activeId }: ConnectionChipsProps) {
     }
   }
 
-  const unopened = connections.filter((connection) => !openConnectionIds.includes(connection.id))
+  // The connection list itself is a tab here, as a browser's new-tab page is:
+  // "+" and Back both land on it, and the open connections stay in the strip.
+  const onHome = activeId === undefined
+  // Nothing open: the list is the whole app, not one tab among others.
+  if (onHome && chips.length === 0) {
+    return null
+  }
 
   return (
-    <div className="flex items-center gap-1 border-b border-border bg-muted/10 px-2 py-1">
-      <div className="flex flex-1 items-center gap-1 overflow-x-auto">
-        {chips.map((connection) => {
-          const isActive = connection.id === activeId
-          return (
-            <div
-              key={connection.id}
-              className={cn(
-                'group flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-1 font-mono text-xs',
-                isActive
-                  ? 'border-border bg-secondary text-foreground'
-                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
-              )}
+    <div className="flex items-center gap-1 overflow-x-auto border-b border-border bg-muted/10 px-2 py-1">
+      {chips.map((connection) => {
+        const isActive = connection.id === activeId
+        return (
+          <div
+            key={connection.id}
+            className={cn(
+              'group flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-1 font-mono text-xs',
+              isActive
+                ? 'border-border bg-secondary text-foreground'
+                : 'border-border bg-background text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <button
+              type="button"
+              className="flex items-center gap-1.5"
+              onClick={() => navigate(`/connections/${connection.id}`)}
             >
-              <button
-                type="button"
-                className="flex items-center gap-1.5"
-                onClick={() => navigate(`/connections/${connection.id}`)}
-              >
-                <ConnectionTypeIcon type={connectionKind(connection)} className="h-3.5 w-3.5" />
-                <span className="max-w-40 truncate">{connection.name}</span>
-              </button>
-              <button
-                type="button"
-                aria-label={`Close ${connection.name}`}
-                className="rounded-sm p-0.5 text-muted-foreground opacity-60 hover:bg-muted hover:text-destructive group-hover:opacity-100"
-                onClick={() => handleClose(connection.id)}
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          )
-        })}
-      </div>
+              <ConnectionTypeIcon type={connectionKind(connection)} className="h-3.5 w-3.5" />
+              <span className="max-w-40 truncate">{connection.name}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={`Close ${connection.name}`}
+              className="rounded-sm p-0.5 text-muted-foreground opacity-60 hover:bg-muted hover:text-destructive group-hover:opacity-100"
+              onClick={() => handleClose(connection.id)}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        )
+      })}
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      {onHome ? (
+        <div className="group flex shrink-0 items-center gap-1.5 rounded-sm border border-border bg-secondary px-2 py-1 text-xs text-foreground">
+          <LayoutGrid className="h-3.5 w-3.5 text-muted-foreground" />
+          <span>Connections</span>
           <button
             type="button"
-            aria-label="Open another connection"
-            className="flex shrink-0 items-center gap-1 rounded-sm border border-border bg-background px-2 py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+            aria-label="Close the connection list"
+            className="rounded-sm p-0.5 text-muted-foreground opacity-60 hover:bg-muted hover:text-foreground group-hover:opacity-100"
+            onClick={() => navigate(`/connections/${chips[chips.length - 1].id}`)}
           >
-            <Plus className="h-3.5 w-3.5" />
+            <X className="h-3 w-3" />
           </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="max-h-80 overflow-auto">
-          {unopened.length === 0 ? (
-            <DropdownMenuItem disabled>All connections open</DropdownMenuItem>
-          ) : (
-            unopened.map((connection) => (
-              <DropdownMenuItem
-                key={connection.id}
-                onClick={() => navigate(`/connections/${connection.id}`)}
-                className="gap-2 font-mono text-xs"
-              >
-                <ConnectionTypeIcon type={connectionKind(connection)} className="h-3.5 w-3.5" />
-                {connection.name}
-              </DropdownMenuItem>
-            ))
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </div>
+      ) : (
+        <button
+          type="button"
+          aria-label="Open another connection"
+          title="Open another connection"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-secondary"
+          onClick={() => navigate('/')}
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      )}
     </div>
   )
 }
