@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTheme } from 'next-themes'
 import { FolderPlus, Plus, Search, Settings, Sun, Moon, X } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { ConnectionChips } from '@/components/ConnectionChips'
 import { CommandPaletteTrigger } from '@/components/CommandPaletteTrigger'
 import { ConnectionTypeTabs, type ConnectionTypeFilter } from '@/components/ConnectionTypeTabs'
 import { buildFolderTree, occupiedFolderIds } from '@/lib/connectionFolders'
@@ -214,6 +215,7 @@ export default function ConnectionListPage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md">
+        <ConnectionChips />
         <div className="flex h-14 items-center justify-between px-6">
           <div className="flex items-center gap-2.5">
             <span className="select-none text-[26px] leading-none text-amber-500">絆</span>
