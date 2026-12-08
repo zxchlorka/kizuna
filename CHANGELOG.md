@@ -3,6 +3,18 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.16.1 — 2026-12-08
+
+### Interface
+
+- **+** sits right after the open connection tabs, as in a browser, and
+  opens the connection list instead of a long dropdown. The list shows the
+  same tabs with **Connections** active, so the search, folders and tags
+  are at hand and the open connections stay where they were. Clicking a
+  card opens it as a tab, or switches to it if it is already open.
+  **Back** works the same way. Closing **Connections** returns to the last
+  open connection. With nothing open, the list looks as before.
+
 ## v0.16.0 — 2026-12-04
 
 ### Interface
