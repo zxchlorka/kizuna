@@ -56,6 +56,7 @@ func NewRouter(cfg *config.AppConfig, manager *connector.ConnectionManager) chi.
 			r.Post("/objects/{name}/copy-to", dataHandler.CopyObject)
 			r.Get("/objects/{name}/export", dataHandler.ExportObject)
 			r.Get("/objects/{name}/fields.csv", dataHandler.ExportFields)
+			r.Get("/objects/{name}/fields-preview.csv", dataHandler.PreviewFields)
 			r.Get("/objects/{name}/proto", dataHandler.GetTopicProto)
 			r.Put("/objects/{name}/proto", dataHandler.PutTopicProto)
 			r.Delete("/objects/{name}/proto", dataHandler.DeleteTopicProto)

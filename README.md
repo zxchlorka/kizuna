@@ -161,7 +161,7 @@ The producer can send one message, a batch of comma-separated JSON objects in **
 - Search a topic by key, header, or JSON fields, with several conditions joined by AND/OR and `equals` / `contains` / "field exists". The scan shows its progress and can be stopped at any point.
 - Seek by offset or time, and read newest-first or oldest-first.
 - Chosen JSON fields can be shown as their own columns.
-- Export chosen JSON fields of a topic to CSV, within the partition, range, and filters set in the toolbar, with progress shown while it runs.
+- Export JSON fields of a topic to CSV from **Export CSV** in the topic header: pick a partition, a time range, and conditions, click fields in the tree to make them columns, and see the first rows of the file before downloading. Progress shows while it runs.
 - Attach a `.proto` file to a topic to read its protobuf messages as JSON, with columns, search, and export working on them. Files used before are one click away.
 - With a Schema Registry set on the connection, values written by the Confluent protobuf serializer are read with the schema their header names, references included.
 - Reset a consumer group's offsets to the start, the end, or a point in time; before anything is sent, you see how many messages the group will re-read or skip.

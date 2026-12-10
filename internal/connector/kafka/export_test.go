@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/zxchlorka/kizuna/internal/connector"
 )
@@ -101,6 +102,7 @@ func TestExportWindows(t *testing.T) {
 		scoped    []int32
 		bounds    func(int32) (int64, int64)
 		seek      map[int32]int64
+		until     map[int32]int64
 		direction readDirection
 		want      map[int32]partitionWindow
 	}{
@@ -114,11 +116,16 @@ func TestExportWindows(t *testing.T) {
 		{name: "oldest seek below the start starts at the start", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 2}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 10, upper: 50}}},
 		{name: "empty partition has no window", scoped: []int32{0}, bounds: fixed(7, 7), direction: directionNewest, want: map[int32]partitionWindow{}},
 		{name: "partition without a seek bound is read whole", scoped: []int32{0, 1}, bounds: fixed(10, 50), seek: map[int32]int64{0: 30}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 30, upper: 50}, 1: {from: 10, upper: 50}}},
+		{name: "until is a ceiling", scoped: []int32{0}, bounds: fixed(10, 50), until: map[int32]int64{0: 40}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 10, upper: 40}}},
+		{name: "oldest seek and until give a window between two points", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 20}, until: map[int32]int64{0: 40}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 20, upper: 40}}},
+		{name: "the tighter of a newest seek and until wins", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 30}, until: map[int32]int64{0: 40}, direction: directionNewest, want: map[int32]partitionWindow{0: {from: 10, upper: 30}}},
+		{name: "until past the end covers the partition", scoped: []int32{0}, bounds: fixed(10, 50), until: map[int32]int64{0: 90}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 10, upper: 50}}},
+		{name: "until before the seek leaves nothing", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 40}, until: map[int32]int64{0: 20}, direction: directionOldest, want: map[int32]partitionWindow{}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := exportWindows(tt.scoped, tt.bounds, tt.seek, tt.direction)
+			got := exportWindows(tt.scoped, tt.bounds, tt.seek, tt.until, tt.direction)
 			if len(got) != len(tt.want) {
 				t.Fatalf("windows = %v, want %v", got, tt.want)
 			}
@@ -126,6 +133,34 @@ func TestExportWindows(t *testing.T) {
 				if got[id] != window {
 					t.Errorf("partition %d = %+v, want %+v", id, got[id], window)
 				}
+			}
+		})
+	}
+}
+
+func TestParseUntil(t *testing.T) {
+	tests := []struct {
+		name    string
+		filters []connector.FilterExpr
+		want    time.Time
+		set     bool
+		wantErr bool
+	}{
+		{name: "absent", filters: nil},
+		{name: "blank is absent", filters: []connector.FilterExpr{{Column: "to_timestamp", Op: "eq", Value: " "}}},
+		{name: "rfc3339", filters: []connector.FilterExpr{{Column: "to_timestamp", Op: "eq", Value: "2026-01-02T03:04:05Z"}}, want: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), set: true},
+		{name: "epoch millis", filters: []connector.FilterExpr{{Column: "to_timestamp", Op: "eq", Value: "1000"}}, want: time.UnixMilli(1000), set: true},
+		{name: "from_timestamp is not until", filters: []connector.FilterExpr{{Column: "from_timestamp", Op: "eq", Value: "1000"}}},
+		{name: "garbage", filters: []connector.FilterExpr{{Column: "to_timestamp", Op: "eq", Value: "soon"}}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := parseUntil(tt.filters)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
+			}
+			if got.hasTime != tt.set || (tt.set && !got.at.Equal(tt.want)) {
+				t.Errorf("got %+v, want at %v set %v", got, tt.want, tt.set)
 			}
 		})
 	}
