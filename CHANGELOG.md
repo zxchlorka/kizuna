@@ -3,6 +3,22 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.16.2 — 2026-12-10
+
+### Kafka
+
+- CSV export moves from the message toolbar to the topic header and opens
+  its own dialog. The dialog has its own partition, **From** and **To**, and
+  conditions, edited the same way as in the filter dialog. It opens with the
+  partition, time seek, search or filter and table columns of the tab.
+- **To** sets an upper time bound, so **From** and **To** together export
+  the messages between two moments. The file always runs oldest first.
+- Fields are chosen by clicking them in the JSON tree. A second click
+  removes the field. The chosen columns show as chips in order. The
+  **Add field** input is gone.
+- A preview shows the first 5 rows of the file. It updates 400 ms after the
+  last change and uses the same writer as the download.
+
 ## v0.16.1 — 2026-12-08
 
 ### Interface
