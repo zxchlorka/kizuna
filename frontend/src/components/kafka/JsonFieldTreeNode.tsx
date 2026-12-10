@@ -8,7 +8,8 @@ interface JsonFieldTreeNodeProps {
   depth: number
   expanded: Set<string>
   focusedPath: string | null
-  selectedPath: string | null
+  // A predicate rather than one path: the export dialog marks every chosen column.
+  isSelected: (path: string) => boolean
   onToggle: (path: string) => void
   onFocus: (path: string) => void
   onSelect: (node: SchemaNode) => void
@@ -57,7 +58,7 @@ export function JsonFieldTreeNode({
   depth,
   expanded,
   focusedPath,
-  selectedPath,
+  isSelected,
   onToggle,
   onFocus,
   onSelect,
@@ -65,7 +66,7 @@ export function JsonFieldTreeNode({
 }: JsonFieldTreeNodeProps) {
   const isExpanded = expanded.has(node.path)
   const isFocused = focusedPath === node.path
-  const isSelected = selectedPath === node.path
+  const selected = isSelected(node.path)
   // Present interaction: a node with children opens; otherwise a scalar leaf is
   // picked. Mixed shapes (both) fall through to expand — the rare scalar branch
   // is still reachable by drilling in.
@@ -87,7 +88,7 @@ export function JsonFieldTreeNode({
         data-path={node.path}
         role="treeitem"
         aria-expanded={node.expandable ? isExpanded : undefined}
-        aria-selected={isSelected}
+        aria-selected={selected}
         onMouseDown={() => onFocus(node.path)}
         onClick={primaryAction}
         onDoubleClick={node.selectable ? () => onConfirm(node) : undefined}
@@ -95,7 +96,7 @@ export function JsonFieldTreeNode({
           fieldRowGrid,
           'rounded-sm py-1 pr-2 transition-colors',
           primaryAction ? 'cursor-pointer' : 'cursor-default',
-          isSelected
+          selected
             ? 'bg-amber-500/10 ring-1 ring-inset ring-amber-500/40'
             : isFocused
               ? 'bg-muted/60'
@@ -163,7 +164,7 @@ export function JsonFieldTreeNode({
             depth={depth + 1}
             expanded={expanded}
             focusedPath={focusedPath}
-            selectedPath={selectedPath}
+            isSelected={isSelected}
             onConfirm={onConfirm}
             onToggle={onToggle}
             onFocus={onFocus}
