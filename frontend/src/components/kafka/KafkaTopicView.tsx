@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FileCode2, Layers, Lock, MessagesSquare, RefreshCw, Send, SlidersHorizontal, Users } from 'lucide-react'
+import { Download, FileCode2, Layers, Lock, MessagesSquare, RefreshCw, Send, SlidersHorizontal, Users } from 'lucide-react'
 import { KafkaConsumerGroups } from '@/components/kafka/KafkaConsumerGroups'
 import { KafkaResetOffsetsDialog } from '@/components/kafka/KafkaResetOffsetsDialog'
 import { KafkaTopicConfig } from '@/components/kafka/KafkaTopicConfig'
 import { KafkaMessageBrowser } from '@/components/kafka/KafkaMessageBrowser'
 import { KafkaPartitionsTable } from '@/components/kafka/KafkaPartitionsTable'
+import { KafkaExportDialog } from '@/components/kafka/KafkaExportDialog'
 import { KafkaProduceModal } from '@/components/kafka/KafkaProduceModal'
+import { rfc3339ToLocalInput } from '@/components/kafka/KafkaSeekControl'
 import { KafkaProtoDialog } from '@/components/kafka/KafkaProtoDialog'
 import { CreateLinkDialog } from '@/components/links/CreateLinkDialog'
 import { ErrorBanner } from '@/components/ErrorBanner'
@@ -45,6 +47,7 @@ const tabs: Array<{ id: TopicTab; label: string; icon: typeof MessagesSquare }> 
 export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
   const [activeTab, setActiveTab] = useState<TopicTab>('messages')
   const [produceOpen, setProduceOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [proto, setProto] = useState<TopicProto | null>(null)
   const [protoOpen, setProtoOpen] = useState(false)
   const readOnly = useConnectionStore(
@@ -252,6 +255,17 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
                   Produce
                 </Button>
               )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5"
+                onClick={() => setExportOpen(true)}
+                title="Download chosen fields of the topic's messages as CSV"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export CSV
+              </Button>
               <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5" onClick={refreshAll} disabled={tab?.childrenLoading || tab?.scanning}>
                 <RefreshCw className={cn('h-3.5 w-3.5', tab?.childrenLoading && 'animate-spin')} />
                 Refresh
@@ -310,11 +324,6 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
             scanned={tab?.scanned ?? 0}
             scanReached={tab?.scanReached ?? ''}
             topic={topic}
-            startFieldExport={(fields, filters) => {
-              const id = newExportId()
-              trackExport({ id, connection_id: connId, topic, fields })
-              return kafkaFieldExportUrl(connId, topic, fields, filters, id)
-            }}
             columns={columns}
             onAddColumn={(path) => addColumn(connId, topic, path)}
             onRemoveColumn={(path) => removeColumn(connId, topic, path)}
@@ -376,6 +385,35 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
 
         {activeTab === 'config' && <KafkaTopicConfig connId={connId} topic={topic} />}
       </div>
+
+      {/* Mounted only while open, so every open starts from the tab as it is:
+          its partition, its time seek on the side the direction gives it, the
+          applied search or filter, and the table's columns. */}
+      {exportOpen && (
+        <KafkaExportDialog
+          onOpenChange={setExportOpen}
+          connId={connId}
+          topic={topic}
+          partitionCount={partitions.length}
+          initialFields={columns}
+          initialScope={{
+            partition: tab?.partitionFilter ?? null,
+            from: tab?.direction === 'oldest' ? rfc3339ToLocalInput(tab?.seekTimestamp ?? '') : '',
+            to: tab?.direction === 'oldest' ? '' : rfc3339ToLocalInput(tab?.seekTimestamp ?? ''),
+            ...(tab?.searchActive
+              ? { conditions: tab.searchConditions, mode: tab.searchMode }
+              : tab?.filterActive
+                ? { conditions: tab.filterConditions, mode: tab.filterMode }
+                : { conditions: [], mode: 'and' as const }),
+          }}
+          messages={tab?.messages ?? []}
+          startDownload={(fields, filters) => {
+            const id = newExportId()
+            trackExport({ id, connection_id: connId, topic, fields })
+            return kafkaFieldExportUrl(connId, topic, fields, filters, id)
+          }}
+        />
+      )}
 
       <KafkaProduceModal
         open={produceOpen}

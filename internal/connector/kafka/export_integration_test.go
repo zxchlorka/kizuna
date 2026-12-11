@@ -105,6 +105,7 @@ func TestExportFieldsIntegration(t *testing.T) {
 	defer conn.Close()
 
 	pivot := baseTime.Add(75 * time.Second)
+	early := baseTime.Add(30 * time.Second)
 	scenarios := []struct {
 		name    string
 		filters []connector.FilterExpr
@@ -117,6 +118,10 @@ func TestExportFieldsIntegration(t *testing.T) {
 		{name: "newest from offset", filters: eqFilters("from_offset", "20"), want: func(s exportSeed) bool { return s.offset <= 20 }},
 		{name: "oldest from time", filters: eqFilters("order", "oldest", "from_timestamp", pivot.Format(time.RFC3339)), want: func(s exportSeed) bool { return !s.at.Before(pivot) }},
 		{name: "newest from time", filters: eqFilters("from_timestamp", pivot.Format(time.RFC3339)), want: func(s exportSeed) bool { return !s.at.After(pivot) }},
+		{name: "up to a time", filters: eqFilters("to_timestamp", pivot.Format(time.RFC3339)), want: func(s exportSeed) bool { return !s.at.After(pivot) }},
+		{name: "between two times", filters: eqFilters("order", "oldest", "from_timestamp", early.Format(time.RFC3339), "to_timestamp", pivot.Format(time.RFC3339)), want: func(s exportSeed) bool {
+			return !s.at.Before(early) && !s.at.After(pivot)
+		}},
 		{name: "partition, time and filter together", filters: eqFilters("partition", "2", "order", "oldest", "from_timestamp", pivot.Format(time.RFC3339), "match_field", "kind", "match_value", "b"), want: func(s exportSeed) bool {
 			return s.partition == 2 && !s.at.Before(pivot) && s.kind == "b"
 		}},
