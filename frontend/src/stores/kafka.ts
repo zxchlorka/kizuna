@@ -564,6 +564,22 @@ export function kafkaFieldExportUrl(
   filters: FilterExpr[],
   exportId?: string
 ): string {
+  return fieldsCsvUrl('fields.csv', connId, topic, fields, filters, exportId)
+}
+
+// The header and first rows of the same file, for the export dialog's preview.
+export function kafkaFieldPreviewUrl(connId: string, topic: string, fields: string[], filters: FilterExpr[]): string {
+  return fieldsCsvUrl('fields-preview.csv', connId, topic, fields, filters)
+}
+
+function fieldsCsvUrl(
+  file: string,
+  connId: string,
+  topic: string,
+  fields: string[],
+  filters: FilterExpr[],
+  exportId?: string
+): string {
   const params = new URLSearchParams({ fields: JSON.stringify(fields) })
   if (exportId) {
     params.set('export_id', exportId)
@@ -571,7 +587,7 @@ export function kafkaFieldExportUrl(
   if (filters.length > 0) {
     params.set('filters', JSON.stringify(filters))
   }
-  return `/api/connections/${connId}/objects/${encodeURIComponent(topic)}/fields.csv?${params.toString()}`
+  return `/api/connections/${connId}/objects/${encodeURIComponent(topic)}/${file}?${params.toString()}`
 }
 
 async function requestMessages(

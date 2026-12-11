@@ -101,6 +101,9 @@ type testFieldExporter struct {
 
 func (c *testFieldExporter) ExportFields(ctx context.Context, topic string, fields []string, filters []connector.FilterExpr, decoder connector.PayloadDecoder, emit func([]string) error, progress func(read, total int64)) error {
 	c.topic, c.fields, c.filters, c.decoder = topic, fields, filters, decoder
+	if progress == nil {
+		progress = func(int64, int64) {}
+	}
 	if c.failBefore != nil {
 		return c.failBefore
 	}
@@ -238,5 +241,55 @@ func TestExportFieldsHandlerAbortsAfterTheFirstRow(t *testing.T) {
 	defer resp.Body.Close()
 	if _, err := io.ReadAll(resp.Body); err == nil {
 		t.Fatalf("download completed with status %d; a failed export must break it", resp.StatusCode)
+	}
+}
+
+func TestPreviewFieldsHandler(t *testing.T) {
+	t.Parallel()
+
+	fields := "fields=" + url.QueryEscape(`["user_id"]`)
+	numbered := func(n int) [][]string {
+		rows := make([][]string, n)
+		for i := range rows {
+			rows[i] = []string{fmt.Sprint(i + 1)}
+		}
+		return rows
+	}
+	tests := []struct {
+		name       string
+		conn       *testFieldExporter
+		query      string
+		wantStatus int
+		wantBody   string
+	}{
+		{name: "fields missing", conn: &testFieldExporter{}, query: "", wantStatus: http.StatusBadRequest},
+		{name: "filters not JSON", conn: &testFieldExporter{}, query: fields + "&filters=nope", wantStatus: http.StatusBadRequest},
+		{name: "connector rejects", conn: &testFieldExporter{failBefore: fmt.Errorf("%w: topic gone", connector.ErrRelationNotFound)}, query: fields, wantStatus: http.StatusNotFound},
+		{name: "no match is the header alone", conn: &testFieldExporter{}, query: fields, wantStatus: http.StatusOK, wantBody: "user_id\n"},
+		{name: "fewer rows than the preview holds", conn: &testFieldExporter{rows: numbered(2)}, query: fields, wantStatus: http.StatusOK, wantBody: "user_id\n1\n2\n"},
+		{name: "stops after five rows", conn: &testFieldExporter{rows: numbered(9)}, query: fields, wantStatus: http.StatusOK, wantBody: "user_id\n1\n2\n3\n4\n5\n"},
+		{name: "escapes like the download", conn: &testFieldExporter{rows: [][]string{{"a,b"}}}, query: fields, wantStatus: http.StatusOK, wantBody: "user_id\n\"a,b\"\n"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			handler := newFieldExportHandler(tt.conn)
+			rec := httptest.NewRecorder()
+			handler.PreviewFields(rec, fieldExportRequest("events", tt.query))
+
+			if rec.Code != tt.wantStatus {
+				t.Fatalf("status %d, want %d, body %s", rec.Code, tt.wantStatus, rec.Body.String())
+			}
+			if tt.wantStatus == http.StatusOK && rec.Body.String() != tt.wantBody {
+				t.Errorf("body %q, want %q", rec.Body.String(), tt.wantBody)
+			}
+			if disposition := rec.Header().Get("Content-Disposition"); disposition != "" {
+				t.Errorf("a preview is not a download, got Content-Disposition %q", disposition)
+			}
+			if jobs := listExports(t, handler); len(jobs) != 0 {
+				t.Errorf("a preview shows in the export list: %+v", jobs)
+			}
+		})
 	}
 }

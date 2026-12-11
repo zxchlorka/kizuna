@@ -29,7 +29,7 @@ export function localInputToRfc3339(local: string): string {
   return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString()
 }
 
-function rfc3339ToLocalInput(rfc: string): string {
+export function rfc3339ToLocalInput(rfc: string): string {
   if (!rfc) return ''
   const parsed = new Date(rfc)
   if (Number.isNaN(parsed.getTime())) return ''

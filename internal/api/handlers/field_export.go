@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
 	"encoding/csv"
 	"encoding/json"
@@ -52,8 +53,7 @@ func (h *DataHandler) ExportFields(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "export_id must be 1-64 letters, digits or dashes")
 		return
 	}
-	var fields []string
-	fieldsErr := json.Unmarshal([]byte(q.Get("fields")), &fields)
+	fields, filters, queryErr := parseFieldExportQuery(q)
 
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
@@ -69,16 +69,9 @@ func (h *DataHandler) ExportFields(w http.ResponseWriter, r *http.Request) {
 		writeError(w, status, msg)
 	}
 
-	if fieldsErr != nil || len(fields) == 0 {
-		refuse(http.StatusBadRequest, "fields must be a non-empty JSON array of field paths")
+	if queryErr != nil {
+		refuse(http.StatusBadRequest, queryErr.Error())
 		return
-	}
-	var filters []connector.FilterExpr
-	if raw := q.Get("filters"); raw != "" {
-		if err := json.Unmarshal([]byte(raw), &filters); err != nil {
-			refuse(http.StatusBadRequest, "invalid filters JSON: "+err.Error())
-			return
-		}
 	}
 
 	conn, release, err := getConnector(ctx, h.manager, id)
@@ -166,4 +159,85 @@ func (h *DataHandler) ExportFields(w http.ResponseWriter, r *http.Request) {
 	}
 	slog.Log(r.Context(), level, "field export stopped", "status", status, "connection", id, "topic", object, "rows", job.rows.Load(), "error", err)
 	panic(http.ErrAbortHandler)
+}
+
+// parseFieldExportQuery reads the fields and filters an export or its preview
+// is asked for.
+func parseFieldExportQuery(q url.Values) ([]string, []connector.FilterExpr, error) {
+	var fields []string
+	if err := json.Unmarshal([]byte(q.Get("fields")), &fields); err != nil || len(fields) == 0 {
+		return nil, nil, errors.New("fields must be a non-empty JSON array of field paths")
+	}
+	var filters []connector.FilterExpr
+	if raw := q.Get("filters"); raw != "" {
+		if err := json.Unmarshal([]byte(raw), &filters); err != nil {
+			return nil, nil, errors.New("invalid filters JSON: " + err.Error())
+		}
+	}
+	return fields, filters, nil
+}
+
+// fieldPreviewRows is how many messages the export dialog shows before the
+// download: enough to see what the file will look like.
+const fieldPreviewRows = 5
+
+var errPreviewFull = errors.New("preview has its rows")
+
+// PreviewFields answers with the start of the file ExportFields would write for
+// the same query: the header and the first fieldPreviewRows rows, as CSV. It
+// runs the same exporter and the same CSV writer, so the preview is the file.
+// It is not a download and does not show in the export panel. A rare filter can
+// make it read far into the topic; the dialog cancels it by dropping the
+// request, which cancels the read.
+func (h *DataHandler) PreviewFields(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	object, err := url.PathUnescape(chi.URLParam(r, "name"))
+	if err != nil || strings.TrimSpace(object) == "" {
+		writeError(w, http.StatusBadRequest, "invalid object name")
+		return
+	}
+	fields, filters, err := parseFieldExportQuery(r.URL.Query())
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	conn, release, err := getConnector(r.Context(), h.manager, id)
+	if err != nil {
+		writeConnectorError(w, err)
+		return
+	}
+	defer release()
+	exporter, ok := conn.(connector.KafkaFieldExporter)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "this source cannot export fields")
+		return
+	}
+	decoder, err := h.topicValueDecoder(r.Context(), id, object)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	// Writes to a bytes.Buffer cannot fail; csv.Writer reports none here.
+	var buf bytes.Buffer
+	out := csv.NewWriter(&buf)
+	_ = out.Write(fields)
+	rows := 0
+	err = exporter.ExportFields(r.Context(), object, fields, filters, decoder, func(cells []string) error {
+		_ = out.Write(cells)
+		rows++
+		if rows >= fieldPreviewRows {
+			return errPreviewFull
+		}
+		return nil
+	}, nil)
+	if err != nil && !errors.Is(err, errPreviewFull) {
+		writeConnectorError(w, err)
+		return
+	}
+	out.Flush()
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(buf.Bytes())
 }

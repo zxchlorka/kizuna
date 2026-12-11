@@ -1226,7 +1226,7 @@ func parseSeek(filters []connector.FilterExpr) (seekRequest, error) {
 			}
 			seek.offset, seek.hasOffset = offset, true
 		case "from_timestamp":
-			at, err := parseSeekTime(value)
+			at, err := parseSeekTime(column, value)
 			if err != nil {
 				return seekRequest{}, err
 			}
@@ -1237,8 +1237,8 @@ func parseSeek(filters []connector.FilterExpr) (seekRequest, error) {
 }
 
 // parseSeekTime accepts RFC3339 (what the browser sends) or epoch milliseconds
-// (convenient for scripted callers).
-func parseSeekTime(value string) (time.Time, error) {
+// (convenient for scripted callers). column names the filter in the error.
+func parseSeekTime(column, value string) (time.Time, error) {
 	if at, err := time.Parse(time.RFC3339, value); err == nil {
 		return at, nil
 	}
@@ -1246,8 +1246,8 @@ func parseSeekTime(value string) (time.Time, error) {
 		return time.UnixMilli(millis), nil
 	}
 	return time.Time{}, fmt.Errorf(
-		"%w: invalid from_timestamp %q — expected RFC3339 or epoch milliseconds",
-		connector.ErrBadRequest, value,
+		"%w: invalid %s %q — expected RFC3339 or epoch milliseconds",
+		connector.ErrBadRequest, column, value,
 	)
 }
 
