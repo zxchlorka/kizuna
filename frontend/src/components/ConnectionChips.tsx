@@ -57,6 +57,13 @@ export function ConnectionChips({ activeId }: ConnectionChipsProps) {
         return (
           <div
             key={connection.id}
+            // Middle click closes, as on the tabs below.
+            onMouseDown={(event) => {
+              if (event.button === 1) event.preventDefault()
+            }}
+            onAuxClick={(event) => {
+              if (event.button === 1) handleClose(connection.id)
+            }}
             className={cn(
               'group flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-1 font-mono text-xs',
               isActive
