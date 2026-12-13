@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 interface FloatingMenuProps {
   x: number
@@ -13,6 +14,12 @@ const VIEWPORT_MARGIN = 8
 
 // FloatingMenu renders a positioned menu at (x, y). A full-screen transparent
 // backdrop closes it on outside click; Escape also closes it.
+//
+// It goes to document.body through a portal. Inside a dialog the content box
+// has a CSS transform, which makes `fixed` relative to the dialog instead of
+// the window. Radix still counts the portal as part of the dialog, because it
+// stays in the dialog's React tree; pointer-events-auto undoes the
+// pointer-events: none that an open dialog puts on <body>.
 export function FloatingMenu({ x, y, onClose, children }: FloatingMenuProps) {
   const menuRef = useRef<HTMLDivElement | null>(null)
   const [position, setPosition] = useState({ left: x, top: y })
@@ -44,8 +51,8 @@ export function FloatingMenu({ x, y, onClose, children }: FloatingMenuProps) {
     })
   }, [x, y, children])
 
-  return (
-    <div className="fixed inset-0 z-50" onClick={onClose} onContextMenu={(event) => event.preventDefault()}>
+  return createPortal(
+    <div className="pointer-events-auto fixed inset-0 z-50" onClick={onClose} onContextMenu={(event) => event.preventDefault()}>
       <div
         ref={menuRef}
         // max-w держит меню в узде независимо от данных: значение линка может
@@ -63,7 +70,8 @@ export function FloatingMenu({ x, y, onClose, children }: FloatingMenuProps) {
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
