@@ -140,40 +140,40 @@ function getIcon(type: string, expanded?: boolean) {
   switch (type) {
     case 'schema':
       return expanded ? (
-        <FolderOpen className="h-4 w-4 text-muted-foreground" />
+        <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
       ) : (
-        <Folder className="h-4 w-4 text-muted-foreground" />
+        <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
       )
     case 'namespace':
       return expanded ? (
-        <FolderOpen className="h-4 w-4 text-muted-foreground" />
+        <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
       ) : (
-        <Folder className="h-4 w-4 text-muted-foreground" />
+        <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
       )
     case 'table':
-      return <Table2 className="h-4 w-4 text-blue-500" />
+      return <Table2 className="h-4 w-4 shrink-0 text-blue-500" />
     case 'view':
-      return <Eye className="h-4 w-4 text-purple-500" />
+      return <Eye className="h-4 w-4 shrink-0 text-purple-500" />
     case 'index':
-      return <Zap className="h-4 w-4 text-yellow-500" />
+      return <Zap className="h-4 w-4 shrink-0 text-yellow-500" />
     case 'redis_string':
-      return <Database className="h-4 w-4 text-red-500" />
+      return <Database className="h-4 w-4 shrink-0 text-red-500" />
     case 'redis_hash':
-      return <Hash className="h-4 w-4 text-emerald-500" />
+      return <Hash className="h-4 w-4 shrink-0 text-emerald-500" />
     case 'redis_list':
-      return <List className="h-4 w-4 text-sky-500" />
+      return <List className="h-4 w-4 shrink-0 text-sky-500" />
     case 'redis_set':
-      return <CircleDot className="h-4 w-4 text-violet-500" />
+      return <CircleDot className="h-4 w-4 shrink-0 text-violet-500" />
     case 'redis_zset':
-      return <ListOrdered className="h-4 w-4 text-pink-500" />
+      return <ListOrdered className="h-4 w-4 shrink-0 text-pink-500" />
     case 'redis_stream':
-      return <Activity className="h-4 w-4 text-muted-foreground" />
+      return <Activity className="h-4 w-4 shrink-0 text-muted-foreground" />
     case 'redis_json':
-      return <Braces className="h-4 w-4 text-cyan-500" />
+      return <Braces className="h-4 w-4 shrink-0 text-cyan-500" />
     case 'kafka_topic':
-      return <MessagesSquare className="h-4 w-4 text-muted-foreground" />
+      return <MessagesSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
     default:
-      return <Table2 className="h-4 w-4 text-muted-foreground" />
+      return <Table2 className="h-4 w-4 shrink-0 text-muted-foreground" />
   }
 }
 
