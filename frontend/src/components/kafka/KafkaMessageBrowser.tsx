@@ -20,7 +20,17 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FloatingMenu, FloatingMenuItem, FloatingMenuLabel, FloatingMenuSeparator } from '@/components/ui/floating-menu'
-import { extractMessageField, linkSourceLabel, linkSummary, linkTargetLabel, linkValueFromMessage } from '@/lib/links'
+import {
+  extractMessageField,
+  fieldLinks,
+  linkSourceLabel,
+  linkSummary,
+  linkTargetLabel,
+  linkValueFromMessage,
+  type PinnedField,
+} from '@/lib/links'
+import { clipboardFailureMessage, writeClipboardText } from '@/lib/clipboard'
+import { useToastStore } from '@/stores/toast'
 import { columnLabel, columnValues, NO_VALUE } from '@/lib/kafkaColumns'
 import { downloadTextFile, timestampForFilename } from '@/lib/tableExport'
 import { cn } from '@/lib/utils'
@@ -97,7 +107,7 @@ interface KafkaMessageBrowserProps {
   onClearSearch: () => void
   links: LinkRecord[]
   onOpenLink: (link: LinkRecord, value: string) => void
-  onCreateLink: (message: KafkaMessageRow) => void
+  onCreateLink: (message: KafkaMessageRow, field?: PinnedField) => void
   reverseLinks: LinkRecord[]
   onOpenReverse: (link: LinkRecord, value: string) => void
   // Point at this topic but cannot be walked back to their source.
@@ -231,6 +241,16 @@ export function KafkaMessageBrowser({
 }: KafkaMessageBrowserProps) {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [modalMessage, setModalMessage] = useState<KafkaMessageRow | null>(null)
+  const pushToast = useToastStore((state) => state.push)
+  // Following a link leaves this message, so the Expand dialog closes with it.
+  const followLink = (link: LinkRecord, value: string) => {
+    setModalMessage(null)
+    onOpenLink(link, value)
+  }
+  const followBack = (link: LinkRecord, value: string) => {
+    setModalMessage(null)
+    onOpenReverse(link, value)
+  }
   // The draft the dialog edits. Applied only when Filter loaded or Search topic
   // runs, so opening the dialog and closing it changes nothing on screen.
   const [conditions, setConditions] = useState<KafkaMatchCondition[]>([{ ...emptyCondition }])
@@ -238,7 +258,13 @@ export function KafkaMessageBrowser({
   const [filterDialogOpen, setFilterDialogOpen] = useState(false)
   // Which condition the field picker is filling.
   const [pickerIndex, setPickerIndex] = useState(0)
-  const [menu, setMenu] = useState<{ x: number; y: number; message: KafkaMessageRow } | null>(null)
+  const [menu, setMenu] = useState<{
+    x: number
+    y: number
+    message: KafkaMessageRow
+    field?: PinnedField
+    inModal?: boolean
+  } | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   // Optional anchor for the scan about to start; empty means "from the newest".
   const [startFrom, setStartFrom] = useState('')
@@ -283,7 +309,7 @@ export function KafkaMessageBrowser({
           label: value === null ? `${linkTargetLabel(link, null)} (field missing)` : linkTargetLabel(link, value),
           disabled: value === null,
           onPick: () => {
-            if (value !== null) onOpenLink(link, value)
+            if (value !== null) followLink(link, value)
           },
         }
       })
@@ -296,7 +322,7 @@ export function KafkaMessageBrowser({
           label: value === null ? `${linkSourceLabel(link, null)} (no value)` : linkSourceLabel(link, value),
           disabled: value === null,
           onPick: () => {
-            if (value !== null) onOpenReverse(link, value)
+            if (value !== null) followBack(link, value)
           },
         }
       })
@@ -320,9 +346,9 @@ export function KafkaMessageBrowser({
     setMode('and')
   }
 
-  const openMenu = (event: MouseEvent, message: KafkaMessageRow) => {
+  const openMenu = (event: MouseEvent, message: KafkaMessageRow, field?: PinnedField | null, inModal?: boolean) => {
     event.preventDefault()
-    setMenu({ x: event.clientX, y: event.clientY, message })
+    setMenu({ x: event.clientX, y: event.clientY, message, field: field ?? undefined, inModal })
   }
 
   const readyConditions = activeConditions(conditions)
@@ -336,6 +362,185 @@ export function KafkaMessageBrowser({
     if (!canFilter) return
     onFilterLoaded(readyConditions, mode)
   }
+
+  // The field menu: links that this one field can follow, read with the value
+  // the user clicked, so an array element or one of two equal ids opens the
+  // record that belongs to it.
+  const fieldMenu = (open: NonNullable<typeof menu>, field: PinnedField) => {
+    const own = fieldLinks(links, field.path)
+    const back = reverseLinks.filter((link) => link.target_field === field.path)
+    const done = () => setMenu(null)
+    const copy = async (text: string, what: string) => {
+      setMenu(null)
+      const copied = await writeClipboardText(text)
+      pushToast(
+        copied
+          ? { tone: 'success', title: `${what} copied`, message: text }
+          : { tone: 'error', title: 'Copy failed', message: clipboardFailureMessage() }
+      )
+    }
+    return (
+      <FloatingMenu x={open.x} y={open.y} onClose={() => setMenu(null)}>
+        <FloatingMenuLabel>
+          <span className="font-mono">
+            {field.path} = {field.value}
+          </span>
+        </FloatingMenuLabel>
+        {own.length === 0 && <FloatingMenuItem disabled>No links from this field</FloatingMenuItem>}
+        {own.map((link) => {
+          const value = linkValueFromMessage(link, open.message.value, field)
+          return (
+            <FloatingMenuItem
+              key={link.id}
+              disabled={value === null}
+              onClick={() => {
+                if (value !== null) followLink(link, value)
+                done()
+              }}
+            >
+              {value === null ? `${linkTargetLabel(link, null)} (field missing)` : linkTargetLabel(link, value)}
+            </FloatingMenuItem>
+          )
+        })}
+        {back.length > 0 && <FloatingMenuSeparator />}
+        {back.length > 0 && <FloatingMenuLabel>Back to source</FloatingMenuLabel>}
+        {back.map((link) => (
+          <FloatingMenuItem
+            key={`back-${link.id}`}
+            onClick={() => {
+              followBack(link, field.value)
+              done()
+            }}
+          >
+            {linkSourceLabel(link, field.value)}
+          </FloatingMenuItem>
+        ))}
+        <FloatingMenuSeparator />
+        <FloatingMenuItem
+          onClick={() => {
+            onCreateLink(open.message, field)
+            setMenu(null)
+          }}
+        >
+          {`+ Create link from ${field.path}…`}
+        </FloatingMenuItem>
+        <FloatingMenuItem onClick={() => void copy(field.value, 'Value')}>Copy value</FloatingMenuItem>
+        <FloatingMenuItem onClick={() => void copy(field.path, 'Path')}>Copy path</FloatingMenuItem>
+      </FloatingMenu>
+    )
+  }
+
+  // One menu at a time: the field menu when the click hit a field, otherwise
+  // the whole message's menu. Over the Expand dialog it renders inside the
+  // dialog, which treats anything outside it as a click away.
+  const menuNode = !menu ? null : menu.field ? (
+    fieldMenu(menu, menu.field)
+  ) : (
+      <FloatingMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
+        <FloatingMenuLabel>Open linked record</FloatingMenuLabel>
+        {/* Scoped to this group, which lists only links whose SOURCE is this
+            topic. Saying "no links for this topic" claimed more than the
+            group knows, and contradicted the inbound and elsewhere groups
+            right below it. */}
+        {links.length === 0 && <FloatingMenuItem disabled>No links from this topic</FloatingMenuItem>}
+        {links.slice(0, LINK_MENU_CAP).map((link) => {
+          const value = linkValueFromMessage(link, menu.message.value)
+          return (
+            <FloatingMenuItem
+              key={link.id}
+              disabled={value === null}
+              onClick={() => {
+                if (value !== null) {
+                  followLink(link, value)
+                }
+                setMenu(null)
+              }}
+            >
+              {value === null ? `${linkTargetLabel(link, null)} (field missing)` : linkTargetLabel(link, value)}
+            </FloatingMenuItem>
+          )
+        })}
+        {links.length > LINK_MENU_CAP && (
+          <FloatingMenuItem
+            onClick={() => {
+              setLinkPicker({ group: 'topic', message: menu.message })
+              setMenu(null)
+            }}
+          >
+            {`Show all (${links.length})…`}
+          </FloatingMenuItem>
+        )}
+        {reverseLinks.length > 0 && <FloatingMenuSeparator />}
+        {reverseLinks.length > 0 && <FloatingMenuLabel>Back to source</FloatingMenuLabel>}
+        {reverseLinks.slice(0, LINK_MENU_CAP).map((link) => {
+          const value = extractMessageField(menu.message.value, link.target_field ?? '')
+          return (
+            <FloatingMenuItem
+              key={`rev-${link.id}`}
+              disabled={value === null}
+              onClick={() => {
+                if (value !== null) followBack(link, value)
+                setMenu(null)
+              }}
+            >
+              {value === null ? `${linkSourceLabel(link, null)} (no value)` : linkSourceLabel(link, value)}
+            </FloatingMenuItem>
+          )
+        })}
+        {reverseLinks.length > LINK_MENU_CAP && (
+          <FloatingMenuItem
+            onClick={() => {
+              setLinkPicker({ group: 'reverse', message: menu.message })
+              setMenu(null)
+            }}
+          >
+            {`Show all (${reverseLinks.length})…`}
+          </FloatingMenuItem>
+        )}
+        {/* Point at this topic but cannot be walked back to their source, so
+            they are shown, not followed. */}
+        {inboundOnlyLinks.length > 0 && <FloatingMenuSeparator />}
+        {inboundOnlyLinks.length > 0 && <FloatingMenuLabel>Points here · not reversible</FloatingMenuLabel>}
+        {inboundOnlyLinks.slice(0, LINK_MENU_CAP).map((link) => (
+          <FloatingMenuItem key={`in-${link.id}`} disabled>
+            {linkSummary(link, connectionName)}
+          </FloatingMenuItem>
+        ))}
+        {/* What else this connection is wired to. Reference only -- these
+            belong to other topics, so this message has no value to follow
+            them with -- but without them a topic with no links of its own
+            looked like a connection with none. */}
+        {/* The separator belongs to the whole connection block, not just its
+            preview: when every link on the connection is already listed above,
+            the preview is empty but "Show all" still needs to stand apart. */}
+        {allConnectionLinks.length > 0 && <FloatingMenuSeparator />}
+        {otherConnectionLinks.length > 0 && <FloatingMenuLabel>Elsewhere on this connection</FloatingMenuLabel>}
+        {otherConnectionLinks.slice(0, LINK_PREVIEW_CAP).map((link) => (
+          <FloatingMenuItem key={`conn-${link.id}`} disabled>
+            {linkSummary(link, connectionName)}
+          </FloatingMenuItem>
+        ))}
+        {allConnectionLinks.length > 0 && (
+          <FloatingMenuItem
+            onClick={() => {
+              setLinkPicker({ group: 'connection', message: null })
+              setMenu(null)
+            }}
+          >
+            {`Show all ${allConnectionLinks.length} on this connection…`}
+          </FloatingMenuItem>
+        )}
+        <FloatingMenuSeparator />
+        <FloatingMenuItem
+          onClick={() => {
+            onCreateLink(menu.message)
+            setMenu(null)
+          }}
+        >
+          + Create link…
+        </FloatingMenuItem>
+      </FloatingMenu>
+  )
 
   return (
     <div className="relative space-y-3">
@@ -694,7 +899,11 @@ export function KafkaMessageBrowser({
                     {isExpanded && (
                       <tr>
                         <td colSpan={7} className="p-0">
-                          <KafkaMessageDetail message={message} onExpand={() => setModalMessage(message)} />
+                          <KafkaMessageDetail
+                            message={message}
+                            onExpand={() => setModalMessage(message)}
+                            onContextMenu={(event, field) => openMenu(event, message, field)}
+                          />
                         </td>
                       </tr>
                     )}
@@ -776,7 +985,13 @@ export function KafkaMessageBrowser({
           </Button>
         ))}
 
-      <KafkaMessageModal message={modalMessage} onClose={() => setModalMessage(null)} />
+      <KafkaMessageModal
+        message={modalMessage}
+        onClose={() => setModalMessage(null)}
+        onContextMenu={(event, field) => modalMessage && openMenu(event, modalMessage, field, true)}
+      >
+        {menu?.inModal && menuNode}
+      </KafkaMessageModal>
 
       <JsonFieldPickerDialog
         open={pickerOpen}
@@ -810,112 +1025,7 @@ export function KafkaMessageBrowser({
         items={linkPickerItems}
       />
 
-      {menu && (
-        <FloatingMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
-          <FloatingMenuLabel>Open linked record</FloatingMenuLabel>
-          {/* Scoped to this group, which lists only links whose SOURCE is this
-              topic. Saying "no links for this topic" claimed more than the
-              group knows, and contradicted the inbound and elsewhere groups
-              right below it. */}
-          {links.length === 0 && <FloatingMenuItem disabled>No links from this topic</FloatingMenuItem>}
-          {links.slice(0, LINK_MENU_CAP).map((link) => {
-            const value = linkValueFromMessage(link, menu.message.value)
-            return (
-              <FloatingMenuItem
-                key={link.id}
-                disabled={value === null}
-                onClick={() => {
-                  if (value !== null) {
-                    onOpenLink(link, value)
-                  }
-                  setMenu(null)
-                }}
-              >
-                {value === null ? `${linkTargetLabel(link, null)} (field missing)` : linkTargetLabel(link, value)}
-              </FloatingMenuItem>
-            )
-          })}
-          {links.length > LINK_MENU_CAP && (
-            <FloatingMenuItem
-              onClick={() => {
-                setLinkPicker({ group: 'topic', message: menu.message })
-                setMenu(null)
-              }}
-            >
-              {`Show all (${links.length})…`}
-            </FloatingMenuItem>
-          )}
-          {reverseLinks.length > 0 && <FloatingMenuSeparator />}
-          {reverseLinks.length > 0 && <FloatingMenuLabel>Back to source</FloatingMenuLabel>}
-          {reverseLinks.slice(0, LINK_MENU_CAP).map((link) => {
-            const value = extractMessageField(menu.message.value, link.target_field ?? '')
-            return (
-              <FloatingMenuItem
-                key={`rev-${link.id}`}
-                disabled={value === null}
-                onClick={() => {
-                  if (value !== null) onOpenReverse(link, value)
-                  setMenu(null)
-                }}
-              >
-                {value === null ? `${linkSourceLabel(link, null)} (no value)` : linkSourceLabel(link, value)}
-              </FloatingMenuItem>
-            )
-          })}
-          {reverseLinks.length > LINK_MENU_CAP && (
-            <FloatingMenuItem
-              onClick={() => {
-                setLinkPicker({ group: 'reverse', message: menu.message })
-                setMenu(null)
-              }}
-            >
-              {`Show all (${reverseLinks.length})…`}
-            </FloatingMenuItem>
-          )}
-          {/* Point at this topic but cannot be walked back to their source, so
-              they are shown, not followed. */}
-          {inboundOnlyLinks.length > 0 && <FloatingMenuSeparator />}
-          {inboundOnlyLinks.length > 0 && <FloatingMenuLabel>Points here · not reversible</FloatingMenuLabel>}
-          {inboundOnlyLinks.slice(0, LINK_MENU_CAP).map((link) => (
-            <FloatingMenuItem key={`in-${link.id}`} disabled>
-              {linkSummary(link, connectionName)}
-            </FloatingMenuItem>
-          ))}
-          {/* What else this connection is wired to. Reference only -- these
-              belong to other topics, so this message has no value to follow
-              them with -- but without them a topic with no links of its own
-              looked like a connection with none. */}
-          {/* The separator belongs to the whole connection block, not just its
-              preview: when every link on the connection is already listed above,
-              the preview is empty but "Show all" still needs to stand apart. */}
-          {allConnectionLinks.length > 0 && <FloatingMenuSeparator />}
-          {otherConnectionLinks.length > 0 && <FloatingMenuLabel>Elsewhere on this connection</FloatingMenuLabel>}
-          {otherConnectionLinks.slice(0, LINK_PREVIEW_CAP).map((link) => (
-            <FloatingMenuItem key={`conn-${link.id}`} disabled>
-              {linkSummary(link, connectionName)}
-            </FloatingMenuItem>
-          ))}
-          {allConnectionLinks.length > 0 && (
-            <FloatingMenuItem
-              onClick={() => {
-                setLinkPicker({ group: 'connection', message: null })
-                setMenu(null)
-              }}
-            >
-              {`Show all ${allConnectionLinks.length} on this connection…`}
-            </FloatingMenuItem>
-          )}
-          <FloatingMenuSeparator />
-          <FloatingMenuItem
-            onClick={() => {
-              onCreateLink(menu.message)
-              setMenu(null)
-            }}
-          >
-            + Create link…
-          </FloatingMenuItem>
-        </FloatingMenu>
-      )}
+      {menu && !menu.inModal && menuNode}
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
