@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildRedisKey,
   canReverse,
+  fieldLinks,
+  isKeyTemplate,
+  linkTargetLabel,
+  linkValueFromMessage,
+  renderKeyTemplate,
+  templatePaths,
   connectionLinks,
   extractMessageField,
   isPerElementExtract,
@@ -272,5 +279,68 @@ describe('linkSummary connection names', () => {
     const b = link({ id: 'b', source_conn_id: 'redis-1', source_scope: 'profile:*', target_conn_id: 'pg-1' })
     expect(linkSummary(a)).toBe(linkSummary(b))
     expect(linkSummary(a, nameOf)).not.toBe(linkSummary(b, nameOf))
+  })
+})
+
+describe('key templates', () => {
+  const message = '{"id_type":"idfa","id":"AB-12","user":{"id":1019},"big":9007199254740993,"user.id":7}'
+  const link = (key_pattern: string, source_field = 'id'): LinkRecord => ({
+    id: 'l1',
+    source_conn_id: 'k',
+    source_kind: 'kafka',
+    source_scope: 'events',
+    source_field,
+    target_conn_id: 'r',
+    target_kind: 'redis',
+    key_pattern,
+  })
+
+  it('tells a template from a star pattern', () => {
+    expect(isKeyTemplate('device:{id_type}:{id}')).toBe(true)
+    expect(isKeyTemplate('profile:*')).toBe(false)
+  })
+
+  it('lists placeholder paths in order', () => {
+    expect(templatePaths('device:{id_type}:{id}')).toEqual(['id_type', 'id'])
+  })
+
+  it('renders every placeholder from the message', () => {
+    expect(renderKeyTemplate('device:{id_type}:{id}', message)).toBe('device:idfa:AB-12')
+  })
+
+  it('returns null instead of a half-built key', () => {
+    expect(renderKeyTemplate('device:{id_type}:{missing}', message)).toBeNull()
+  })
+
+  it('keeps every digit of a large id', () => {
+    expect(renderKeyTemplate('n:{big}', message)).toBe('n:9007199254740993')
+  })
+
+  it('tells a dotted key from a nested path', () => {
+    expect(renderKeyTemplate('a:{["user.id"]}:{user.id}', message)).toBe('a:7:1019')
+  })
+
+  it('uses the pinned value for the clicked field', () => {
+    expect(renderKeyTemplate('device:{id_type}:{id}', message, { path: 'id', value: 'ZZ' })).toBe('device:idfa:ZZ')
+  })
+
+  it('resolves a link value: template, pinned field, plain field', () => {
+    expect(linkValueFromMessage(link('device:{id_type}:{id}'), message)).toBe('device:idfa:AB-12')
+    expect(linkValueFromMessage(link('profile:*', 'user.id'), message, { path: 'user.id', value: '42' })).toBe('42')
+    expect(linkValueFromMessage(link('profile:*', 'user.id'), message)).toBe('1019')
+  })
+
+  it('opens a template value as the key itself', () => {
+    expect(buildRedisKey('device:{id_type}:{id}', 'device:idfa:AB-12')).toBe('device:idfa:AB-12')
+    expect(linkTargetLabel(link('device:{id_type}:{id}'), 'device:idfa:AB-12')).toBe('Redis: device:idfa:AB-12')
+    expect(canReverse(link('device:{id_type}:{id}'))).toBe(false)
+  })
+
+  it('finds the links of one field', () => {
+    const plain = link('profile:*', 'user.id')
+    const template = { ...link('device:{id_type}:{id}'), id: 'l2' }
+    expect(fieldLinks([plain, template], 'user.id')).toEqual([plain])
+    expect(fieldLinks([plain, template], 'order.id')).toEqual([])
+    expect(fieldLinks([plain, template], 'id_type')).toEqual([template])
   })
 })

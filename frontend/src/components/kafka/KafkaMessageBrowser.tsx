@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FloatingMenu, FloatingMenuItem, FloatingMenuLabel, FloatingMenuSeparator } from '@/components/ui/floating-menu'
-import { extractMessageField, linkSourceLabel, linkSummary, linkTargetLabel } from '@/lib/links'
+import { extractMessageField, linkSourceLabel, linkSummary, linkTargetLabel, linkValueFromMessage } from '@/lib/links'
 import { columnLabel, columnValues, NO_VALUE } from '@/lib/kafkaColumns'
 import { downloadTextFile, timestampForFilename } from '@/lib/tableExport'
 import { cn } from '@/lib/utils'
@@ -277,7 +277,7 @@ export function KafkaMessageBrowser({
     const message = linkPicker.message
     if (linkPicker.group === 'topic' && message) {
       return links.map((link) => {
-        const value = extractMessageField(message.value, link.source_field ?? '')
+        const value = linkValueFromMessage(link, message.value)
         return {
           id: link.id,
           label: value === null ? `${linkTargetLabel(link, null)} (field missing)` : linkTargetLabel(link, value),
@@ -819,7 +819,7 @@ export function KafkaMessageBrowser({
               right below it. */}
           {links.length === 0 && <FloatingMenuItem disabled>No links from this topic</FloatingMenuItem>}
           {links.slice(0, LINK_MENU_CAP).map((link) => {
-            const value = extractMessageField(menu.message.value, link.source_field ?? '')
+            const value = linkValueFromMessage(link, menu.message.value)
             return (
               <FloatingMenuItem
                 key={link.id}
