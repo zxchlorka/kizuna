@@ -115,9 +115,9 @@ func TestExportFieldsIntegration(t *testing.T) {
 		{name: "one partition", filters: eqFilters("partition", "1"), want: func(s exportSeed) bool { return s.partition == 1 }},
 		{name: "content filter", filters: eqFilters("match_field", "kind", "match_value", "a"), want: func(s exportSeed) bool { return s.kind == "a" }},
 		{name: "oldest from offset", filters: eqFilters("order", "oldest", "from_offset", "20"), want: func(s exportSeed) bool { return s.offset >= 20 }},
-		{name: "newest from offset", filters: eqFilters("from_offset", "20"), want: func(s exportSeed) bool { return s.offset <= 20 }},
+		{name: "newest from offset is still a floor", filters: eqFilters("from_offset", "20"), want: func(s exportSeed) bool { return s.offset >= 20 }},
 		{name: "oldest from time", filters: eqFilters("order", "oldest", "from_timestamp", pivot.Format(time.RFC3339)), want: func(s exportSeed) bool { return !s.at.Before(pivot) }},
-		{name: "newest from time", filters: eqFilters("from_timestamp", pivot.Format(time.RFC3339)), want: func(s exportSeed) bool { return !s.at.After(pivot) }},
+		{name: "newest from time is still a floor", filters: eqFilters("from_timestamp", pivot.Format(time.RFC3339)), want: func(s exportSeed) bool { return !s.at.Before(pivot) }},
 		{name: "up to a time", filters: eqFilters("to_timestamp", pivot.Format(time.RFC3339)), want: func(s exportSeed) bool { return !s.at.After(pivot) }},
 		{name: "between two times", filters: eqFilters("order", "oldest", "from_timestamp", early.Format(time.RFC3339), "to_timestamp", pivot.Format(time.RFC3339)), want: func(s exportSeed) bool {
 			return !s.at.Before(early) && !s.at.After(pivot)

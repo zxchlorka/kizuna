@@ -21,11 +21,14 @@ describe('describeConditions', () => {
 })
 
 describe('describeScope', () => {
-  it('says where reading starts', () => {
-    expect(describeScope(null, { offset: '', timestamp: '' }, 'newest')).toBe('all partitions · from the newest · newest first')
+  it('says which part of the log is read and in what order', () => {
+    expect(describeScope(null, { offset: '', timestamp: '' }, 'newest')).toBe('all partitions · whole topic · newest first')
     expect(describeScope(3, { offset: '120', timestamp: '' }, 'oldest')).toBe('partition 3 · from offset 120 · oldest first')
-    expect(describeScope(null, { offset: '', timestamp: '2026-03-01T12:05:07.042Z' }, 'oldest')).toMatch(
-      /^all partitions · from 2026-03-0\d \d\d:\d\d:07\.042 · oldest first$/
+    expect(describeScope(null, { offset: '', timestamp: '', toOffset: '900' }, 'newest')).toBe(
+      'all partitions · to offset 900 · newest first'
     )
+    expect(
+      describeScope(null, { offset: '', timestamp: '2026-03-01T12:05:07.042Z', toOffset: '900', toTimestamp: '' }, 'oldest')
+    ).toMatch(/^all partitions · from 2026-03-0\d \d\d:\d\d:07\.042 to offset 900 · oldest first$/)
   })
 })

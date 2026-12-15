@@ -30,14 +30,10 @@ export interface ExportScope {
 export function exportFilters(scope: ExportScope): FilterExpr[] {
   const from = localInputToRfc3339(scope.from)
   const to = localInputToRfc3339(scope.to)
-  const filters = buildMessageFilters(scope.partition, { offset: '', timestamp: from }, 'oldest', {
+  return buildMessageFilters(scope.partition, { offset: '', timestamp: from, toTimestamp: to }, 'oldest', {
     conditions: scope.conditions,
     mode: scope.mode,
   })
-  if (to) {
-    filters.push({ column: 'to_timestamp', op: 'eq', value: to })
-  }
-  return filters
 }
 
 // The preview waits for typing to settle before it reads the topic.

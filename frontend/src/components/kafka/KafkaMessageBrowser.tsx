@@ -29,6 +29,7 @@ import {
   activeConditions,
   filterLoadedMessages,
   MAX_SCAN_MATCHES,
+  seekIsSet,
   type KafkaDirection,
   type KafkaMatchCondition,
   type KafkaMatchMode,
@@ -119,8 +120,7 @@ const allPartitions = '__all__'
 const BLIND_SCAN_MESSAGES = 10_000_000
 
 export function seekIsBlind(topicMessages: number, seek: KafkaSeek): boolean {
-  const anchored = seek.offset.trim() !== '' || seek.timestamp.trim() !== ''
-  return !anchored && topicMessages >= BLIND_SCAN_MESSAGES
+  return !seekIsSet(seek) && topicMessages >= BLIND_SCAN_MESSAGES
 }
 
 /**
@@ -972,8 +972,8 @@ export function KafkaMessageBrowser({
             <dd>{describeScope(partitionFilter, seek, direction)}</dd>
           </dl>
           <p className="text-[11px] text-muted-foreground">
-            To start elsewhere, cancel and set <span className="text-foreground">From</span> or the read order in the
-            toolbar.
+            To read another part of the topic, cancel and set <span className="text-foreground">From</span> and{' '}
+            <span className="text-foreground">To</span> in the toolbar.
           </p>
 
           <div className="flex justify-end gap-2 pt-2">
