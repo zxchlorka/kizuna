@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zxchlorka/kizuna/internal/api/middleware"
 	"github.com/zxchlorka/kizuna/internal/config"
@@ -241,6 +242,25 @@ func TestExportFieldsHandlerAbortsAfterTheFirstRow(t *testing.T) {
 	defer resp.Body.Close()
 	if _, err := io.ReadAll(resp.Body); err == nil {
 		t.Fatalf("download completed with status %d; a failed export must break it", resp.StatusCode)
+	}
+}
+
+// A rare condition can keep the preview reading for minutes. When the budget
+// runs out it answers with the rows it has and marks them partial.
+func TestPreviewFieldsHandlerAnswersWhenTheBudgetRunsOut(t *testing.T) {
+	t.Parallel()
+
+	conn := &testFieldExporter{rows: [][]string{{"7"}}, block: true, started: make(chan struct{})}
+	handler := newFieldExportHandler(conn)
+	handler.previewBudget = 20 * time.Millisecond
+	rec := httptest.NewRecorder()
+	handler.PreviewFields(rec, fieldExportRequest("events", "fields="+url.QueryEscape(`["user_id"]`)))
+
+	if rec.Code != http.StatusOK || rec.Body.String() != "user_id\n7\n" {
+		t.Fatalf("status %d body %q, want the row read so far", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get(previewPartialHeader) != "1" {
+		t.Errorf("a preview cut by the budget is not marked partial")
 	}
 }
 

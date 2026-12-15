@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ListTree, Search } from 'lucide-react'
+import { ListPlus, ListTree, Search } from 'lucide-react'
 import { JsonFieldTreeNode, fieldRowGrid } from '@/components/kafka/JsonFieldTreeNode'
 import type { SchemaNode, SchemaSampleResult } from '@/lib/jsonSchemaSample'
 import { cn } from '@/lib/utils'
@@ -14,6 +14,12 @@ interface JsonFieldTreeProps {
   onConfirm?: (node: SchemaNode) => void
   // Height of the scrolling list.
   listClassName?: string
+  // Classes for the outer box, e.g. to fill a flex column.
+  className?: string
+  // When set, object and array rows can be taken whole (see JsonFieldTreeNode).
+  onSelectBranch?: (node: SchemaNode) => void
+  // When set, a button hands over every field the filter shows.
+  onSelectAll?: (paths: string[]) => void
 }
 
 interface VisibleEntry {
@@ -52,6 +58,15 @@ function flattenVisible(node: SchemaNode, expanded: Set<string>, depth: number, 
   }
 }
 
+// Every pickable field under node, in tree order.
+function collectSelectable(node: SchemaNode, acc: string[]): string[] {
+  for (const child of node.children) {
+    if (child.selectable) acc.push(child.path)
+    collectSelectable(child, acc)
+  }
+  return acc
+}
+
 function firstLevel(root: SchemaNode): Set<string> {
   return new Set(root.children.filter((child) => child.expandable).map((child) => child.path))
 }
@@ -59,7 +74,16 @@ function firstLevel(root: SchemaNode): Set<string> {
 // The sampled JSON fields as a tree with a name filter and keyboard navigation.
 // Its state starts fresh on every mount, so a dialog that mounts it while open
 // opens it at the top level every time.
-export function JsonFieldTree({ sample, isSelected, onSelect, onConfirm, listClassName }: JsonFieldTreeProps) {
+export function JsonFieldTree({
+  sample,
+  isSelected,
+  onSelect,
+  onConfirm,
+  listClassName,
+  className,
+  onSelectBranch,
+  onSelectAll,
+}: JsonFieldTreeProps) {
   const { root, sampleCount } = sample
   const treeRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState('')
@@ -160,6 +184,14 @@ export function JsonFieldTree({ sample, isSelected, onSelect, onConfirm, listCla
         if (current.node.expandable && !filtering) toggle(current.node.path)
         else if (current.node.selectable) selectNode(current.node)
         break
+      case ' ':
+        // Space takes the focused row as a column: a whole object or array where
+        // the dialog allows it, a field otherwise.
+        event.preventDefault()
+        if (!current) break
+        if (current.node.expandable && onSelectBranch && current.node.label !== '[]') onSelectBranch(current.node)
+        else if (current.node.selectable) selectNode(current.node)
+        break
       case 'Home':
         event.preventDefault()
         focusAt(0)
@@ -184,31 +216,45 @@ export function JsonFieldTree({ sample, isSelected, onSelect, onConfirm, listCla
   }
 
   const noMatches = filtering && visible.length === 0
+  const selectable = onSelectAll ? collectSelectable(displayRoot, []) : []
 
   return (
-    <div className="space-y-3">
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-        <input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') {
-              event.preventDefault()
-              treeRef.current?.focus()
-              focusAt(0)
-            }
-          }}
-          placeholder="Filter fields by name"
-          aria-label="Filter fields by name"
-          spellCheck={false}
-          autoComplete="off"
-          className="h-8 w-full rounded-sm border border-border bg-background pl-7 pr-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-foreground/30"
-        />
-        {filtering && (
-          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[11px] tabular-nums text-muted-foreground">
-            {visible.length} {visible.length === 1 ? 'field' : 'fields'}
-          </span>
+    <div className={cn('flex flex-col gap-3', className)}>
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown') {
+                event.preventDefault()
+                treeRef.current?.focus()
+                focusAt(0)
+              }
+            }}
+            placeholder="Filter fields by name"
+            aria-label="Filter fields by name"
+            spellCheck={false}
+            autoComplete="off"
+            className="h-8 w-full rounded-sm border border-border bg-background pl-7 pr-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-foreground/30"
+          />
+          {filtering && (
+            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[11px] tabular-nums text-muted-foreground">
+              {visible.length} {visible.length === 1 ? 'field' : 'fields'}
+            </span>
+          )}
+        </div>
+        {onSelectAll && (
+          <button
+            type="button"
+            onClick={() => onSelectAll(selectable)}
+            disabled={selectable.length === 0}
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-sm border border-border px-2.5 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+          >
+            <ListPlus className="h-3.5 w-3.5" />
+            {filtering ? `Add ${selectable.length} shown` : `Add all ${selectable.length}`}
+          </button>
         )}
       </div>
 
@@ -216,8 +262,8 @@ export function JsonFieldTree({ sample, isSelected, onSelect, onConfirm, listCla
           sit directly over the columns they name. "Seen" also carries the
           meaning of the presence column, which stays blank on every field
           present in all sampled messages. */}
-      <div>
-        <div className={cn(fieldRowGrid, 'px-2 pb-1.5 font-mono text-[11px] text-muted-foreground/70')}>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className={cn(fieldRowGrid, 'shrink-0 px-2 pb-1.5 font-mono text-[11px] text-muted-foreground/70')}>
           <span>Field</span>
           <span>Type</span>
           <span>Example</span>
@@ -256,6 +302,7 @@ export function JsonFieldTree({ sample, isSelected, onSelect, onConfirm, listCla
                 onToggle={toggle}
                 onFocus={setFocusedPath}
                 onSelect={selectNode}
+                onSelectBranch={onSelectBranch}
                 onConfirm={(node) => {
                   setFocusedPath(node.path)
                   onConfirm?.(node)
