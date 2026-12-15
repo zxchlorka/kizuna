@@ -93,39 +93,34 @@ func TestParseExportFields(t *testing.T) {
 	}
 }
 
-func TestExportWindows(t *testing.T) {
+func TestRangeWindows(t *testing.T) {
 	fixed := func(start, end int64) func(int32) (int64, int64) {
 		return func(int32) (int64, int64) { return start, end }
 	}
 	tests := []struct {
-		name      string
-		scoped    []int32
-		bounds    func(int32) (int64, int64)
-		seek      map[int32]int64
-		until     map[int32]int64
-		direction readDirection
-		want      map[int32]partitionWindow
+		name     string
+		scoped   []int32
+		bounds   func(int32) (int64, int64)
+		floors   map[int32]int64
+		ceilings map[int32]int64
+		want     map[int32]partitionWindow
 	}{
-		{name: "newest without seek reads the whole partition", scoped: []int32{0}, bounds: fixed(10, 50), direction: directionNewest, want: map[int32]partitionWindow{0: {from: 10, upper: 50}}},
-		{name: "oldest without seek reads the whole partition", scoped: []int32{0}, bounds: fixed(10, 50), direction: directionOldest, want: map[int32]partitionWindow{0: {from: 10, upper: 50}}},
-		{name: "newest seek is the ceiling", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 30}, direction: directionNewest, want: map[int32]partitionWindow{0: {from: 10, upper: 30}}},
-		{name: "oldest seek is the floor", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 30}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 30, upper: 50}}},
-		{name: "newest seek below the start leaves nothing", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 5}, direction: directionNewest, want: map[int32]partitionWindow{}},
-		{name: "oldest seek past the end leaves nothing", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 60}, direction: directionOldest, want: map[int32]partitionWindow{}},
-		{name: "newest seek past the end covers the partition", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 80}, direction: directionNewest, want: map[int32]partitionWindow{0: {from: 10, upper: 50}}},
-		{name: "oldest seek below the start starts at the start", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 2}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 10, upper: 50}}},
-		{name: "empty partition has no window", scoped: []int32{0}, bounds: fixed(7, 7), direction: directionNewest, want: map[int32]partitionWindow{}},
-		{name: "partition without a seek bound is read whole", scoped: []int32{0, 1}, bounds: fixed(10, 50), seek: map[int32]int64{0: 30}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 30, upper: 50}, 1: {from: 10, upper: 50}}},
-		{name: "until is a ceiling", scoped: []int32{0}, bounds: fixed(10, 50), until: map[int32]int64{0: 40}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 10, upper: 40}}},
-		{name: "oldest seek and until give a window between two points", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 20}, until: map[int32]int64{0: 40}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 20, upper: 40}}},
-		{name: "the tighter of a newest seek and until wins", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 30}, until: map[int32]int64{0: 40}, direction: directionNewest, want: map[int32]partitionWindow{0: {from: 10, upper: 30}}},
-		{name: "until past the end covers the partition", scoped: []int32{0}, bounds: fixed(10, 50), until: map[int32]int64{0: 90}, direction: directionOldest, want: map[int32]partitionWindow{0: {from: 10, upper: 50}}},
-		{name: "until before the seek leaves nothing", scoped: []int32{0}, bounds: fixed(10, 50), seek: map[int32]int64{0: 40}, until: map[int32]int64{0: 20}, direction: directionOldest, want: map[int32]partitionWindow{}},
+		{name: "no bounds reads the whole partition", scoped: []int32{0}, bounds: fixed(10, 50), want: map[int32]partitionWindow{0: {from: 10, upper: 50}}},
+		{name: "floor", scoped: []int32{0}, bounds: fixed(10, 50), floors: map[int32]int64{0: 30}, want: map[int32]partitionWindow{0: {from: 30, upper: 50}}},
+		{name: "ceiling", scoped: []int32{0}, bounds: fixed(10, 50), ceilings: map[int32]int64{0: 40}, want: map[int32]partitionWindow{0: {from: 10, upper: 40}}},
+		{name: "floor and ceiling give a window between two points", scoped: []int32{0}, bounds: fixed(10, 50), floors: map[int32]int64{0: 20}, ceilings: map[int32]int64{0: 40}, want: map[int32]partitionWindow{0: {from: 20, upper: 40}}},
+		{name: "floor past the end leaves nothing", scoped: []int32{0}, bounds: fixed(10, 50), floors: map[int32]int64{0: 60}, want: map[int32]partitionWindow{}},
+		{name: "ceiling below the start leaves nothing", scoped: []int32{0}, bounds: fixed(10, 50), ceilings: map[int32]int64{0: 5}, want: map[int32]partitionWindow{}},
+		{name: "floor below the start starts at the start", scoped: []int32{0}, bounds: fixed(10, 50), floors: map[int32]int64{0: 2}, want: map[int32]partitionWindow{0: {from: 10, upper: 50}}},
+		{name: "ceiling past the end covers the partition", scoped: []int32{0}, bounds: fixed(10, 50), ceilings: map[int32]int64{0: 90}, want: map[int32]partitionWindow{0: {from: 10, upper: 50}}},
+		{name: "ceiling before the floor leaves nothing", scoped: []int32{0}, bounds: fixed(10, 50), floors: map[int32]int64{0: 40}, ceilings: map[int32]int64{0: 20}, want: map[int32]partitionWindow{}},
+		{name: "empty partition has no window", scoped: []int32{0}, bounds: fixed(7, 7), want: map[int32]partitionWindow{}},
+		{name: "partition without a bound is read whole", scoped: []int32{0, 1}, bounds: fixed(10, 50), floors: map[int32]int64{0: 30}, want: map[int32]partitionWindow{0: {from: 30, upper: 50}, 1: {from: 10, upper: 50}}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := exportWindows(tt.scoped, tt.bounds, tt.seek, tt.until, tt.direction)
+			got := rangeWindows(tt.scoped, tt.bounds, tt.floors, tt.ceilings)
 			if len(got) != len(tt.want) {
 				t.Fatalf("windows = %v, want %v", got, tt.want)
 			}
@@ -138,7 +133,7 @@ func TestExportWindows(t *testing.T) {
 	}
 }
 
-func TestParseUntil(t *testing.T) {
+func TestParseBoundTo(t *testing.T) {
 	tests := []struct {
 		name    string
 		filters []connector.FilterExpr
@@ -150,12 +145,12 @@ func TestParseUntil(t *testing.T) {
 		{name: "blank is absent", filters: []connector.FilterExpr{{Column: "to_timestamp", Op: "eq", Value: " "}}},
 		{name: "rfc3339", filters: []connector.FilterExpr{{Column: "to_timestamp", Op: "eq", Value: "2026-01-02T03:04:05Z"}}, want: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), set: true},
 		{name: "epoch millis", filters: []connector.FilterExpr{{Column: "to_timestamp", Op: "eq", Value: "1000"}}, want: time.UnixMilli(1000), set: true},
-		{name: "from_timestamp is not until", filters: []connector.FilterExpr{{Column: "from_timestamp", Op: "eq", Value: "1000"}}},
+		{name: "from_timestamp is not to", filters: []connector.FilterExpr{{Column: "from_timestamp", Op: "eq", Value: "1000"}}},
 		{name: "garbage", filters: []connector.FilterExpr{{Column: "to_timestamp", Op: "eq", Value: "soon"}}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := parseUntil(tt.filters)
+			got, err := parseBound(tt.filters, "to")
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
 			}

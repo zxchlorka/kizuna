@@ -37,9 +37,9 @@ export function rfc3339ToLocalInput(rfc: string): string {
   return Number.isNaN(parsed.getTime()) ? '' : formatLocalDateTime(parsed)
 }
 
-// Where a browse starts reading. Both forms are inclusive and continue in the
-// tab's direction, so the control is labelled "From" and the Newest/Oldest
-// toggle beside it decides which way.
+// The part of the log the tab reads. From is an inclusive floor and To an
+// inclusive ceiling, each an offset or a time and each optional; Newest/Oldest
+// beside it only decides which end paging starts from.
 //
 // An offset applies to every scoped partition. Offsets are per-partition
 // identifiers, so one number lands inside only the partitions whose range
@@ -54,87 +54,50 @@ export function KafkaSeekControl({
   disabled,
   onApply,
 }: KafkaSeekControlProps) {
-  const [mode, setMode] = useState<SeekMode>(() => (seek.offset ? 'offset' : 'timestamp'))
-  const [offsetInput, setOffsetInput] = useState(seek.offset)
-  const [timestampInput, setTimestampInput] = useState(() => rfc3339ToLocalInput(seek.timestamp))
+  const from = useBoundDraft(seek.offset, seek.timestamp)
+  const to = useBoundDraft(seek.toOffset ?? '', seek.toTimestamp ?? '')
 
-  // Re-sync when the tab's anchor changes from elsewhere (a cleared seek, a
-  // restored tab) so the inputs never show a point the reader is not using.
-  useEffect(() => {
-    setOffsetInput(seek.offset)
-    setTimestampInput(rfc3339ToLocalInput(seek.timestamp))
-  }, [seek.offset, seek.timestamp])
-
-  const active = seek.offset !== '' || seek.timestamp !== ''
+  const active = [seek.offset, seek.timestamp, seek.toOffset ?? '', seek.toTimestamp ?? ''].some((part) => part !== '')
   // Only an offset spread over several partitions can partially miss; a single
-  // partition or a timestamp seek always resolves everywhere it applies.
-  const showCoverage = seek.offset !== '' && partitionFilter === null && partitionsTotal > 1
+  // partition or a time bound always resolves everywhere it applies.
+  const offsetBound = seek.offset !== '' || (seek.toOffset ?? '') !== ''
+  const showCoverage = offsetBound && partitionFilter === null && partitionsTotal > 1
+
+  const next: KafkaSeek = { ...from.value(), ...renameTo(to.value()) }
+  const reversed = boundsReversed(next)
+  const empty = !Object.values(next).some((part) => part !== '')
 
   const apply = (event: FormEvent) => {
     event.preventDefault()
-    if (disabled) return
-    onApply(
-      mode === 'offset'
-        ? { offset: offsetInput.trim(), timestamp: '' }
-        : { offset: '', timestamp: localInputToRfc3339(timestampInput) }
-    )
+    if (disabled || reversed) return
+    onApply(next)
   }
 
   const clear = () => {
-    setOffsetInput('')
-    setTimestampInput('')
-    onApply({ offset: '', timestamp: '' })
+    from.reset()
+    to.reset()
+    onApply({ offset: '', timestamp: '', toOffset: '', toTimestamp: '' })
   }
 
   return (
     <form onSubmit={apply} className="flex flex-wrap items-center gap-2">
-      <span className="text-[11px] text-muted-foreground">From</span>
-
-      {/* Mode toggle. Two options only, so a segmented pair reads faster than a
-          select and keeps the chosen mode visible without opening anything. */}
-      <div className="flex items-center rounded-md border border-border p-0.5">
-        {(['timestamp', 'offset'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => setMode(option)}
-            className={cn(
-              'rounded-sm px-2 py-0.5 text-xs transition-colors',
-              mode === option ? 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]' : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            {option === 'timestamp' ? 'Time' : 'Offset'}
-          </button>
-        ))}
-      </div>
-
-      {mode === 'offset' ? (
-        <input
-          value={offsetInput}
-          onChange={(event) => setOffsetInput(event.target.value.replace(/[^\d]/g, ''))}
-          placeholder="Offset"
-          aria-label="Start from offset"
-          inputMode="numeric"
-          spellCheck={false}
-          autoComplete="off"
-          className="h-8 w-44 rounded-sm border border-border bg-background px-2 font-mono text-xs tabular-nums outline-none placeholder:text-muted-foreground focus:border-foreground/30"
-        />
-      ) : (
-        <DateTimeInput value={timestampInput} onChange={setTimestampInput} ariaLabel="Start from time" />
-      )}
+      <RangeBound label="From" draft={from} />
+      <RangeBound label="To" draft={to} />
 
       <Button
         type="submit"
         size="sm"
         variant="outline"
         className="h-8 gap-1.5 text-xs"
-        disabled={disabled || (mode === 'offset' ? offsetInput.trim() === '' : timestampInput === '')}
+        disabled={disabled || reversed || (empty && !active)}
       >
         <CornerRightDown className="h-3.5 w-3.5" />
-        Seek
+        Apply
       </Button>
 
-      {/* Coverage of an offset seek spread over several partitions. A partition
+      {reversed && <span className="text-[11px] text-amber-600 dark:text-amber-400">From is after To</span>}
+
+      {/* Coverage of an offset bound spread over several partitions. A partition
           whose range does not contain the number contributes nothing, so this is
           the difference between "the topic is quiet" and "that offset does not
           exist here". Amber once some partitions dropped out. */}
@@ -144,7 +107,7 @@ export function KafkaSeekControl({
             'font-mono text-[11px] tabular-nums',
             partitionsWindowed < partitionsTotal ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'
           )}
-          title="Partitions whose offset range contains this offset. The rest have nothing at that position."
+          title="Partitions with records inside this range. The rest have nothing there."
         >
           {partitionsWindowed} of {partitionsTotal} partitions in range
         </span>
@@ -164,5 +127,98 @@ export function KafkaSeekControl({
         </Button>
       )}
     </form>
+  )
+}
+
+type BoundDraft = ReturnType<typeof useBoundDraft>
+
+// The unapplied input of one bound. Re-synced when the applied value changes
+// from elsewhere (a cleared range, a restored tab), so the inputs never show a
+// point the reader is not using.
+function useBoundDraft(offset: string, timestamp: string) {
+  const [mode, setMode] = useState<SeekMode>(() => (offset ? 'offset' : 'timestamp'))
+  const [offsetInput, setOffsetInput] = useState(offset)
+  const [timeInput, setTimeInput] = useState(() => rfc3339ToLocalInput(timestamp))
+
+  useEffect(() => {
+    setOffsetInput(offset)
+    setTimeInput(rfc3339ToLocalInput(timestamp))
+    if (offset) setMode('offset')
+    else if (timestamp) setMode('timestamp')
+  }, [offset, timestamp])
+
+  return {
+    mode,
+    setMode,
+    offsetInput,
+    setOffsetInput,
+    timeInput,
+    setTimeInput,
+    // Only the visible form counts: text left in the hidden one is not applied.
+    value: () =>
+      mode === 'offset'
+        ? { offset: offsetInput.trim(), timestamp: '' }
+        : { offset: '', timestamp: localInputToRfc3339(timeInput) },
+    reset: () => {
+      setOffsetInput('')
+      setTimeInput('')
+    },
+  }
+}
+
+function renameTo(bound: { offset: string; timestamp: string }) {
+  return { toOffset: bound.offset, toTimestamp: bound.timestamp }
+}
+
+// Comparable only within one form: an offset and a time say nothing about each
+// other's order until the broker resolves them.
+function boundsReversed(seek: KafkaSeek): boolean {
+  if (seek.offset !== '' && seek.toOffset) return Number(seek.offset) > Number(seek.toOffset)
+  if (seek.timestamp !== '' && seek.toTimestamp) return Date.parse(seek.timestamp) > Date.parse(seek.toTimestamp)
+  return false
+}
+
+function RangeBound({ label, draft }: { label: string; draft: BoundDraft }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="text-[11px] text-muted-foreground">{label}</span>
+
+      {/* Two options only, so a segmented pair reads faster than a select and
+          keeps the chosen form visible without opening anything. */}
+      <div className="flex items-center rounded-md border border-border p-0.5">
+        {(['timestamp', 'offset'] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => draft.setMode(option)}
+            aria-pressed={draft.mode === option}
+            aria-label={`${label}: ${option === 'timestamp' ? 'time' : 'offset'}`}
+            className={cn(
+              'rounded-sm px-1.5 py-0.5 text-xs transition-colors',
+              draft.mode === option
+                ? 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {option === 'timestamp' ? 'Time' : 'Offset'}
+          </button>
+        ))}
+      </div>
+
+      {draft.mode === 'offset' ? (
+        <input
+          value={draft.offsetInput}
+          onChange={(event) => draft.setOffsetInput(event.target.value.replace(/[^\d]/g, ''))}
+          placeholder="Offset"
+          aria-label={`${label} offset`}
+          inputMode="numeric"
+          spellCheck={false}
+          autoComplete="off"
+          className="h-8 w-32 rounded-sm border border-border bg-background px-2 font-mono text-xs tabular-nums outline-none placeholder:text-muted-foreground focus:border-foreground/30"
+        />
+      ) : (
+        <DateTimeInput value={draft.timeInput} onChange={draft.setTimeInput} ariaLabel={`${label} time`} />
+      )}
+    </div>
   )
 }

@@ -330,7 +330,12 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
             topicMessages={totalMessages}
             scanPartial={tab?.scanPartial ?? false}
             scanLimitReached={tab?.scanLimitReached ?? false}
-            seek={{ offset: tab?.seekOffset ?? '', timestamp: tab?.seekTimestamp ?? '' }}
+            seek={{
+              offset: tab?.seekOffset ?? '',
+              timestamp: tab?.seekTimestamp ?? '',
+              toOffset: tab?.seekToOffset ?? '',
+              toTimestamp: tab?.seekToTimestamp ?? '',
+            }}
             partitionsWindowed={tab?.partitionsWindowed ?? 0}
             partitionsTotal={tab?.partitionsTotal ?? 0}
             onPartitionChange={(partition) => void setPartitionFilter(connId, topic, tabId, partition)}
@@ -398,8 +403,8 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
           initialFields={columns}
           initialScope={{
             partition: tab?.partitionFilter ?? null,
-            from: tab?.direction === 'oldest' ? rfc3339ToLocalInput(tab?.seekTimestamp ?? '') : '',
-            to: tab?.direction === 'oldest' ? '' : rfc3339ToLocalInput(tab?.seekTimestamp ?? ''),
+            from: rfc3339ToLocalInput(tab?.seekTimestamp ?? ''),
+            to: rfc3339ToLocalInput(tab?.seekToTimestamp ?? ''),
             ...(tab?.searchActive
               ? { conditions: tab.searchConditions, mode: tab.searchMode }
               : tab?.filterActive

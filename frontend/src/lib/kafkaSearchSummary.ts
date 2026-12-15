@@ -33,18 +33,18 @@ function describeCondition(condition: KafkaMatchCondition): string {
   }
 }
 
-// Which part of the log is read: partition, starting point and direction.
-// These come from the toolbar, which is the one place they are set.
+// Which part of the log is read: partition, range and order. These come from
+// the toolbar, which is the one place they are set.
 export function describeScope(partition: number | null, seek: KafkaSeek, direction: KafkaDirection): string {
   const where = partition === null ? 'all partitions' : `partition ${partition}`
-  const at = Date.parse(seek.timestamp)
-  const from =
-    seek.offset !== ''
-      ? `from offset ${seek.offset}`
-      : seek.timestamp !== '' && !Number.isNaN(at)
-        ? `from ${displayLocalDateTime(formatLocalDateTime(new Date(at)))}`
-        : direction === 'oldest'
-          ? 'from the oldest'
-          : 'from the newest'
-  return `${where} · ${from} · ${direction === 'oldest' ? 'oldest first' : 'newest first'}`
+  const from = describeBound(seek.offset, seek.timestamp)
+  const to = describeBound(seek.toOffset ?? '', seek.toTimestamp ?? '')
+  const range = [from && `from ${from}`, to && `to ${to}`].filter(Boolean).join(' ') || 'whole topic'
+  return `${where} · ${range} · ${direction === 'oldest' ? 'oldest first' : 'newest first'}`
+}
+
+function describeBound(offset: string, timestamp: string): string {
+  if (offset !== '') return `offset ${offset}`
+  const at = Date.parse(timestamp)
+  return timestamp !== '' && !Number.isNaN(at) ? displayLocalDateTime(formatLocalDateTime(new Date(at))) : ''
 }
