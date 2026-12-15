@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { CornerRightDown, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { DateTimeInput } from '@/components/ui/date-time-input'
+import { formatLocalDateTime } from '@/lib/dateTime'
 import type { KafkaSeek } from '@/stores/kafka'
 
 interface KafkaSeekControlProps {
@@ -18,11 +20,11 @@ interface KafkaSeekControlProps {
 
 type SeekMode = 'timestamp' | 'offset'
 
-// Exported so the search dialog's own time field converts identically — the
-// zone must be applied in one place or the two anchors disagree.
-// <input type="datetime-local"> speaks local wall-clock with no zone, e.g.
-// "2026-07-27T08:41". The API wants RFC3339, so the two conversions below are
-// the only place the browser's zone is applied — everything else stays RFC3339.
+// Exported so the export dialog converts identically — the zone must be
+// applied in one place or the two anchors disagree. The inputs speak local
+// wall-clock with no zone, e.g. "2026-07-27T08:41:05.120". The API wants
+// RFC3339, so these two conversions are the only place the browser's zone is
+// applied — everything else stays RFC3339.
 export function localInputToRfc3339(local: string): string {
   if (!local) return ''
   const parsed = new Date(local)
@@ -32,11 +34,7 @@ export function localInputToRfc3339(local: string): string {
 export function rfc3339ToLocalInput(rfc: string): string {
   if (!rfc) return ''
   const parsed = new Date(rfc)
-  if (Number.isNaN(parsed.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}T${pad(
-    parsed.getHours()
-  )}:${pad(parsed.getMinutes())}`
+  return Number.isNaN(parsed.getTime()) ? '' : formatLocalDateTime(parsed)
 }
 
 // Where a browse starts reading. Both forms are inclusive and continue in the
@@ -122,13 +120,7 @@ export function KafkaSeekControl({
           className="h-8 w-44 rounded-sm border border-border bg-background px-2 font-mono text-xs tabular-nums outline-none placeholder:text-muted-foreground focus:border-foreground/30"
         />
       ) : (
-        <input
-          type="datetime-local"
-          value={timestampInput}
-          onChange={(event) => setTimestampInput(event.target.value)}
-          aria-label="Start from time"
-          className="h-8 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-foreground/30"
-        />
+        <DateTimeInput value={timestampInput} onChange={setTimestampInput} ariaLabel="Start from time" />
       )}
 
       <Button
