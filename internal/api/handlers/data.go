@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/zxchlorka/kizuna/internal/config"
@@ -17,6 +18,9 @@ type DataHandler struct {
 	cfg     *config.AppConfig
 	manager *connector.ConnectionManager
 	exports *exportRegistry
+	// previewBudget caps how long the export preview reads; zero means
+	// fieldPreviewBudget. Tests shorten it.
+	previewBudget time.Duration
 }
 
 type CreateKeyRequest struct {

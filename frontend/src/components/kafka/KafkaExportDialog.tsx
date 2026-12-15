@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { JsonFieldPickerDialog } from '@/components/kafka/JsonFieldPickerDialog'
 import { JsonFieldTree } from '@/components/kafka/JsonFieldTree'
@@ -39,7 +46,13 @@ export function exportFilters(scope: ExportScope): FilterExpr[] {
 // The preview waits for typing to settle before it reads the topic.
 const PREVIEW_DELAY_MS = 400
 
-type Preview = { state: 'idle' } | { state: 'loading' } | { state: 'ready'; csv: string } | { state: 'error'; message: string }
+// partial: the server stopped reading at its time budget, so the file can hold
+// rows the preview did not reach.
+type Preview =
+  | { state: 'idle' }
+  | { state: 'loading' }
+  | { state: 'ready'; csv: string; partial: boolean }
+  | { state: 'error'; message: string }
 
 interface KafkaExportDialogProps {
   onOpenChange: (open: boolean) => void
@@ -93,10 +106,17 @@ export function KafkaExportDialog({
           signal: controller.signal,
         })
         await throwOnApiError(res)
-        setPreview({ state: 'ready', csv: await res.text() })
+        setPreview({
+          state: 'ready',
+          csv: await res.text(),
+          partial: res.headers.get('X-Kizuna-Preview-Partial') === '1',
+        })
       } catch (error) {
         if (controller.signal.aborted) return
-        setPreview({ state: 'error', message: error instanceof Error ? error.message : String(error) })
+        setPreview({
+          state: 'error',
+          message: error instanceof Error ? error.message : String(error),
+        })
       }
     }, PREVIEW_DELAY_MS)
     return () => {
@@ -107,6 +127,9 @@ export function KafkaExportDialog({
 
   const toggleField = (path: string) =>
     setFields((current) => (current.includes(path) ? current.filter((field) => field !== path) : [...current, path]))
+
+  const addFields = (paths: string[]) =>
+    setFields((current) => [...current, ...paths.filter((path) => !current.includes(path))])
 
   const download = () => {
     if (fields.length === 0 || backwards) return
@@ -128,20 +151,25 @@ export function KafkaExportDialog({
   return (
     <>
       <Dialog open onOpenChange={onOpenChange}>
-        <DialogContent className="flex max-h-[92vh] max-w-6xl flex-col gap-4">
-          <DialogHeader>
+        <DialogContent className="flex h-[min(92vh,60rem)] max-w-6xl flex-col gap-4 overflow-hidden">
+          <DialogHeader className="shrink-0">
             <DialogTitle className="text-sm">Export to CSV</DialogTitle>
             <DialogDescription className="font-mono text-xs">
               One column per field, oldest message first. Messages with none of the fields are skipped.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex shrink-0 flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
               Partition
               <Select
                 value={scope.partition === null ? 'all' : String(scope.partition)}
-                onValueChange={(value) => setScope((s) => ({ ...s, partition: value === 'all' ? null : Number(value) }))}
+                onValueChange={(value) =>
+                  setScope((s) => ({
+                    ...s,
+                    partition: value === 'all' ? null : Number(value),
+                  }))
+                }
               >
                 <SelectTrigger className="h-8 w-36 font-mono text-xs" aria-label="Partition">
                   <SelectValue />
@@ -174,47 +202,73 @@ export function KafkaExportDialog({
             mode={scope.mode}
             onConditionsChange={(conditions) => setScope((s) => ({ ...s, conditions }))}
             onPickField={setPickerRow}
-            listClassName="max-h-[18vh]"
+            listClassName="max-h-[18vh] shrink-0"
           />
 
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 border-t border-border pt-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-            <section aria-label="Fields" className="min-w-0">
-              <p className="mb-2 text-xs text-muted-foreground">Click a field to add it as a column, click again to drop it.</p>
+          {/* The only part that grows. Each side scrolls inside itself, so no
+              number of columns pushes the footer off the dialog. */}
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto border-t border-border pt-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+            <section aria-label="Fields" className="flex min-h-[20rem] min-w-0 flex-col gap-2 lg:min-h-0">
+              <p className="shrink-0 text-xs text-muted-foreground">
+                Click a field to add it as a column, click again to drop it. On an object or array,{' '}
+                <span className="font-mono text-foreground/80">{'{}'} whole</span> takes all of it as one JSON column.
+              </p>
               <JsonFieldTree
                 sample={sample}
                 isSelected={(path) => fields.includes(path)}
                 onSelect={(node) => toggleField(node.path)}
-                listClassName="h-[34vh]"
+                onSelectBranch={(node) => toggleField(node.path)}
+                onSelectAll={addFields}
+                className="min-h-0 flex-1"
+                listClassName="min-h-0 flex-1"
               />
             </section>
 
-            <section aria-label="Preview" className="flex min-w-0 flex-col gap-3">
-              <div className="flex min-h-8 flex-wrap items-center gap-1.5">
-                {fields.length === 0 ? (
-                  <span className="text-xs text-muted-foreground">No columns yet.</span>
-                ) : (
-                  fields.map((field, index) => (
-                    <span
-                      key={field}
-                      className="inline-flex h-7 items-center gap-1 rounded-sm border border-amber-500/40 bg-amber-500/10 pl-2 pr-1 font-mono text-xs text-foreground"
-                    >
-                      <span className="text-muted-foreground">{index + 1}</span>
-                      {field}
-                      <button
-                        type="button"
-                        onClick={() => toggleField(field)}
-                        className="rounded-sm p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
-                        aria-label={`Remove column ${field}`}
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))
+            <section aria-label="Columns and preview" className="flex min-h-[20rem] min-w-0 flex-col gap-2 lg:min-h-0">
+              <div className="flex h-5 shrink-0 items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  {fields.length === 0
+                    ? 'No columns yet'
+                    : `${fields.length} ${fields.length === 1 ? 'column' : 'columns'}`}
+                </span>
+                {fields.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFields([])}
+                    className="rounded-sm px-1 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    Clear all
+                  </button>
                 )}
               </div>
+              {fields.length > 0 && (
+                <div className="max-h-[7.5rem] shrink-0 overflow-y-auto rounded-sm border border-border bg-background/40 p-1.5">
+                  <ol className="flex flex-wrap gap-1">
+                    {fields.map((field, index) => (
+                      <li
+                        key={field}
+                        className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm bg-muted/60 pl-1.5 pr-0.5 font-mono text-[11px] text-foreground"
+                      >
+                        <span className="tabular-nums text-muted-foreground">{index + 1}</span>
+                        <span className="truncate" title={field}>
+                          {field}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleField(field)}
+                          className="shrink-0 rounded-sm p-0.5 text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                          aria-label={`Remove column ${field}`}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
 
-              <div className="relative min-h-[10rem] flex-1 overflow-auto rounded-sm border border-border bg-background/40">
-                {preview.state === 'ready' && (
+              <div className="relative min-h-[6rem] flex-1 overflow-auto rounded-sm border border-border bg-background/40">
+                {preview.state === 'ready' && rowCount > 0 && (
                   <pre className="p-3 font-mono text-xs leading-6">
                     <span className="block whitespace-pre text-amber-400">{csvLines[0]}</span>
                     {csvLines.slice(1).map((line, index) => (
@@ -225,7 +279,11 @@ export function KafkaExportDialog({
                   </pre>
                 )}
                 {preview.state === 'ready' && rowCount === 0 && (
-                  <p className="px-3 text-xs text-muted-foreground">No message in this range has any of these fields.</p>
+                  <p className="p-3 text-xs text-muted-foreground">
+                    {preview.partial
+                      ? 'No row found in the first seconds of reading. The download reads the whole range.'
+                      : 'No message in this range has any of these fields.'}
+                  </p>
                 )}
                 {preview.state === 'loading' && (
                   <p className="flex items-center gap-2 p-3 text-xs text-muted-foreground">
@@ -233,22 +291,24 @@ export function KafkaExportDialog({
                     Reading the first messages…
                   </p>
                 )}
-                {preview.state === 'error' && <p className="p-3 font-mono text-xs text-destructive">{preview.message}</p>}
+                {preview.state === 'error' && (
+                  <p className="p-3 font-mono text-xs text-destructive">{preview.message}</p>
+                )}
                 {preview.state === 'idle' && (
                   <p className="p-3 text-xs text-muted-foreground">
                     {backwards ? 'Fix the time range to see the file.' : 'Add a column to see the start of the file.'}
                   </p>
                 )}
               </div>
-              <p className="font-mono text-[11px] text-muted-foreground">
+              <p className="shrink-0 font-mono text-[11px] text-muted-foreground">
                 {preview.state === 'ready' && rowCount > 0
-                  ? `The first ${rowCount} ${rowCount === 1 ? 'row' : 'rows'} of the file, exactly as written.`
-                  : 'The preview shows up to 5 rows.'}
+                  ? `The first ${rowCount} ${rowCount === 1 ? 'row' : 'rows'} of the file, exactly as written${preview.partial ? ', as many as a few seconds of reading found' : ''}.`
+                  : 'The preview shows up to 5 rows. Downloading does not wait for it.'}
               </p>
             </section>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="shrink-0">
             <Button type="button" size="sm" variant="ghost" className="text-xs" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
@@ -276,7 +336,10 @@ export function KafkaExportDialog({
           if (pickerRow === null) return
           setScope((s) => {
             const rows = s.conditions.length > 0 ? s.conditions : [emptyCondition]
-            return { ...s, conditions: rows.map((row, at) => (at === pickerRow ? { ...row, field: path } : row)) }
+            return {
+              ...s,
+              conditions: rows.map((row, at) => (at === pickerRow ? { ...row, field: path } : row)),
+            }
           })
         }}
       />
