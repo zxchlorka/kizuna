@@ -95,6 +95,14 @@ export function TabBar({ connId }: TabBarProps) {
               event.preventDefault()
               setMenuTab({ id: tab.id, x: event.clientX, y: event.clientY })
             }}
+            // Middle click closes, as in a browser. Swallowing the mousedown
+            // keeps the browser from starting autoscroll first.
+            onMouseDown={(event) => {
+              if (event.button === 1) event.preventDefault()
+            }}
+            onAuxClick={(event) => {
+              if (event.button === 1) closeIf([tab.id], () => closeTab(tab.id))
+            }}
             className={cn(
               'group flex shrink-0 cursor-pointer items-center gap-1.5 border-r border-border px-3 py-2 text-sm',
               tab.id === activeTabId
