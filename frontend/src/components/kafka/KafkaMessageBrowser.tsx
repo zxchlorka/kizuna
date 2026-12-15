@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
-import { AlertTriangle, ChevronDown, ChevronRight, ChevronsDown, Download, FileJson, Filter, Loader2, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronRight, ChevronsDown, Download, FileJson, Filter, Loader2, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { ControlBytesText } from '@/components/kafka/ControlBytesText'
 import { KafkaFormatBadge } from '@/components/kafka/KafkaFormatBadge'
 import { KafkaMessageDetail, messageEnvelope } from '@/components/kafka/KafkaMessageDetail'
@@ -344,42 +344,44 @@ export function KafkaMessageBrowser({
 
   return (
     <div className="relative space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">Partition</span>
-          <Select
-            value={partitionFilter === null ? allPartitions : String(partitionFilter)}
-            onValueChange={(value) => onPartitionChange(value === allPartitions ? null : Number.parseInt(value, 10))}
-          >
-            <SelectTrigger className="h-8 w-36 text-xs">
-              <SelectValue placeholder="All partitions" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={allPartitions}>All partitions</SelectItem>
-              {Array.from({ length: partitionCount }, (_, index) => (
-                <SelectItem key={index} value={String(index)} className="font-mono text-xs">
-                  Partition {index}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      {/* One line: what to read on the left, how to read it on the right. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          value={partitionFilter === null ? allPartitions : String(partitionFilter)}
+          onValueChange={(value) => onPartitionChange(value === allPartitions ? null : Number.parseInt(value, 10))}
+        >
+          <SelectTrigger className="h-8 w-36 text-xs" aria-label="Partition">
+            <SelectValue placeholder="All partitions" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={allPartitions}>All partitions</SelectItem>
+            {Array.from({ length: partitionCount }, (_, index) => (
+              <SelectItem key={index} value={String(index)} className="font-mono text-xs">
+                Partition {index}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+        <KafkaSeekControl
+          seek={seek}
+          partitionFilter={partitionFilter}
+          partitionsWindowed={partitionsWindowed}
+          partitionsTotal={partitionsTotal}
+          disabled={loading || scanning}
+          onApply={onSeekChange}
+        />
 
-          <KafkaSeekControl
-            seek={seek}
-            partitionFilter={partitionFilter}
-            partitionsWindowed={partitionsWindowed}
-            partitionsTotal={partitionsTotal}
-            disabled={loading || scanning}
-            onApply={onSeekChange}
-          />
-
-          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-
-          {/* Which end of the log to read from. Two states, so a segmented pair
-              keeps the current one visible without opening anything. */}
-          <div className="flex items-center rounded-md border border-border p-0.5" role="group" aria-label="Read order">
+        <div className="ml-auto flex items-center gap-2">
+          {loading && messages.length > 0 && (
+            <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              Refreshing…
+            </span>
+          )}
+          {/* Which end of the range paging starts from. Two states, so a
+              segmented pair keeps the current one visible. */}
+          <div className="flex h-8 items-center rounded-md border border-border p-0.5" role="group" aria-label="Read order">
             {(['newest', 'oldest'] as const).map((option) => (
               <button
                 key={option}
@@ -388,7 +390,7 @@ export function KafkaMessageBrowser({
                 disabled={loading || scanning}
                 onClick={() => onDirectionChange(option)}
                 className={cn(
-                  'rounded-sm px-2 py-0.5 text-xs transition-colors disabled:opacity-50',
+                  'h-6 rounded-sm px-2 text-xs transition-colors disabled:opacity-50',
                   direction === option ? 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -396,18 +398,6 @@ export function KafkaMessageBrowser({
               </button>
             ))}
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {loading && messages.length > 0 && (
-            <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />
-              Refreshing…
-            </span>
-          )}
-          <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onRefresh} disabled={loading || scanning}>
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            Refresh
-          </Button>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CornerRightDown, X } from 'lucide-react'
+import { ArrowRight, ChevronsUpDown, CornerRightDown, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { DateTimeInput } from '@/components/ui/date-time-input'
@@ -80,9 +80,35 @@ export function KafkaSeekControl({
   }
 
   return (
-    <form onSubmit={apply} className="flex flex-wrap items-center gap-2">
-      <RangeBound label="From" draft={from} />
-      <RangeBound label="To" draft={to} />
+    // `contents`: the form adds no box of its own, so its parts wrap with the
+    // rest of the toolbar one by one instead of dropping to a new line together.
+    <form onSubmit={apply} className="contents">
+      {/* One field for one idea: the range. Each bound picks its own form, so
+          a time can start it and an offset can end it. */}
+      <div
+        role="group"
+        aria-label="Read range"
+        className={cn(
+          'flex h-8 items-center rounded-md border bg-background transition-colors focus-within:border-foreground/30',
+          reversed ? 'border-amber-500/60' : 'border-border'
+        )}
+      >
+        <RangeBound label="From" draft={from} />
+        <ArrowRight className="mx-1 h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-hidden="true" />
+        <RangeBound label="To" draft={to} />
+        {active && (
+          <button
+            type="button"
+            onClick={clear}
+            disabled={disabled}
+            aria-label="Clear range"
+            title="Clear range"
+            className="mr-1 flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
 
       <Button
         type="submit"
@@ -111,20 +137,6 @@ export function KafkaSeekControl({
         >
           {partitionsWindowed} of {partitionsTotal} partitions in range
         </span>
-      )}
-
-      {active && (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="h-8 gap-1 px-1.5 text-xs"
-          onClick={clear}
-          disabled={disabled}
-        >
-          <X className="h-3 w-3" />
-          Clear
-        </Button>
       )}
     </form>
   )
@@ -179,45 +191,37 @@ function boundsReversed(seek: KafkaSeek): boolean {
 }
 
 function RangeBound({ label, draft }: { label: string; draft: BoundDraft }) {
+  const other = draft.mode === 'timestamp' ? 'offset' : 'time'
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center pl-2">
       <span className="text-[11px] text-muted-foreground">{label}</span>
 
-      {/* Two options only, so a segmented pair reads faster than a select and
-          keeps the chosen form visible without opening anything. */}
-      <div className="flex items-center rounded-md border border-border p-0.5">
-        {(['timestamp', 'offset'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => draft.setMode(option)}
-            aria-pressed={draft.mode === option}
-            aria-label={`${label}: ${option === 'timestamp' ? 'time' : 'offset'}`}
-            className={cn(
-              'rounded-sm px-1.5 py-0.5 text-xs transition-colors',
-              draft.mode === option
-                ? 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            {option === 'timestamp' ? 'Time' : 'Offset'}
-          </button>
-        ))}
-      </div>
+      {/* The form of this bound. Two options, so one click switches; the word
+          on the button is the form in use. */}
+      <button
+        type="button"
+        onClick={() => draft.setMode(draft.mode === 'timestamp' ? 'offset' : 'timestamp')}
+        aria-label={`${label}: switch to ${other}`}
+        title={`Switch to ${other}`}
+        className="ml-1 flex h-6 items-center gap-0.5 rounded-sm px-1 text-[11px] text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+      >
+        {draft.mode === 'timestamp' ? 'Time' : 'Offset'}
+        <ChevronsUpDown className="h-3 w-3 text-muted-foreground" />
+      </button>
 
       {draft.mode === 'offset' ? (
         <input
           value={draft.offsetInput}
           onChange={(event) => draft.setOffsetInput(event.target.value.replace(/[^\d]/g, ''))}
-          placeholder="Offset"
+          placeholder="any"
           aria-label={`${label} offset`}
           inputMode="numeric"
           spellCheck={false}
           autoComplete="off"
-          className="h-8 w-32 rounded-sm border border-border bg-background px-2 font-mono text-xs tabular-nums outline-none placeholder:text-muted-foreground focus:border-foreground/30"
+          className="h-7 w-28 bg-transparent px-1 font-mono text-xs tabular-nums outline-none placeholder:text-muted-foreground/70"
         />
       ) : (
-        <DateTimeInput value={draft.timeInput} onChange={draft.setTimeInput} ariaLabel={`${label} time`} />
+        <DateTimeInput value={draft.timeInput} onChange={draft.setTimeInput} ariaLabel={`${label} time`} variant="bare" />
       )}
     </div>
   )

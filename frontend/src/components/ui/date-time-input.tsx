@@ -13,6 +13,9 @@ interface DateTimeInputProps {
   ariaLabel: string
   disabled?: boolean
   className?: string
+  // 'bare' drops the field's own border and background so it can sit inside a
+  // compound control that draws them, like the Kafka range.
+  variant?: 'default' | 'bare'
 }
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
@@ -25,7 +28,7 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 // The calendar is positioned inside the field's own box, not in a portal: a
 // portal would sit outside a Radix dialog, and the dialog treats a click there
 // as a click outside and closes.
-export function DateTimeInput({ value, onChange, ariaLabel, disabled, className }: DateTimeInputProps) {
+export function DateTimeInput({ value, onChange, ariaLabel, disabled, className, variant = 'default' }: DateTimeInputProps) {
   const [text, setText] = useState(() => displayValue(value))
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -93,8 +96,13 @@ export function DateTimeInput({ value, onChange, ariaLabel, disabled, className 
         spellCheck={false}
         autoComplete="off"
         className={cn(
-          'h-8 w-[15.5rem] rounded-sm border bg-background pl-2 pr-8 font-mono text-xs tabular-nums text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-foreground/30 disabled:opacity-50',
-          invalid ? 'border-destructive/70 focus:border-destructive' : 'border-border'
+          'pr-8 font-mono text-xs tabular-nums text-foreground outline-none placeholder:text-muted-foreground/70 disabled:opacity-50',
+          variant === 'bare'
+            ? cn('h-7 w-[12.75rem] bg-transparent pl-1', invalid && 'text-destructive')
+            : cn(
+                'h-8 w-[15.5rem] rounded-sm border bg-background pl-2 focus:border-foreground/30',
+                invalid ? 'border-destructive/70 focus:border-destructive' : 'border-border'
+              )
         )}
       />
       <button
@@ -104,7 +112,8 @@ export function DateTimeInput({ value, onChange, ariaLabel, disabled, className 
         aria-label={`${ariaLabel}: open calendar`}
         aria-expanded={open}
         className={cn(
-          'absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50',
+          'absolute right-1 flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50',
+          variant === 'bare' ? 'top-0.5' : 'top-1',
           open && 'bg-muted text-foreground'
         )}
       >
