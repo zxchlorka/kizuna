@@ -3,6 +3,15 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.16.3 — 2026-12-15
+
+### Interface
+
+- Object tree icons keep 16×16 at the same left edge next to long names.
+  Before, the row squeezed them and the column of icons stepped.
+- A middle click closes an object tab or a connection tab, as in a browser.
+  A console with an open transaction still asks first.
+
 ## v0.16.2 — 2026-12-10
 
 ### Kafka
