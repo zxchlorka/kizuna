@@ -7,7 +7,8 @@ import { KafkaMessageModal } from '@/components/kafka/KafkaMessageModal'
 import { JsonFieldPickerDialog } from '@/components/kafka/JsonFieldPickerDialog'
 import { KafkaFilterDialog } from '@/components/kafka/KafkaFilterDialog'
 import { emptyCondition } from '@/components/kafka/KafkaConditionRows'
-import { KafkaSeekControl, localInputToRfc3339 } from '@/components/kafka/KafkaSeekControl'
+import { KafkaSeekControl } from '@/components/kafka/KafkaSeekControl'
+import { describeConditions, describeScope } from '@/lib/kafkaSearchSummary'
 import { EmptyState } from '@/components/EmptyState'
 import {
   LINK_MENU_CAP,
@@ -233,15 +234,19 @@ export function KafkaMessageBrowser({
   const [modalMessage, setModalMessage] = useState<KafkaMessageRow | null>(null)
   // The draft the dialog edits. Applied only when Filter loaded or Search topic
   // runs, so opening the dialog and closing it changes nothing on screen.
-  const [conditions, setConditions] = useState<KafkaMatchCondition[]>([{ ...emptyCondition }])
-  const [mode, setMode] = useState<KafkaMatchMode>('and')
+  // Seeded from what the tab already applies: the view is keyed by tab, so a
+  // tab switch mounts it afresh and the draft starts from this tab's search.
+  const [conditions, setConditions] = useState<KafkaMatchCondition[]>(() =>
+    searchConditions.length > 0 ? searchConditions : filterActive ? filterConditions : [{ ...emptyCondition }]
+  )
+  const [mode, setMode] = useState<KafkaMatchMode>(() =>
+    searchConditions.length > 0 ? searchMode : filterActive ? filterMode : 'and'
+  )
   const [filterDialogOpen, setFilterDialogOpen] = useState(false)
   // Which condition the field picker is filling.
   const [pickerIndex, setPickerIndex] = useState(0)
   const [menu, setMenu] = useState<{ x: number; y: number; message: KafkaMessageRow } | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  // Optional anchor for the scan about to start; empty means "from the newest".
-  const [startFrom, setStartFrom] = useState('')
   // A scan that was cancelled, filled up on matches, or still has log ahead of
   // it did not answer the question in full, and the file has to say so.
   const scanComplete = !scanning && !deepScanning && !deepScanCanceled && !scanLimitReached && !scanPartial && !hasMore
@@ -479,6 +484,18 @@ export function KafkaMessageBrowser({
           setPickerOpen(true)
         }}
       />
+
+      {/* What the table below is narrowed by, as applied — not the draft in
+          the dialog. Two tabs on two topics read differently at a glance. */}
+      {(searchActive || filterActive) && (
+        <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">
+          <span className="text-foreground">{searchActive ? 'Searching' : 'Filtering loaded'}</span>{' '}
+          {searchActive
+            ? describeConditions(searchConditions, searchMode)
+            : describeConditions(filterConditions, filterMode)}{' '}
+          · {describeScope(partitionFilter, seek, direction)}
+        </p>
+      )}
 
       {filterActive && (
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
@@ -923,8 +940,7 @@ export function KafkaMessageBrowser({
             <DialogTitle>Search the whole topic?</DialogTitle>
           </DialogHeader>
           <p className="text-xs text-muted-foreground">
-            Scans the topic on the server from newest to oldest, one budgeted step at a time, and shows matches as
-            they are found. Each step is a request that can take several seconds. Continue deeper with “Scan more”,
+            Scans the topic on the server one budgeted step at a time and shows matches as they are found. Each step is a request that can take several seconds. Continue deeper with “Scan more”,
             and cancel a running step anytime.
           </p>
 
@@ -946,20 +962,19 @@ export function KafkaMessageBrowser({
             </div>
           )}
 
-          {/* The anchor offered where the decision is made, rather than as a
-              separate errand in the toolbar. Setting it here also flips the
-              walk to run forwards: a time is the point you want to start FROM,
-              and searching backwards from it would leave the record behind. */}
-          <label className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
-            <span className="text-[11px]">Start from</span>
-            <input
-              type="datetime-local"
-              value={startFrom}
-              onChange={(event) => setStartFrom(event.target.value)}
-              className="h-8 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-foreground/30"
-            />
-            <span>optional — leave empty to start at the newest records</span>
-          </label>
+          {/* What will run, read from the toolbar. The start point is set
+              there and only there, so the search never runs from a time other
+              than the one the toolbar shows. */}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-[11px]">
+            <dt className="text-muted-foreground">Match</dt>
+            <dd>{describeConditions(readyConditions, mode)}</dd>
+            <dt className="text-muted-foreground">Read</dt>
+            <dd>{describeScope(partitionFilter, seek, direction)}</dd>
+          </dl>
+          <p className="text-[11px] text-muted-foreground">
+            To start elsewhere, cancel and set <span className="text-foreground">From</span> or the read order in the
+            toolbar.
+          </p>
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmOpen(false)}>
@@ -969,17 +984,8 @@ export function KafkaMessageBrowser({
               type="button"
               size="sm"
               onClick={() => {
-                void (async () => {
-                  setConfirmOpen(false)
-                  const anchor = localInputToRfc3339(startFrom)
-                  if (anchor !== '') {
-                    // Awaited: the scan must start from the new anchor, and
-                    // firing both in the same tick races the seek that moves it.
-                    onDirectionChange('oldest')
-                    await onSeekChange({ offset: '', timestamp: anchor })
-                  }
-                  onSearchTopic(readyConditions, mode)
-                })()
+                setConfirmOpen(false)
+                onSearchTopic(readyConditions, mode)
               }}
             >
               Search topic

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AlertTriangle, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DateTimeInput } from '@/components/ui/date-time-input'
 import { Input } from '@/components/ui/input'
 import { formatCompactCount, formatExactCount } from '@/lib/numberFormat'
 import { cn } from '@/lib/utils'
@@ -138,13 +139,7 @@ export function KafkaResetOffsetsDialog({ connId, topic, group, partitions, prod
               </div>
 
               {mode === 'timestamp' && (
-                <input
-                  type="datetime-local"
-                  value={time}
-                  onChange={(event) => setTime(event.target.value)}
-                  aria-label="Reset to time"
-                  className="h-9 w-full rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-foreground/30"
-                />
+                <DateTimeInput value={time} onChange={setTime} ariaLabel="Reset to time" />
               )}
 
               <p className="text-sm" title={`Current lag ${formatExactCount(group.row_count)}`}>

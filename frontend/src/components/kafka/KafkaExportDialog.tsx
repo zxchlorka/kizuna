@@ -7,6 +7,7 @@ import { JsonFieldPickerDialog } from '@/components/kafka/JsonFieldPickerDialog'
 import { JsonFieldTree } from '@/components/kafka/JsonFieldTree'
 import { KafkaConditionRows, emptyCondition } from '@/components/kafka/KafkaConditionRows'
 import { localInputToRfc3339 } from '@/components/kafka/KafkaSeekControl'
+import { DateTimeInput } from '@/components/ui/date-time-input'
 import { apiFetch, throwOnApiError } from '@/lib/http'
 import { buildSchemaTree } from '@/lib/jsonSchemaSample'
 import { cn } from '@/lib/utils'
@@ -14,7 +15,7 @@ import { buildMessageFilters, kafkaFieldPreviewUrl } from '@/stores/kafka'
 import type { FilterExpr } from '@/types/api'
 import type { KafkaMatchCondition, KafkaMatchMode, KafkaMessageRow } from '@/stores/kafka'
 
-// What the file covers. Times are datetime-local strings, '' when open-ended.
+// What the file covers. Times are local DateTimeInput values, '' when open-ended.
 export interface ExportScope {
   partition: number | null
   from: string
@@ -289,16 +290,12 @@ export function KafkaExportDialog({
 
 function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
-    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+    // A div, not a label: a label forwards clicks on the open calendar to the
+    // text field.
+    <div className="flex flex-col gap-1 text-xs text-muted-foreground">
       {label}
       <span className="flex items-center gap-1">
-        <input
-          type="datetime-local"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          aria-label={label}
-          className="h-8 rounded-sm border border-border bg-background px-2 font-mono text-xs text-foreground outline-none focus:border-foreground/30"
-        />
+        <DateTimeInput value={value} onChange={onChange} ariaLabel={label} />
         {value !== '' && (
           <Button
             type="button"
@@ -312,6 +309,6 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
           </Button>
         )}
       </span>
-    </label>
+    </div>
   )
 }
