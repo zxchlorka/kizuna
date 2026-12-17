@@ -283,7 +283,7 @@ func (c *KafkaConnector) GetData(ctx context.Context, topic string, opts connect
 	}
 	matchQ := parseMatchQuery(opts.Filters)
 	scanning := matchQ.active()
-	seek, err := parseSeek(opts.Filters)
+	readRange, err := parseRange(opts.Filters)
 	if err != nil {
 		return nil, err
 	}
@@ -317,12 +317,17 @@ func (c *KafkaConnector) GetData(ctx context.Context, topic string, opts connect
 		return nil, fmt.Errorf("%w: partition %d not found in topic %q", connector.ErrBadRequest, partitionFilter, topic)
 	}
 
-	// Resolved once per request, then folded into each partition's window bound
-	// alongside the pagination cursor: the seek fixes where paging starts, the
-	// cursor tracks how far it has walked, and whichever is tighter wins.
-	seekBounds, err := c.resolveSeekBounds(ctx, topic, seek, direction, scoped)
-	if err != nil {
-		return nil, err
+	// Resolved once per request and applied by narrowing each partition's
+	// start and end offsets to the range. Everything below — browse windows,
+	// the scan, the pagination cursor and has-more — already stays inside a
+	// partition's offsets, so it stays inside the range without knowing of it.
+	// total is taken before this: it is the topic's size, not the range's.
+	if !readRange.empty() {
+		windows, err := c.resolveRange(ctx, topic, readRange, scoped, starts, ends)
+		if err != nil {
+			return nil, err
+		}
+		starts, ends = narrowOffsets(topic, scoped, starts, ends, windows)
 	}
 
 	var (
@@ -343,16 +348,10 @@ func (c *KafkaConnector) GetData(ctx context.Context, topic string, opts connect
 				low, end := partitionOffsets(topic, id, starts, ends)
 				lower, upper := low, end
 				if direction.oldestFirst() {
-					if floorOffset, ok := seekBounds[id]; ok && floorOffset > lower {
-						lower = floorOffset
-					}
 					if after, ok := cursor[id]; ok && after > lower {
 						lower = after
 					}
 				} else {
-					if ceiling, ok := seekBounds[id]; ok && ceiling < upper {
-						upper = ceiling
-					}
 					if before, ok := cursor[id]; ok && before < upper {
 						upper = before
 					}
@@ -378,7 +377,7 @@ func (c *KafkaConnector) GetData(ctx context.Context, topic string, opts connect
 			return result, windows, nil
 		}
 		// Normal browse: bounded-quota fast snapshot with adaptive refill.
-		return c.snapshotRead(ctx, topic, scoped, starts, ends, direction, seekBounds, cursor, limit)
+		return c.snapshotRead(ctx, topic, scoped, starts, ends, direction, cursor, limit)
 	}
 
 	consumed, frontierWindows, cursorReset, err := c.consumeWithIncarnationRetry(topic, cursorOffsets, readAttempt)
@@ -759,7 +758,6 @@ func (c *KafkaConnector) snapshotRead(
 	scoped []int32,
 	starts, ends kadm.ListedOffsets,
 	direction readDirection,
-	seekBounds map[int32]int64,
 	cursorOffsets map[int32]int64,
 	limit int,
 ) (*consumeResult, map[int32]partitionWindow, error) {
@@ -776,18 +774,12 @@ func (c *KafkaConnector) snapshotRead(
 		low, end := partitionOffsets(topic, id, starts, ends)
 		lower, upper := low, end
 		if direction.oldestFirst() {
-			// Paging towards newer records: the seek and the cursor both raise the
-			// window's FLOOR, and the ceiling stays at the partition end.
-			if floorOffset, ok := seekBounds[id]; ok && floorOffset > lower {
-				lower = floorOffset
-			}
+			// Paging towards newer records: the cursor raises the window's FLOOR,
+			// and the ceiling stays at the partition end.
 			if after, ok := cursorOffsets[id]; ok && after > lower {
 				lower = after
 			}
 		} else {
-			if ceiling, ok := seekBounds[id]; ok && ceiling < upper {
-				upper = ceiling
-			}
 			if before, ok := cursorOffsets[id]; ok && before < upper {
 				upper = before
 			}
@@ -1202,16 +1194,40 @@ type seekRequest struct {
 
 func (s seekRequest) empty() bool { return !s.hasOffset && !s.hasTime }
 
-// parseSeek reads the from_offset / from_timestamp filters.
+// readRange is the part of the log a request reads. from is an inclusive
+// floor and to an inclusive ceiling; each is an offset or a time, and each is
+// optional. The read order does not change what they mean: it only decides
+// which end of the range paging starts from.
+type readRange struct {
+	from seekRequest
+	to   seekRequest
+}
+
+func (r readRange) empty() bool { return r.from.empty() && r.to.empty() }
+
+func parseRange(filters []connector.FilterExpr) (readRange, error) {
+	from, err := parseBound(filters, "from")
+	if err != nil {
+		return readRange{}, err
+	}
+	to, err := parseBound(filters, "to")
+	if err != nil {
+		return readRange{}, err
+	}
+	return readRange{from: from, to: to}, nil
+}
+
+// parseBound reads the <prefix>_offset / <prefix>_timestamp filters.
 //
-// An offset seek applies to every scoped partition. Offsets are per-partition
+// An offset bound applies to every scoped partition. Offsets are per-partition
 // identifiers, so one number means a different position in each — on a topic
 // whose partitions have drifted apart it lands inside only a few of them and
 // the rest legitimately contribute nothing. That is not an error and the window
-// maths handles it exactly (see resolveSeekBounds), but it IS something the
-// caller should see, so GetData reports partitions_windowed alongside the page.
-func parseSeek(filters []connector.FilterExpr) (seekRequest, error) {
-	var seek seekRequest
+// maths handles it exactly (see rangeWindows), but it IS something the caller
+// should see, so GetData reports partitions_windowed alongside the page.
+func parseBound(filters []connector.FilterExpr, prefix string) (seekRequest, error) {
+	var bound seekRequest
+	offsetColumn, timeColumn := prefix+"_offset", prefix+"_timestamp"
 	for _, filter := range filters {
 		column := strings.ToLower(strings.TrimSpace(filter.Column))
 		value := strings.TrimSpace(filter.Value)
@@ -1219,21 +1235,105 @@ func parseSeek(filters []connector.FilterExpr) (seekRequest, error) {
 			continue
 		}
 		switch column {
-		case "from_offset":
+		case offsetColumn:
 			offset, err := strconv.ParseInt(value, 10, 64)
 			if err != nil || offset < 0 {
-				return seekRequest{}, fmt.Errorf("%w: invalid from_offset %q", connector.ErrBadRequest, filter.Value)
+				return seekRequest{}, fmt.Errorf("%w: invalid %s %q", connector.ErrBadRequest, column, filter.Value)
 			}
-			seek.offset, seek.hasOffset = offset, true
-		case "from_timestamp":
+			bound.offset, bound.hasOffset = offset, true
+		case timeColumn:
 			at, err := parseSeekTime(column, value)
 			if err != nil {
 				return seekRequest{}, err
 			}
-			seek.at, seek.hasTime = at, true
+			bound.at, bound.hasTime = at, true
 		}
 	}
-	return seek, nil
+	return bound, nil
+}
+
+// resolveRange turns a range into the offset window each scoped partition
+// contributes. The floor is the first record at or after from; the ceiling is
+// the first record strictly after to, so to itself is kept.
+func (c *KafkaConnector) resolveRange(
+	ctx context.Context,
+	topic string,
+	r readRange,
+	scoped []int32,
+	starts, ends kadm.ListedOffsets,
+) (map[int32]partitionWindow, error) {
+	floors, err := c.resolveSeekBounds(ctx, topic, r.from, directionOldest, scoped)
+	if err != nil {
+		return nil, err
+	}
+	ceilings, err := c.resolveSeekBounds(ctx, topic, r.to, directionNewest, scoped)
+	if err != nil {
+		return nil, err
+	}
+	return rangeWindows(scoped, func(id int32) (int64, int64) {
+		return partitionOffsets(topic, id, starts, ends)
+	}, floors, ceilings), nil
+}
+
+// rangeWindows intersects each partition's offsets with its floor and ceiling.
+// A bound past the far end of a partition leaves it whole; a bound past the
+// near end leaves nothing, and the partition gets no window. Kafka UI clamps an
+// out-of-range bound to the nearest edge instead, which presents that edge as
+// if it answered the query.
+func rangeWindows(
+	scoped []int32,
+	bounds func(id int32) (start, end int64),
+	floors map[int32]int64,
+	ceilings map[int32]int64,
+) map[int32]partitionWindow {
+	windows := make(map[int32]partitionWindow, len(scoped))
+	for _, id := range scoped {
+		start, end := bounds(id)
+		window := partitionWindow{from: start, upper: end}
+		if bound, ok := floors[id]; ok {
+			window.from = max(window.from, bound)
+		}
+		if bound, ok := ceilings[id]; ok {
+			window.upper = min(window.upper, bound)
+		}
+		if window.from < window.upper {
+			windows[id] = window
+		}
+	}
+	return windows
+}
+
+// narrowOffsets returns copies of starts and ends cut down to the windows. A
+// scoped partition without a window gets an empty range at its end, so it is
+// read as having nothing. Entries that carry a broker error are left as they are.
+func narrowOffsets(
+	topic string,
+	scoped []int32,
+	starts, ends kadm.ListedOffsets,
+	windows map[int32]partitionWindow,
+) (kadm.ListedOffsets, kadm.ListedOffsets) {
+	narrowed := func(listed kadm.ListedOffsets, pick func(window partitionWindow) int64) kadm.ListedOffsets {
+		out := kadm.ListedOffsets{topic: make(map[int32]kadm.ListedOffset, len(listed[topic]))}
+		for id, offset := range listed[topic] {
+			out[topic][id] = offset
+		}
+		for _, id := range scoped {
+			offset, ok := out[topic][id]
+			if !ok || offset.Err != nil {
+				continue
+			}
+			window, ok := windows[id]
+			if !ok {
+				_, end := partitionOffsets(topic, id, starts, ends)
+				window = partitionWindow{from: end, upper: end}
+			}
+			offset.Offset = pick(window)
+			out[topic][id] = offset
+		}
+		return out
+	}
+	return narrowed(starts, func(w partitionWindow) int64 { return w.from }),
+		narrowed(ends, func(w partitionWindow) int64 { return w.upper })
 }
 
 // parseSeekTime accepts RFC3339 (what the browser sends) or epoch milliseconds

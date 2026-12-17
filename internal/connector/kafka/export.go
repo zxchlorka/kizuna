@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"strconv"
-	"strings"
 
 	"github.com/twmb/franz-go/pkg/kadm"
 	"github.com/twmb/franz-go/pkg/kerr"
@@ -46,11 +45,7 @@ func (c *KafkaConnector) ExportFields(
 	if err != nil {
 		return err
 	}
-	direction, err := parseDirection(filters)
-	if err != nil {
-		return err
-	}
-	seek, err := parseSeek(filters)
+	readRange, err := parseRange(filters)
 	if err != nil {
 		return err
 	}
@@ -75,23 +70,10 @@ func (c *KafkaConnector) ExportFields(
 	if len(scoped) == 0 {
 		return fmt.Errorf("%w: partition %d not found in topic %q", connector.ErrBadRequest, partitionFilter, topic)
 	}
-	seekBounds, err := c.resolveSeekBounds(ctx, topic, seek, direction, scoped)
+	windows, err := c.resolveRange(ctx, topic, readRange, scoped, starts, ends)
 	if err != nil {
 		return err
 	}
-	until, err := parseUntil(filters)
-	if err != nil {
-		return err
-	}
-	// The last instant kept is the ceiling a newest-first seek to it would set:
-	// the first offset strictly newer than it.
-	untilBounds, err := c.resolveSeekBounds(ctx, topic, until, directionNewest, scoped)
-	if err != nil {
-		return err
-	}
-	windows := exportWindows(scoped, func(id int32) (int64, int64) {
-		return partitionOffsets(topic, id, starts, ends)
-	}, seekBounds, untilBounds, direction)
 	if len(windows) == 0 {
 		progress(0, 0)
 		return nil
@@ -212,58 +194,6 @@ func (c *KafkaConnector) ExportFields(
 		}
 	}
 	return nil
-}
-
-// exportWindows turns the partitions in scope into the offset range each one
-// contributes. The seek bound means what it means for the browse: with newest
-// first it is an exclusive ceiling (the toolbar shows that point and older),
-// with oldest first an inclusive floor (that point and newer). untilBounds are
-// exclusive ceilings from to_timestamp, applied in either direction, so a seek
-// from one instant and to_timestamp give a window between two. Partitions with
-// nothing in range are left out.
-func exportWindows(
-	scoped []int32,
-	bounds func(id int32) (start, end int64),
-	seekBounds map[int32]int64,
-	untilBounds map[int32]int64,
-	direction readDirection,
-) map[int32]partitionWindow {
-	windows := make(map[int32]partitionWindow, len(scoped))
-	for _, id := range scoped {
-		start, end := bounds(id)
-		window := partitionWindow{from: start, upper: end}
-		if bound, ok := seekBounds[id]; ok {
-			if direction.oldestFirst() {
-				window.from = max(start, bound)
-			} else {
-				window.upper = min(end, bound)
-			}
-		}
-		if bound, ok := untilBounds[id]; ok {
-			window.upper = min(window.upper, bound)
-		}
-		if window.from < window.upper {
-			windows[id] = window
-		}
-	}
-	return windows
-}
-
-// parseUntil reads to_timestamp, the last instant an export keeps. It exists
-// for exports only: a browse pages in one direction from a single seek.
-func parseUntil(filters []connector.FilterExpr) (seekRequest, error) {
-	for _, filter := range filters {
-		value := strings.TrimSpace(filter.Value)
-		if !strings.EqualFold(strings.TrimSpace(filter.Column), "to_timestamp") || value == "" {
-			continue
-		}
-		at, err := parseSeekTime("to_timestamp", value)
-		if err != nil {
-			return seekRequest{}, err
-		}
-		return seekRequest{at: at, hasTime: true}, nil
-	}
-	return seekRequest{}, nil
 }
 
 // listOffsetBounds lists the topic's start and end offsets in parallel.

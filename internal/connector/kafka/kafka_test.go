@@ -311,7 +311,7 @@ func TestParseSeek(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := parseSeek(tc.filters)
+			got, err := parseBound(tc.filters, "from")
 			if tc.wantErr {
 				if !errors.Is(err, connector.ErrBadRequest) {
 					t.Fatalf("expected bad request, got %v", err)
@@ -319,7 +319,7 @@ func TestParseSeek(t *testing.T) {
 				return
 			}
 			if err != nil {
-				t.Fatalf("parseSeek: %v", err)
+				t.Fatalf("parseBound: %v", err)
 			}
 			if got.empty() != tc.wantEmpty {
 				t.Errorf("empty() = %v, want %v", got.empty(), tc.wantEmpty)
