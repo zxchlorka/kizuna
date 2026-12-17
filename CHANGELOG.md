@@ -3,6 +3,57 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.17.0 — 2026-12-17
+
+### Links
+
+- Right-click a field of an expanded Kafka message, in the table or in
+  **Expand**, to follow its links or to create one from that field. The
+  field is found by where you clicked, so two equal values in different
+  fields stay apart.
+- A Redis key can be built from several message fields with `{path}`
+  placeholders, for example `device:{id_type}:{id}`.
+- **Create link** is a short form: Field, To, Key and an **Opens** line that
+  shows what the link opens for this message. **Save & open** follows it
+  right away.
+- The field tree and the target connection open in their own dialogs. The
+  connection dialog has the type tabs, the search and the folders of the
+  connection list.
+- From a Redis key, the dialog lists only the ways this key can give a
+  value: the `*` in the key, a hash or JSON field, the whole value, the
+  element or the text you right-click. Each shows the value it gives now.
+  The **Value from** list of modes is gone.
+- Links in Settings are grouped by connection and database, folded, with a
+  search.
+
+### Kafka
+
+- An own date-time picker replaces the browser one: a calendar, hours to
+  milliseconds, **Now**. Pasted RFC 3339 times and epoch milliseconds are
+  accepted and shown in local time.
+- The toolbar reads a range: **From** and **To**, each a time or an
+  offset, both included. **Newest** and **Oldest** only set the order.
+  Browse, search and paging stay inside the range.
+- **Search topic** no longer has its own start time; the toolbar range
+  applies. The applied conditions and range show under the toolbar.
+- The filter draft belongs to its tab. Before, a tab could show the
+  conditions of another one.
+- The message toolbar fits one line. Its **Refresh** is gone: the one in
+  the topic header reloads the messages too.
+- The export dialog keeps its buttons on screen with any number of
+  columns. Before, the preview could cover **Download CSV**.
+- Export: **Add all** takes every field the tree shows, or every field the
+  name filter matches. **{} whole** on an object or array takes all of it
+  as one JSON column.
+- The export preview reads for at most 4 s and shows what it found. The
+  download does not wait for it.
+
+### Postgres
+
+- **Filter tables** above the schemas finds tables by name, or by
+  `schema.name`, in every schema the schema filter shows. **Enter** opens
+  the exact match first, then one that starts with the text.
+
 ## v0.16.3 — 2026-12-15
 
 ### Interface
