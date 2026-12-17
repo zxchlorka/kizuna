@@ -16,12 +16,17 @@ import { connectionKind } from '@/lib/connectionKind'
 import { getConnectionTagClass } from '@/lib/connectionTags'
 import { cn } from '@/lib/utils'
 import {
+  defaultRedisExtract,
   extractMessageField,
   isKeyTemplate,
   linkTargetLabel,
   linkValueFromMessage,
+  redisKeyMatchesPattern,
+  redisSourceValue,
   type PinnedField,
+  type RedisSourceContext,
 } from '@/lib/links'
+import { RedisValueChoices } from '@/components/links/RedisValueChoices'
 import type { LinkKind, LinkRecord, RedisExtract } from '@/types/api'
 import { findConnection } from '@/lib/databaseConnection'
 
@@ -38,6 +43,8 @@ interface CreateLinkDialogProps {
   // opened from a concrete element: pre-select the extract mode and the field
   // the user right-clicked
   initialExtract?: RedisExtract
+  /** Redis: the key on screen. Lists the ways it can give a value, with the values. */
+  redisSource?: RedisSourceContext
   initialSourceField?: string
   /** The value the user clicked, which wins over a lookup by path (array elements). */
   initialSourceValue?: string
@@ -58,6 +65,7 @@ export function CreateLinkDialog({
   sourceFieldOptions = [],
   sourceSample,
   initialExtract,
+  redisSource,
   initialSourceField,
   initialSourceValue,
   editLink,
@@ -87,6 +95,8 @@ export function CreateLinkDialog({
   const [treeFor, setTreeFor] = useState<'source' | 'key' | null>(null)
   const [pickingTarget, setPickingTarget] = useState(false)
   const keyInputRef = useRef<HTMLInputElement>(null)
+  const valueChoicesRef = useRef<HTMLDivElement>(null)
+  const focusChoice = useRef(false)
 
   // (Re)initialize state whenever the dialog opens or the edited link changes.
   useEffect(() => {
@@ -103,7 +113,9 @@ export function CreateLinkDialog({
       setColumn(editLink.column ?? '')
     } else {
       setSourceField(initialSourceField ?? '')
-      setRedisExtract(initialExtract ?? 'value_field')
+      setRedisExtract(
+        redisSource ? defaultRedisExtract(redisSource, sourceScope ?? '') : (initialExtract ?? 'value_field')
+      )
       setScopeInput(sourceScope ?? '')
       setTargetConnId('')
       setTargetTopic('')
@@ -114,10 +126,20 @@ export function CreateLinkDialog({
     }
     setSaving(false)
     setPickingTarget(false)
+    focusChoice.current = true
     // A Kafka link opened from the row, not a field, starts with the field picker open.
     setTreeFor(!editLink && sourceKind === 'kafka' && sourceSample && !initialSourceField ? 'source' : null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editLink])
+
+  useEffect(() => {
+    if (!open || !focusChoice.current) return
+    const checked = valueChoicesRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')
+    if (checked) {
+      focusChoice.current = false
+      checked.focus()
+    }
+  })
 
   const sourceConn = findConnection(connections, srcConnId)
   const targetConn = findConnection(connections, targetConnId)
@@ -135,7 +157,17 @@ export function CreateLinkDialog({
     () => connections.filter((conn) => conn.type === 'redis' || conn.type === 'postgres' || conn.type === 'kafka'),
     [connections]
   )
-  const sampleRows = useMemo(() => (sourceSample ? [sourceSample] : []), [sourceSample])
+  const sampleRows = useMemo(
+    () =>
+      sourceSample
+        ? [sourceSample]
+        : redisSource?.stringValue
+          ? [{ format: 'json', value: redisSource.stringValue }]
+          : [],
+    [sourceSample, redisSource?.stringValue]
+  )
+  // Opened on a Redis key: the dialog shows what each way of reading it gives.
+  const redisGuided = srcKind === 'redis' && redisSource !== undefined
 
   const needsSourceField =
     srcKind === 'kafka' || srcKind === 'postgres' || (srcKind === 'redis' && redisExtract === 'value_field')
@@ -185,8 +217,13 @@ export function CreateLinkDialog({
   // What the link would open for this message, worked out locally: nothing is
   // read from the target until the user asks to open it.
   const previewLink = payload && !invalid ? ({ ...payload, id: '' } as LinkRecord) : null
-  const previewValue =
-    previewLink && srcKind === 'kafka' && sourceSample
+  const redisValue =
+    redisSource && redisGuided ? redisSourceValue(redisExtract, effectiveScope, sourceField, redisSource) : null
+  const previewValue = redisGuided
+    ? previewLink
+      ? redisValue
+      : null
+    : previewLink && srcKind === 'kafka' && sourceSample
       ? linkValueFromMessage(previewLink, sourceSample.value, pinned)
       : null
 
@@ -275,12 +312,21 @@ export function CreateLinkDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-lg gap-5">
+        <DialogContent
+          className="max-w-lg gap-5"
+          // On a Redis key the value is chosen first: focusing the pattern would
+          // select its text, which reads as a mistake. The effect below focuses
+          // the choice once the open effect has set it.
+          onOpenAutoFocus={(event) => {
+            if (redisGuided) event.preventDefault()
+          }}
+        >
           <DialogHeader className="space-y-1">
             <DialogTitle>{isEdit ? 'Edit link' : 'Create link'}</DialogTitle>
             <p className="min-w-0 truncate font-mono text-xs text-muted-foreground">
               from <span className="text-foreground">{sourceConn?.name ?? srcConnId}</span>
               {!(isEdit || srcKind === 'redis') && <> / {initialScope}</>}
+              {redisSource && redisGuided && <> / {redisSource.key}</>}
             </p>
           </DialogHeader>
 
@@ -289,16 +335,54 @@ export function CreateLinkDialog({
           <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3">
             {(isEdit || srcKind === 'redis') && (
               <>
-                <label className={labelClass}>{scopeLabel}</label>
+                <label className={labelClass}>{redisGuided ? 'Keys' : scopeLabel}</label>
                 <input
                   value={scopeInput}
                   onChange={(event) => setScopeInput(event.target.value)}
                   placeholder="scope"
+                  aria-label={redisGuided ? 'Keys' : scopeLabel}
                   className={inputClass}
                 />
+                {redisSource && redisGuided && (
+                  <>
+                    <span />
+                    <p
+                      className={cn(
+                        '-mt-1.5 text-[11px]',
+                        redisKeyMatchesPattern(effectiveScope, redisSource.key)
+                          ? 'text-muted-foreground'
+                          : 'text-amber-600 dark:text-amber-400'
+                      )}
+                    >
+                      {redisKeyMatchesPattern(effectiveScope, redisSource.key)
+                        ? 'Works on every key like this one, * matches any part'
+                        : `Does not match ${redisSource.key}`}
+                    </p>
+                  </>
+                )}
               </>
             )}
-            {srcKind === 'redis' && (
+            {redisSource && redisGuided && (
+              <>
+                <span className={cn(labelClass, 'self-start pt-2')}>Value</span>
+                <div ref={valueChoicesRef} className="min-w-0">
+                  <RedisValueChoices
+                    ctx={redisSource}
+                    scope={effectiveScope}
+                    extract={redisExtract}
+                    onExtract={(next) => {
+                      setRedisExtract(next)
+                      // Text you clicked is narrowed to the field it was in.
+                      if (next === 'selection') setSourceField(redisSource.clicked?.field ?? '')
+                    }}
+                    field={sourceField}
+                    onField={setSourceField}
+                    onPickJsonField={() => setTreeFor('source')}
+                  />
+                </div>
+              </>
+            )}
+            {srcKind === 'redis' && !redisGuided && (
               <>
                 <label className={labelClass}>Value from</label>
                 <Select value={redisExtract} onValueChange={(value) => setRedisExtract(value as RedisExtract)}>
@@ -325,7 +409,7 @@ export function CreateLinkDialog({
                 </Select>
               </>
             )}
-            {(needsSourceField || optionalSourceField) && (
+            {(needsSourceField || optionalSourceField) && !redisGuided && (
               <>
                 <label className={labelClass}>
                   {srcKind === 'postgres' ? 'Column' : optionalSourceField ? 'Field, optional' : 'Field'}
@@ -457,12 +541,16 @@ export function CreateLinkDialog({
               </>
             )}
 
-            {previewLink && srcKind === 'kafka' && sourceSample && (
+            {previewLink && ((srcKind === 'kafka' && sourceSample) || redisGuided) && (
               <>
                 <span className={labelClass}>Opens</span>
                 <span className="min-w-0 truncate font-mono text-xs">
                   {previewValue === null ? (
-                    <span className="text-muted-foreground">a field of the key is missing in this message</span>
+                    <span className="text-muted-foreground">
+                      {redisGuided
+                        ? 'this key gives no value that way'
+                        : 'a field of the key is missing in this message'}
+                    </span>
                   ) : (
                     linkTargetLabel(previewLink, previewValue)
                   )}
