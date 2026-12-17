@@ -14,7 +14,7 @@ import { ErrorBanner } from '@/components/ErrorBanner'
 import { LoadingSkeleton } from '@/components/LoadingSkeleton'
 import { Button } from '@/components/ui/button'
 import { useOpenLinkSource, useOpenLinkTarget } from '@/hooks/useOpenLink'
-import { canReverse, connectionLinks, linkTouchesObject } from '@/lib/links'
+import { canReverse, connectionLinks, linkTouchesObject, type PinnedField } from '@/lib/links'
 import { cn } from '@/lib/utils'
 import { useConnectionStore } from '@/stores/connections'
 import { kafkaFieldExportUrl, topicColumnsKey, useKafkaStore } from '@/stores/kafka'
@@ -89,7 +89,8 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
   const openLinkTarget = useOpenLinkTarget()
   const openLinkSource = useOpenLinkSource()
   const [createLinkOpen, setCreateLinkOpen] = useState(false)
-  const [createLinkValue, setCreateLinkValue] = useState<Record<string, unknown> | undefined>()
+  // The message, and the field when one was clicked, the new link starts from.
+  const [createLinkFrom, setCreateLinkFrom] = useState<{ message: KafkaMessageRow; field?: PinnedField } | null>(null)
 
   useEffect(() => {
     // Messages are the critical-path content for this view (first paint of
@@ -190,17 +191,8 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
     openLinkTarget(link, value)
   }
 
-  const handleCreateLink = (message: KafkaMessageRow) => {
-    let parsedMessage: Record<string, unknown> | undefined
-    try {
-      const parsed = JSON.parse(message.value)
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        parsedMessage = parsed as Record<string, unknown>
-      }
-    } catch {
-      parsedMessage = undefined
-    }
-    setCreateLinkValue(parsedMessage)
+  const handleCreateLink = (message: KafkaMessageRow, field?: PinnedField) => {
+    setCreateLinkFrom({ message, field })
     setCreateLinkOpen(true)
   }
 
@@ -447,7 +439,9 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
         sourceConnId={connId}
         sourceKind="kafka"
         sourceScope={topic}
-        sourceFieldValue={createLinkValue}
+        sourceSample={createLinkFrom?.message}
+        initialSourceField={createLinkFrom?.field?.path}
+        initialSourceValue={createLinkFrom?.field?.value}
         onOpenChange={setCreateLinkOpen}
       />
     </div>

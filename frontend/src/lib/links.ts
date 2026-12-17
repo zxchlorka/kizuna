@@ -1,4 +1,4 @@
-import type { ColumnMeta, LinkRecord, TableRow } from '@/types/api'
+import type { ColumnMeta, LinkRecord, RedisExtract, TableRow } from '@/types/api'
 import { parsePath, traverse } from '@/lib/jsonPaths'
 import { parseJsonLossless } from '@/lib/json'
 
@@ -34,9 +34,63 @@ export function extractMessageField(value: string, field: string): string | null
   return null
 }
 
-// buildRedisKey replaces the single '*' in a pattern with the value.
+const PLACEHOLDER = /\{([^{}]+)\}/g
+
+// A key built from several message fields: device:{id_type}:{id}. A pattern
+// with a * is the one-field form, where the * stands for source_field.
+export function isKeyTemplate(pattern: string): boolean {
+  return !pattern.includes('*') && /\{[^{}]+\}/.test(pattern)
+}
+
+export function templatePaths(pattern: string): string[] {
+  return [...pattern.matchAll(PLACEHOLDER)].map((match) => match[1])
+}
+
+/** The field the user clicked, whose value wins over a lookup by path. */
+export interface PinnedField {
+  path: string
+  value: string
+}
+
+// renderKeyTemplate fills every {path} from the message. It returns null when
+// any field is missing: a half-built key would open a key that does not exist.
+export function renderKeyTemplate(pattern: string, messageValue: string, pinned?: PinnedField): string | null {
+  let missing = false
+  const key = pattern.replace(PLACEHOLDER, (_, path: string) => {
+    const value = pinned && pinned.path === path ? pinned.value : extractMessageField(messageValue, path)
+    if (value === null) {
+      missing = true
+      return ''
+    }
+    return value
+  })
+  return missing ? null : key
+}
+
+// linkValueFromMessage is what a Kafka-sourced link carries to its target: the
+// ready key for a template, otherwise the source field's value. The clicked
+// field pins its own value, so an array element opens that element.
+export function linkValueFromMessage(link: LinkRecord, messageValue: string, pinned?: PinnedField): string | null {
+  if (link.target_kind === 'redis' && isKeyTemplate(link.key_pattern ?? '')) {
+    return renderKeyTemplate(link.key_pattern ?? '', messageValue, pinned)
+  }
+  const field = link.source_field ?? ''
+  return pinned && pinned.path === field ? pinned.value : extractMessageField(messageValue, field)
+}
+
+// fieldLinks keeps the links a click on this field can follow.
+export function fieldLinks(links: LinkRecord[], path: string): LinkRecord[] {
+  return links.filter((link) =>
+    link.target_kind === 'redis' && isKeyTemplate(link.key_pattern ?? '')
+      ? templatePaths(link.key_pattern ?? '').includes(path)
+      : link.source_field === path
+  )
+}
+
+// buildRedisKey replaces the single '*' in a pattern with the value. A
+// template link already carries the finished key as its value.
 export function buildRedisKey(pattern: string, value: string): string {
-  return pattern.replace('*', value)
+  return isKeyTemplate(pattern) ? value : pattern.replace('*', value)
 }
 
 export function redisKeyMatchesPattern(pattern: string, key: string): boolean {
@@ -96,10 +150,68 @@ export function extractRedisValue(
   }
 }
 
+// What a Redis key on screen offers a new link to read. clicked is the element
+// the dialog was opened from with a right-click, if any.
+export interface RedisSourceContext {
+  key: string
+  // normalizeRedisObjectType: redis_string, redis_hash, redis_set, ...
+  type: string
+  stringValue: string
+  hashRows: TableRow[]
+  clicked?: { member: string; field?: string; token: string | null }
+}
+
+function isJsonObject(text: string): boolean {
+  const trimmed = text.trim()
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return false
+  try {
+    return typeof parseJsonLossless(trimmed) === 'object'
+  } catch {
+    return false
+  }
+}
+
+// The ways a link can take its value from this key, in the order the dialog
+// lists them. A key part needs exactly one * in the pattern; a field needs a
+// hash or a JSON value; the clicked element and text need a right-click.
+export function redisExtractChoices(ctx: RedisSourceContext): RedisExtract[] {
+  const choices: RedisExtract[] = ['key_capture']
+  if (ctx.type === 'redis_hash' || isJsonObject(ctx.stringValue)) choices.push('value_field')
+  if (ctx.type === 'redis_string' || ctx.type === 'redis_json') choices.push('string_value')
+  if (ctx.clicked) {
+    if (ctx.type !== 'redis_string' && ctx.type !== 'redis_json') choices.push('member')
+    if (ctx.clicked.token !== null) choices.push('selection')
+  }
+  return choices
+}
+
+// The choice the dialog starts on: what was clicked, else the key part when
+// the pattern has its *, else the first way that reads the value.
+export function defaultRedisExtract(ctx: RedisSourceContext, scope: string): RedisExtract {
+  const choices = redisExtractChoices(ctx)
+  if (ctx.clicked) return choices.includes('selection') ? 'selection' : choices.includes('member') ? 'member' : choices[0]
+  if ((scope.match(/\*/g)?.length ?? 0) === 1) return 'key_capture'
+  return choices.find((choice) => choice !== 'key_capture') ?? 'key_capture'
+}
+
+// The value a link with this extract would read from the key on screen.
+export function redisSourceValue(
+  extract: RedisExtract,
+  scope: string,
+  field: string,
+  ctx: RedisSourceContext
+): string | null {
+  if (extract === 'member') return ctx.clicked?.member || null
+  if (extract === 'selection') return ctx.clicked?.token ?? null
+  const probe = { source_extract: extract, source_scope: scope, source_field: field } as LinkRecord
+  return extractRedisValue(probe, ctx.key, ctx.stringValue, ctx.hashRows)
+}
+
 export function linkTargetLabel(link: LinkRecord, value: string | null): string {
   const shown = value ?? '∅'
   if (link.target_kind === 'redis') {
-    return `Redis: ${(link.key_pattern ?? '').replace('*', shown)}`
+    const pattern = link.key_pattern ?? ''
+    return `Redis: ${isKeyTemplate(pattern) ? (value ?? pattern) : pattern.replace('*', shown)}`
   }
   if (link.target_kind === 'postgres') {
     return `Postgres: ${link.table}.${link.column} = ${shown}`
@@ -118,6 +230,10 @@ export function suggestKeyPattern(key: string): string {
 // Redis sources only reverse when the value was captured from the key name
 // (key_capture); value_field/string_value would require a redis content scan.
 export function canReverse(link: LinkRecord): boolean {
+  // Splitting a key back into several fields is not supported yet.
+  if (link.target_kind === 'redis' && isKeyTemplate(link.key_pattern ?? '')) {
+    return false
+  }
   if (link.source_kind === 'redis') {
     return link.source_extract === 'key_capture'
   }

@@ -231,3 +231,42 @@ func TestLinksHandlerRejectsUnknownExtract(t *testing.T) {
 		t.Fatalf("unknown extract: expected 400, got %d", rec.Code)
 	}
 }
+
+func TestLinksHandlerValidatesKeyTemplate(t *testing.T) {
+	cases := []struct {
+		name       string
+		sourceKind string
+		pattern    string
+		wantCode   int
+	}{
+		{name: "kafka two fields", sourceKind: "kafka", pattern: "device:{id_type}:{id}", wantCode: http.StatusCreated},
+		{name: "kafka bracket path", sourceKind: "kafka", pattern: `u:{["user.id"]}`, wantCode: http.StatusCreated},
+		{name: "kafka star still works", sourceKind: "kafka", pattern: "profile:*", wantCode: http.StatusCreated},
+		{name: "star mixed with placeholder", sourceKind: "kafka", pattern: "a:*:{b}", wantCode: http.StatusBadRequest},
+		{name: "empty placeholder", sourceKind: "kafka", pattern: "a:{}", wantCode: http.StatusBadRequest},
+		{name: "unclosed brace", sourceKind: "kafka", pattern: "a:{b", wantCode: http.StatusBadRequest},
+		{name: "redis source needs a star", sourceKind: "redis", pattern: "device:{id}", wantCode: http.StatusBadRequest},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := newLinksTestConfig(t)
+			h := NewLinksHandler(cfg)
+			req := map[string]any{
+				"source_conn_id": "kafka-1", "source_kind": "kafka", "source_scope": "events", "source_field": "id",
+				"target_conn_id": "redis-1", "target_kind": "redis", "key_pattern": tc.pattern,
+			}
+			if tc.sourceKind == "redis" {
+				req["source_conn_id"] = "redis-1"
+				req["source_kind"] = "redis"
+				req["source_scope"] = "s:*"
+				req["source_extract"] = "key_capture"
+			}
+			body, _ := json.Marshal(req)
+			rec := httptest.NewRecorder()
+			h.Create(rec, httptest.NewRequest(http.MethodPost, "/api/links", bytes.NewReader(body)))
+			if rec.Code != tc.wantCode {
+				t.Fatalf("code = %d, want %d: %s", rec.Code, tc.wantCode, rec.Body.String())
+			}
+		})
+	}
+}
