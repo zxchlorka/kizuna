@@ -222,7 +222,11 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
   const [createLinkOpen, setCreateLinkOpen] = useState(false)
   // Непусто, когда диалог открыт из меню элемента: предзаполняет режим selection
   // и поле, по которому кликнули.
-  const [createFromElement, setCreateFromElement] = useState<{ field?: string } | null>(null)
+  const [createFromElement, setCreateFromElement] = useState<{
+    member: string
+    field?: string
+    token: string | null
+  } | null>(null)
   const [pickerGroup, setPickerGroup] = useState<
     'key' | 'reverse' | 'perElement' | 'member' | 'selection' | null
   >(null)
@@ -1084,8 +1088,14 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
         sourceKind="redis"
         sourceScope={suggestKeyPattern(object)}
         sourceFieldOptions={hashFieldNames}
-        initialExtract={createFromElement ? 'selection' : undefined}
         initialSourceField={createFromElement?.field}
+        redisSource={{
+          key: object,
+          type: normalizedType,
+          stringValue,
+          hashRows: rows,
+          clicked: createFromElement ?? undefined,
+        }}
         onOpenChange={(next) => {
           setCreateLinkOpen(next)
           if (!next) {
@@ -1167,7 +1177,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
           )}
           <FloatingMenuItem
             onClick={() => {
-              setCreateFromElement({ field: memberMenu.field })
+              setCreateFromElement({ member: memberMenu.member, field: memberMenu.field, token: memberMenu.token })
               setMemberMenu(null)
               setCreateLinkOpen(true)
             }}

@@ -17,6 +17,9 @@ import {
   memberRedisLinks,
   selectionRedisLinks,
   valueRedisLinks,
+  defaultRedisExtract,
+  redisExtractChoices,
+  redisSourceValue,
 } from '@/lib/links'
 import type { LinkRecord } from '@/types/api'
 
@@ -342,5 +345,49 @@ describe('key templates', () => {
     expect(fieldLinks([plain, template], 'user.id')).toEqual([plain])
     expect(fieldLinks([plain, template], 'order.id')).toEqual([])
     expect(fieldLinks([plain, template], 'id_type')).toEqual([template])
+  })
+})
+
+describe('redis source choices', () => {
+  const hash = {
+    key: 'session:ab12',
+    type: 'redis_hash',
+    stringValue: '',
+    hashRows: [
+      { field: 'user_id', value: '1019' },
+      { field: 'cookie_ids', value: 'c1,c2' },
+    ],
+  }
+  const json = { key: 'gaid:ff00', type: 'redis_string', stringValue: '{"user":{"id":1019}}', hashRows: [] }
+  const clickedHash = { ...hash, clicked: { member: 'c1,c2', field: 'cookie_ids', token: 'c2' } }
+
+  it('offers what the key type allows', () => {
+    expect(redisExtractChoices(hash)).toEqual(['key_capture', 'value_field'])
+    expect(redisExtractChoices(json)).toEqual(['key_capture', 'value_field', 'string_value'])
+    expect(redisExtractChoices({ ...json, stringValue: 'plain' })).toEqual(['key_capture', 'string_value'])
+    expect(redisExtractChoices(clickedHash)).toEqual(['key_capture', 'value_field', 'member', 'selection'])
+    // A string has no elements: a right-click there is text only.
+    expect(redisExtractChoices({ ...json, clicked: { member: '{...}', token: null } })).toEqual([
+      'key_capture',
+      'value_field',
+      'string_value',
+    ])
+  })
+
+  it('starts on the click, else on the key part', () => {
+    expect(defaultRedisExtract(hash, 'session:*')).toBe('key_capture')
+    expect(defaultRedisExtract(hash, 'session')).toBe('value_field')
+    expect(defaultRedisExtract(clickedHash, 'session:*')).toBe('selection')
+    expect(defaultRedisExtract({ ...hash, clicked: { member: 'c1,c2', token: null } }, 'session:*')).toBe('member')
+  })
+
+  it('reads the value each way', () => {
+    expect(redisSourceValue('key_capture', 'session:*', '', hash)).toBe('ab12')
+    expect(redisSourceValue('key_capture', 'other:*', '', hash)).toBeNull()
+    expect(redisSourceValue('value_field', 'session:*', 'user_id', hash)).toBe('1019')
+    expect(redisSourceValue('value_field', 'gaid:*', 'user.id', json)).toBe('1019')
+    expect(redisSourceValue('string_value', 'gaid:*', '', json)).toBe('{"user":{"id":1019}}')
+    expect(redisSourceValue('member', 'session:*', '', clickedHash)).toBe('c1,c2')
+    expect(redisSourceValue('selection', 'session:*', '', clickedHash)).toBe('c2')
   })
 })
