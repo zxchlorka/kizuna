@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useMemo, useState, type MouseEvent } from 'react'
 import { Copy, Download, Maximize2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { KafkaFormatBadge } from '@/components/kafka/KafkaFormatBadge'
 import { ControlBytesText } from '@/components/kafka/ControlBytesText'
 import { clipboardFailureMessage, writeClipboardText } from '@/lib/clipboard'
 import { formatJson } from '@/lib/json'
+import { jsonSpans, type JsonSpan } from '@/lib/jsonSpans'
+import type { PinnedField } from '@/lib/links'
 import { isJsonFormat } from '@/lib/kafkaColumns'
 import { downloadTextFile, timestampForFilename } from '@/lib/tableExport'
 import { useToastStore } from '@/stores/toast'
@@ -50,9 +52,61 @@ interface KafkaMessageDetailProps {
   onExpand?: () => void
   /** Modal variant: give the value pane most of the viewport height. */
   tall?: boolean
+  /**
+   * Right-click anywhere in the message. `field` is set when the click hit a
+   * key or a scalar value of formatted JSON, and null elsewhere.
+   */
+  onContextMenu?: (event: MouseEvent, field: PinnedField | null) => void
 }
 
-export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDetailProps) {
+// The field under the pointer: the nearest span tagged with a path. A key
+// span carries its value only when that value is a scalar, so a click on the
+// name of an object does not count as a field.
+function fieldAt(target: EventTarget | null): PinnedField | null {
+  const span = target instanceof Element ? target.closest<HTMLElement>('[data-path]') : null
+  const path = span?.dataset.path
+  const value = span?.dataset.value
+  return path !== undefined && value !== undefined ? { path, value } : null
+}
+
+function JsonFields({ text }: { text: string }) {
+  const spans = useMemo(() => {
+    const all = jsonSpans(text)
+    // A key's value is the next tagged span when that span is the value of the
+    // same path; for an object or array the next tagged span is a deeper key.
+    // One pass from the end, so a large message stays linear.
+    let next: JsonSpan | undefined
+    for (let index = all.length - 1; index >= 0; index--) {
+      const span = all[index]
+      if (span.path === undefined) continue
+      if (span.role === 'key' && next?.role === 'value' && next.path === span.path) {
+        all[index] = { ...span, value: next.value }
+      }
+      next = span
+    }
+    return all
+  }, [text])
+  return (
+    <>
+      {spans.map((span, index) =>
+        span.path !== undefined && span.value !== undefined ? (
+          <span
+            key={index}
+            data-path={span.path}
+            data-value={span.value}
+            className="rounded-sm hover:bg-primary/15"
+          >
+            {span.text}
+          </span>
+        ) : (
+          span.text
+        )
+      )}
+    </>
+  )
+}
+
+export function KafkaMessageDetail({ message, onExpand, tall, onContextMenu }: KafkaMessageDetailProps) {
   const [pretty, setPretty] = useState(true)
   const pushToast = useToastStore((state) => state.push)
 
@@ -73,8 +127,19 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
 
   const headers = Object.entries(message.headers ?? {})
 
+  const formatted = pretty && isJsonFormat(message.format) ? formatJson(message.value) : null
+
   return (
-    <div className="space-y-3 border-t border-border/60 bg-muted/10 px-4 py-3">
+    <div
+      className="space-y-3 border-t border-border/60 bg-muted/10 px-4 py-3"
+      onContextMenu={
+        onContextMenu &&
+        ((event) => {
+          event.preventDefault()
+          onContextMenu(event, fieldAt(event.target))
+        })
+      }
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <div className="mb-1 flex items-center gap-2">
@@ -147,6 +212,8 @@ export function KafkaMessageDetail({ message, onExpand, tall }: KafkaMessageDeta
         >
           {message.value === '' ? (
             <span className="text-muted-foreground">(empty)</span>
+          ) : formatted !== null ? (
+            <JsonFields text={formatted} />
           ) : (
             <ControlBytesText text={prettyValue(message.value, message.format, pretty)} />
           )}

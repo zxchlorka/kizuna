@@ -3,6 +3,7 @@ package handlers
 import (
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -179,7 +180,13 @@ func (h *LinksHandler) validate(req linkRequest) error {
 
 	switch req.TargetKind {
 	case "redis":
-		if strings.Count(req.KeyPattern, "*") != 1 {
+		// A Kafka message can fill several parts of the key: device:{id_type}:{id}.
+		// Other sources hand over one value, so for them only the * form exists.
+		if req.SourceKind == "kafka" && strings.ContainsAny(req.KeyPattern, "{}") {
+			if err := validateKeyTemplate(req.KeyPattern); err != nil {
+				return err
+			}
+		} else if strings.Count(req.KeyPattern, "*") != 1 {
 			return errBadLink("redis key_pattern must contain exactly one '*'")
 		}
 	case "postgres":
@@ -192,6 +199,20 @@ func (h *LinksHandler) validate(req linkRequest) error {
 		}
 	default:
 		return errBadLink("target_kind must be kafka, redis or postgres")
+	}
+	return nil
+}
+
+var keyPlaceholder = regexp.MustCompile(`\{[^{}]+\}`)
+
+// validateKeyTemplate accepts a key built from message fields, one {path} per
+// field. A * next to placeholders would leave unclear which field fills it.
+func validateKeyTemplate(pattern string) error {
+	if strings.Contains(pattern, "*") {
+		return errBadLink("redis key_pattern uses either one '*' or {field} placeholders, not both")
+	}
+	if !keyPlaceholder.MatchString(pattern) || strings.ContainsAny(keyPlaceholder.ReplaceAllString(pattern, ""), "{}") {
+		return errBadLink("redis key_pattern placeholders must look like {field.path}")
 	}
 	return nil
 }

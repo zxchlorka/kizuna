@@ -1,12 +1,32 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ConnectionPicker } from '@/components/links/ConnectionPicker'
-import { KafkaFieldPathPicker } from '@/components/links/KafkaFieldPathPicker'
+import { ChevronsUpDown, ListTree, Plus } from 'lucide-react'
+import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
+import { ConnectionPickerDialog } from '@/components/links/ConnectionPickerDialog'
+import { JsonFieldPickerDialog } from '@/components/kafka/JsonFieldPickerDialog'
+import { useTargetSuggestions } from '@/components/links/useTargetSuggestions'
+import { useOpenLinkTarget } from '@/hooks/useOpenLink'
 import { useConnectionStore } from '@/stores/connections'
 import { useLinksStore } from '@/stores/links'
 import { useToastStore } from '@/stores/toast'
+import type { SampleRow } from '@/lib/jsonSchemaSample'
+import { connectionKind } from '@/lib/connectionKind'
+import { getConnectionTagClass } from '@/lib/connectionTags'
+import { cn } from '@/lib/utils'
+import {
+  defaultRedisExtract,
+  extractMessageField,
+  isKeyTemplate,
+  linkTargetLabel,
+  linkValueFromMessage,
+  redisKeyMatchesPattern,
+  redisSourceValue,
+  type PinnedField,
+  type RedisSourceContext,
+} from '@/lib/links'
+import { RedisValueChoices } from '@/components/links/RedisValueChoices'
 import type { LinkKind, LinkRecord, RedisExtract } from '@/types/api'
 import { findConnection } from '@/lib/databaseConnection'
 
@@ -18,11 +38,16 @@ interface CreateLinkDialogProps {
   sourceKind?: LinkKind
   sourceScope?: string
   sourceFieldOptions?: string[]
-  sourceFieldValue?: Record<string, unknown>
+  /** Kafka: the message the link starts from. Gives the field tree and the preview. */
+  sourceSample?: SampleRow
   // opened from a concrete element: pre-select the extract mode and the field
   // the user right-clicked
   initialExtract?: RedisExtract
+  /** Redis: the key on screen. Lists the ways it can give a value, with the values. */
+  redisSource?: RedisSourceContext
   initialSourceField?: string
+  /** The value the user clicked, which wins over a lookup by path (array elements). */
+  initialSourceValue?: string
   // edit mode: pre-fill from an existing link and PUT on save
   editLink?: LinkRecord
 }
@@ -38,15 +63,18 @@ export function CreateLinkDialog({
   sourceKind,
   sourceScope,
   sourceFieldOptions = [],
-  sourceFieldValue,
+  sourceSample,
   initialExtract,
+  redisSource,
   initialSourceField,
+  initialSourceValue,
   editLink,
 }: CreateLinkDialogProps) {
   const connections = useConnectionStore((state) => state.connections)
   const createLink = useLinksStore((state) => state.create)
   const updateLink = useLinksStore((state) => state.update)
   const pushToast = useToastStore((state) => state.push)
+  const openLinkTarget = useOpenLinkTarget()
 
   const isEdit = !!editLink
   const srcKind = (editLink?.source_kind ?? sourceKind) as LinkKind
@@ -63,6 +91,12 @@ export function CreateLinkDialog({
   const [table, setTable] = useState('')
   const [column, setColumn] = useState('')
   const [saving, setSaving] = useState(false)
+  // Which input the field picker fills: the source field, or a {path} in the key.
+  const [treeFor, setTreeFor] = useState<'source' | 'key' | null>(null)
+  const [pickingTarget, setPickingTarget] = useState(false)
+  const keyInputRef = useRef<HTMLInputElement>(null)
+  const valueChoicesRef = useRef<HTMLDivElement>(null)
+  const focusChoice = useRef(false)
 
   // (Re)initialize state whenever the dialog opens or the edited link changes.
   useEffect(() => {
@@ -79,7 +113,9 @@ export function CreateLinkDialog({
       setColumn(editLink.column ?? '')
     } else {
       setSourceField(initialSourceField ?? '')
-      setRedisExtract(initialExtract ?? 'value_field')
+      setRedisExtract(
+        redisSource ? defaultRedisExtract(redisSource, sourceScope ?? '') : (initialExtract ?? 'value_field')
+      )
       setScopeInput(sourceScope ?? '')
       setTargetConnId('')
       setTargetTopic('')
@@ -89,17 +125,49 @@ export function CreateLinkDialog({
       setColumn('')
     }
     setSaving(false)
+    setPickingTarget(false)
+    focusChoice.current = true
+    // A Kafka link opened from the row, not a field, starts with the field picker open.
+    setTreeFor(!editLink && sourceKind === 'kafka' && sourceSample && !initialSourceField ? 'source' : null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editLink])
 
+  useEffect(() => {
+    if (!open || !focusChoice.current) return
+    const checked = valueChoicesRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')
+    if (checked) {
+      focusChoice.current = false
+      checked.focus()
+    }
+  })
+
+  const sourceConn = findConnection(connections, srcConnId)
   const targetConn = findConnection(connections, targetConnId)
   const targetKind: LinkKind | null =
-    targetConn?.type === 'redis' ? 'redis' : targetConn?.type === 'postgres' ? 'postgres' : targetConn?.type === 'kafka' ? 'kafka' : null
+    targetConn?.type === 'redis'
+      ? 'redis'
+      : targetConn?.type === 'postgres'
+        ? 'postgres'
+        : targetConn?.type === 'kafka'
+          ? 'kafka'
+          : null
+  const { objects, columns } = useTargetSuggestions(targetConnId, targetKind, table)
 
   const targetOptions = useMemo(
     () => connections.filter((conn) => conn.type === 'redis' || conn.type === 'postgres' || conn.type === 'kafka'),
     [connections]
   )
+  const sampleRows = useMemo(
+    () =>
+      sourceSample
+        ? [sourceSample]
+        : redisSource?.stringValue
+          ? [{ format: 'json', value: redisSource.stringValue }]
+          : [],
+    [sourceSample, redisSource?.stringValue]
+  )
+  // Opened on a Redis key: the dialog shows what each way of reading it gives.
+  const redisGuided = srcKind === 'redis' && redisSource !== undefined
 
   const needsSourceField =
     srcKind === 'kafka' || srcKind === 'postgres' || (srcKind === 'redis' && redisExtract === 'value_field')
@@ -109,6 +177,8 @@ export function CreateLinkDialog({
   const optionalSourceField = srcKind === 'redis' && redisExtract === 'selection'
 
   const effectiveScope = scopeInput.trim()
+  // Several message fields can fill a Redis key; other sources hand over one value.
+  const templateKey = srcKind === 'kafka' && isKeyTemplate(keyPattern)
 
   const invalid =
     saving ||
@@ -116,29 +186,52 @@ export function CreateLinkDialog({
     !effectiveScope ||
     (needsSourceField && !sourceField) ||
     (srcKind === 'redis' && redisExtract === 'key_capture' && (effectiveScope.match(/\*/g)?.length ?? 0) !== 1) ||
-    (targetKind === 'redis' && !keyPattern.includes('*')) ||
+    (targetKind === 'redis' && !templateKey && (keyPattern.match(/\*/g)?.length ?? 0) !== 1) ||
     (targetKind === 'postgres' && (!table || !column)) ||
     (targetKind === 'kafka' && (!targetTopic || !targetSearchField))
 
-  const handleSave = async () => {
-    if (invalid || !targetKind) {
+  const payload = targetKind && {
+    source_conn_id: srcConnId,
+    source_kind: srcKind,
+    source_scope: effectiveScope,
+    source_field: needsSourceField || optionalSourceField ? sourceField || undefined : undefined,
+    source_extract: srcKind === 'redis' ? redisExtract : undefined,
+    target_conn_id: targetConnId,
+    target_kind: targetKind,
+    target_topic: targetKind === 'kafka' ? targetTopic : undefined,
+    target_field: targetKind === 'kafka' ? targetSearchField : undefined,
+    key_pattern: targetKind === 'redis' ? keyPattern : undefined,
+    table: targetKind === 'postgres' ? table : undefined,
+    column: targetKind === 'postgres' ? column : undefined,
+  }
+
+  // The clicked value stays pinned while the field is the one that was clicked.
+  const pinned: PinnedField | undefined =
+    initialSourceField && initialSourceValue !== undefined && sourceField === initialSourceField
+      ? { path: initialSourceField, value: initialSourceValue }
+      : undefined
+  const sourceValue =
+    srcKind === 'kafka' && sourceSample && sourceField
+      ? (pinned?.value ?? extractMessageField(sourceSample.value, sourceField))
+      : null
+  // What the link would open for this message, worked out locally: nothing is
+  // read from the target until the user asks to open it.
+  const previewLink = payload && !invalid ? ({ ...payload, id: '' } as LinkRecord) : null
+  const redisValue =
+    redisSource && redisGuided ? redisSourceValue(redisExtract, effectiveScope, sourceField, redisSource) : null
+  const previewValue = redisGuided
+    ? previewLink
+      ? redisValue
+      : null
+    : previewLink && srcKind === 'kafka' && sourceSample
+      ? linkValueFromMessage(previewLink, sourceSample.value, pinned)
+      : null
+
+  const handleSave = async (openAfter: boolean) => {
+    if (invalid || !payload) {
       return
     }
     setSaving(true)
-    const payload = {
-      source_conn_id: srcConnId,
-      source_kind: srcKind,
-      source_scope: effectiveScope,
-      source_field: needsSourceField || optionalSourceField ? sourceField || undefined : undefined,
-      source_extract: srcKind === 'redis' ? redisExtract : undefined,
-      target_conn_id: targetConnId,
-      target_kind: targetKind,
-      target_topic: targetKind === 'kafka' ? targetTopic : undefined,
-      target_field: targetKind === 'kafka' ? targetSearchField : undefined,
-      key_pattern: targetKind === 'redis' ? keyPattern : undefined,
-      table: targetKind === 'postgres' ? table : undefined,
-      column: targetKind === 'postgres' ? column : undefined,
-    }
     try {
       if (editLink) {
         await updateLink(editLink.id, payload)
@@ -148,11 +241,31 @@ export function CreateLinkDialog({
         pushToast({ tone: 'success', title: 'Link created' })
       }
       onOpenChange(false)
+      if (openAfter && previewLink && previewValue !== null) {
+        openLinkTarget(previewLink, previewValue)
+      }
     } catch (error) {
-      pushToast({ tone: 'error', title: isEdit ? 'Failed to update link' : 'Failed to create link', message: (error as Error).message })
+      pushToast({
+        tone: 'error',
+        title: isEdit ? 'Failed to update link' : 'Failed to create link',
+        message: (error as Error).message,
+      })
     } finally {
       setSaving(false)
     }
+  }
+
+  const insertIntoKey = (path: string) => {
+    const input = keyInputRef.current
+    const at = input?.selectionStart ?? keyPattern.length
+    const end = input?.selectionEnd ?? at
+    const next = `${keyPattern.slice(0, at)}{${path}}${keyPattern.slice(end)}`
+    setKeyPattern(next)
+    requestAnimationFrame(() => {
+      input?.focus()
+      const caret = at + path.length + 2
+      input?.setSelectionRange(caret, caret)
+    })
   }
 
   const fieldControl = (value: string, onChange: (next: string) => void, placeholder: string) =>
@@ -170,104 +283,330 @@ export function CreateLinkDialog({
         </SelectContent>
       </Select>
     ) : (
-      <input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className={inputClass} />
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        className={inputClass}
+      />
     )
 
-  const scopeLabel = srcKind === 'redis' ? 'Key pattern (scope)' : srcKind === 'kafka' ? 'Topic (scope)' : 'Table (scope)'
+  const scopeLabel = srcKind === 'redis' ? 'Key pattern' : srcKind === 'kafka' ? 'Topic' : 'Table'
+
+  const fieldPickerButton = (kind: 'source' | 'key', label: string) =>
+    sourceSample && (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
+        onClick={() => setTreeFor(kind)}
+        aria-label={label}
+        title={label}
+      >
+        {kind === 'source' ? <ListTree className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+        {kind === 'source' ? 'Pick' : 'Field'}
+      </Button>
+    )
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{isEdit ? 'Edit link' : `Create link from ${srcKind} (${initialScope})`}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          {(isEdit || srcKind === 'redis') && (
-            <div className="space-y-1">
-              <label className={labelClass}>{scopeLabel}</label>
-              <input value={scopeInput} onChange={(event) => setScopeInput(event.target.value)} placeholder="scope" className={inputClass} />
-            </div>
-          )}
-          {srcKind === 'redis' && (
-            <div className="space-y-1">
-              <label className={labelClass}>Extract value from</label>
-              <Select value={redisExtract} onValueChange={(value) => setRedisExtract(value as RedisExtract)}>
-                <SelectTrigger className="h-8 font-mono text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="value_field" className="font-mono text-xs">value field (hash / JSON path)</SelectItem>
-                  <SelectItem value="key_capture" className="font-mono text-xs">key capture (the * in the pattern)</SelectItem>
-                  <SelectItem value="string_value" className="font-mono text-xs">whole string value</SelectItem>
-                  <SelectItem value="member" className="font-mono text-xs">collection element (set/zset/list member, hash value)</SelectItem>
-                  <SelectItem value="selection" className="font-mono text-xs">selected text (right-click a value)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          {(needsSourceField || optionalSourceField) && (
-            <div className="space-y-1">
-              <label className={labelClass}>
-                {srcKind === 'postgres'
-                  ? 'Source column'
-                  : optionalSourceField
-                  ? 'Source field (optional)'
-                  : 'Source field'}
-              </label>
-              {srcKind === 'kafka' && !isEdit && sourceFieldValue ? (
-                <KafkaFieldPathPicker open={open} rootValue={sourceFieldValue} value={sourceField} onChange={setSourceField} />
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
+          className="max-w-lg gap-5"
+          // On a Redis key the value is chosen first: focusing the pattern would
+          // select its text, which reads as a mistake. The effect below focuses
+          // the choice once the open effect has set it.
+          onOpenAutoFocus={(event) => {
+            if (redisGuided) event.preventDefault()
+          }}
+        >
+          <DialogHeader className="space-y-1">
+            <DialogTitle>{isEdit ? 'Edit link' : 'Create link'}</DialogTitle>
+            <p className="min-w-0 truncate font-mono text-xs text-muted-foreground">
+              from <span className="text-foreground">{sourceConn?.name ?? srcConnId}</span>
+              {!(isEdit || srcKind === 'redis') && <> / {initialScope}</>}
+              {redisSource && redisGuided && <> / {redisSource.key}</>}
+            </p>
+          </DialogHeader>
+
+          {/* One label column, one control column: the form reads as a sentence
+              from top to bottom, and nothing in it grows. */}
+          <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3">
+            {(isEdit || srcKind === 'redis') && (
+              <>
+                <label className={labelClass}>{redisGuided ? 'Keys' : scopeLabel}</label>
+                <input
+                  value={scopeInput}
+                  onChange={(event) => setScopeInput(event.target.value)}
+                  placeholder="scope"
+                  aria-label={redisGuided ? 'Keys' : scopeLabel}
+                  className={inputClass}
+                />
+                {redisSource && redisGuided && (
+                  <>
+                    <span />
+                    <p
+                      className={cn(
+                        '-mt-1.5 text-[11px]',
+                        redisKeyMatchesPattern(effectiveScope, redisSource.key)
+                          ? 'text-muted-foreground'
+                          : 'text-amber-600 dark:text-amber-400'
+                      )}
+                    >
+                      {redisKeyMatchesPattern(effectiveScope, redisSource.key)
+                        ? 'Works on every key like this one, * matches any part'
+                        : `Does not match ${redisSource.key}`}
+                    </p>
+                  </>
+                )}
+              </>
+            )}
+            {redisSource && redisGuided && (
+              <>
+                <span className={cn(labelClass, 'self-start pt-2')}>Value</span>
+                <div ref={valueChoicesRef} className="min-w-0">
+                  <RedisValueChoices
+                    ctx={redisSource}
+                    scope={effectiveScope}
+                    extract={redisExtract}
+                    onExtract={(next) => {
+                      setRedisExtract(next)
+                      // Text you clicked is narrowed to the field it was in.
+                      if (next === 'selection') setSourceField(redisSource.clicked?.field ?? '')
+                    }}
+                    field={sourceField}
+                    onField={setSourceField}
+                    onPickJsonField={() => setTreeFor('source')}
+                  />
+                </div>
+              </>
+            )}
+            {srcKind === 'redis' && !redisGuided && (
+              <>
+                <label className={labelClass}>Value from</label>
+                <Select value={redisExtract} onValueChange={(value) => setRedisExtract(value as RedisExtract)}>
+                  <SelectTrigger className="h-8 font-mono text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="value_field" className="font-mono text-xs">
+                      value field (hash / JSON path)
+                    </SelectItem>
+                    <SelectItem value="key_capture" className="font-mono text-xs">
+                      key capture (the * in the pattern)
+                    </SelectItem>
+                    <SelectItem value="string_value" className="font-mono text-xs">
+                      whole string value
+                    </SelectItem>
+                    <SelectItem value="member" className="font-mono text-xs">
+                      collection element (set/zset/list member, hash value)
+                    </SelectItem>
+                    <SelectItem value="selection" className="font-mono text-xs">
+                      selected text (right-click a value)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </>
+            )}
+            {(needsSourceField || optionalSourceField) && !redisGuided && (
+              <>
+                <label className={labelClass}>
+                  {srcKind === 'postgres' ? 'Column' : optionalSourceField ? 'Field, optional' : 'Field'}
+                </label>
+                {srcKind === 'kafka' ? (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex h-8 min-w-0 flex-1 items-center rounded-sm border border-border bg-background focus-within:border-foreground/30">
+                      <input
+                        value={sourceField}
+                        onChange={(event) => setSourceField(event.target.value)}
+                        placeholder="user.id"
+                        aria-label="Field"
+                        className="h-full min-w-0 flex-1 bg-transparent px-2 font-mono text-xs outline-none"
+                      />
+                      {sourceValue !== null && (
+                        <span
+                          className="max-w-[45%] shrink-0 truncate pr-2 font-mono text-xs text-muted-foreground"
+                          title={sourceValue}
+                        >
+                          = {sourceValue}
+                        </span>
+                      )}
+                    </div>
+                    {fieldPickerButton('source', 'Pick the field from the message')}
+                  </div>
+                ) : (
+                  fieldControl(
+                    sourceField,
+                    setSourceField,
+                    srcKind === 'postgres' ? 'Pick a column' : 'Field name / JSON path'
+                  )
+                )}
+              </>
+            )}
+
+            <span className={labelClass}>To</span>
+            <button
+              type="button"
+              onClick={() => setPickingTarget(true)}
+              className="flex h-8 min-w-0 items-center gap-2 rounded-sm border border-border bg-background px-2.5 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              {targetConn ? (
+                <>
+                  <ConnectionTypeIcon type={connectionKind(targetConn)} className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 truncate text-sm text-foreground">{targetConn.name}</span>
+                  {(targetConn.tags ?? []).map((tag) => (
+                    <span
+                      key={tag}
+                      className={cn(
+                        'shrink-0 rounded-sm border px-1.5 text-[11px] leading-4',
+                        getConnectionTagClass(tag)
+                      )}
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </>
               ) : (
-                fieldControl(sourceField, setSourceField, srcKind === 'postgres' ? 'Pick a column' : 'Field name / JSON path')
+                <span className="text-sm text-muted-foreground">Choose a connection</span>
               )}
-            </div>
-          )}
+              <ChevronsUpDown className="ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            </button>
 
-          <div className="space-y-1">
-            <label className={labelClass}>Target connection</label>
-            <ConnectionPicker connections={targetOptions} value={targetConnId} onChange={setTargetConnId} />
-          </div>
-
-          {targetKind === 'redis' && (
-            <div className="space-y-1">
-              <label className={labelClass}>Key pattern (one *)</label>
-              <input value={keyPattern} onChange={(event) => setKeyPattern(event.target.value)} placeholder="w:*" className={inputClass} />
-            </div>
-          )}
-          {targetKind === 'postgres' && (
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
+            {targetKind === 'redis' && (
+              <>
+                <label className={labelClass}>Key</label>
+                <div className="flex min-w-0 items-center gap-2">
+                  <input
+                    ref={keyInputRef}
+                    value={keyPattern}
+                    onChange={(event) => setKeyPattern(event.target.value)}
+                    placeholder={srcKind === 'kafka' ? 'profile:*  or  device:{id_type}:{id}' : 'profile:*'}
+                    aria-label="Key"
+                    className={inputClass}
+                  />
+                  {srcKind === 'kafka' && fieldPickerButton('key', 'Add a field of the message to the key')}
+                </div>
+                <span />
+                <p className="-mt-1.5 text-[11px] text-muted-foreground">
+                  {srcKind === 'kafka'
+                    ? '* takes the field above, {path} any field of the message'
+                    : '* takes the value'}
+                </p>
+              </>
+            )}
+            {targetKind === 'postgres' && (
+              <>
                 <label className={labelClass}>Table</label>
-                <input value={table} onChange={(event) => setTable(event.target.value)} placeholder="public.users" className={inputClass} />
-              </div>
-              <div className="space-y-1">
-                <label className={labelClass}>Column</label>
-                <input value={column} onChange={(event) => setColumn(event.target.value)} placeholder="id" className={inputClass} />
-              </div>
-            </div>
-          )}
-          {targetKind === 'kafka' && (
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
+                <div className="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+                  <input
+                    value={table}
+                    onChange={(event) => setTable(event.target.value)}
+                    list="link-target-objects"
+                    placeholder="public.users"
+                    aria-label="Table"
+                    className={inputClass}
+                  />
+                  <input
+                    value={column}
+                    onChange={(event) => setColumn(event.target.value)}
+                    list="link-target-columns"
+                    placeholder="column"
+                    aria-label="Column"
+                    className={inputClass}
+                  />
+                </div>
+              </>
+            )}
+            {targetKind === 'kafka' && (
+              <>
                 <label className={labelClass}>Topic</label>
-                <input value={targetTopic} onChange={(event) => setTargetTopic(event.target.value)} placeholder="example_topic" className={inputClass} />
-              </div>
-              <div className="space-y-1">
-                <label className={labelClass}>Search field</label>
-                <input value={targetSearchField} onChange={(event) => setTargetSearchField(event.target.value)} placeholder="user_id" className={inputClass} />
-              </div>
-            </div>
-          )}
+                <div className="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+                  <input
+                    value={targetTopic}
+                    onChange={(event) => setTargetTopic(event.target.value)}
+                    list="link-target-objects"
+                    placeholder="example_topic"
+                    aria-label="Topic"
+                    className={inputClass}
+                  />
+                  <input
+                    value={targetSearchField}
+                    onChange={(event) => setTargetSearchField(event.target.value)}
+                    placeholder="search field"
+                    aria-label="Search field"
+                    className={inputClass}
+                  />
+                </div>
+              </>
+            )}
 
-          <div className="flex justify-end gap-2 pt-2">
+            {previewLink && ((srcKind === 'kafka' && sourceSample) || redisGuided) && (
+              <>
+                <span className={labelClass}>Opens</span>
+                <span className="min-w-0 truncate font-mono text-xs">
+                  {previewValue === null ? (
+                    <span className="text-muted-foreground">
+                      {redisGuided
+                        ? 'this key gives no value that way'
+                        : 'a field of the key is missing in this message'}
+                    </span>
+                  ) : (
+                    linkTargetLabel(previewLink, previewValue)
+                  )}
+                </span>
+              </>
+            )}
+          </div>
+          <datalist id="link-target-objects">
+            {objects.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+          <datalist id="link-target-columns">
+            {columns.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+
+          <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="button" size="sm" disabled={invalid} onClick={() => void handleSave()}>
+            <Button
+              type="button"
+              size="sm"
+              variant={previewValue !== null ? 'outline' : 'default'}
+              disabled={invalid}
+              onClick={() => void handleSave(false)}
+            >
               Save
             </Button>
+            {previewValue !== null && (
+              <Button type="button" size="sm" disabled={invalid} onClick={() => void handleSave(true)}>
+                Save & open
+              </Button>
+            )}
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+
+      <JsonFieldPickerDialog
+        open={treeFor !== null}
+        onOpenChange={(next) => {
+          if (!next) setTreeFor(null)
+        }}
+        messages={sampleRows}
+        onUseField={(path) => (treeFor === 'key' ? insertIntoKey(path) : setSourceField(path))}
+      />
+      <ConnectionPickerDialog
+        open={pickingTarget}
+        onOpenChange={setPickingTarget}
+        title="Link to"
+        connections={targetOptions}
+        value={targetConnId}
+        onChange={setTargetConnId}
+      />
+    </>
   )
 }
