@@ -200,6 +200,8 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
   const [createTableSchema, setCreateTableSchema] = useState<string | null>(null)
   const [isCreatingTable, setIsCreatingTable] = useState(false)
   const [topicSearch, setTopicSearch] = useState('')
+  const [tableSearch, setTableSearch] = useState('')
+  const tableNeedle = tableSearch.trim().toLowerCase()
   // Exports what the tree is showing, with no request at all: these keys are
   // already here, and the scan that would re-find them walks the whole keyspace
   // because Redis has no index by prefix. Nothing to make concurrent, and
@@ -292,6 +294,33 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
     visibleSchemaSelection,
   ])
 
+  // A table search covers every visible schema, so the ones never opened are
+  // loaded once it starts.
+  useEffect(() => {
+    if (!tableNeedle || isRedisConnection || isKafkaConnection) return
+    for (const item of filteredRootItems) {
+      const key = buildTreeKey(connId, item.name)
+      if (item.type === 'schema' && !treeItems[key] && !treeLoadingByKey[key] && !treeErrorByKey[key]) {
+        void fetchTree(connId, item.name)
+      }
+    }
+  }, [tableNeedle, isRedisConnection, isKafkaConnection, filteredRootItems, connId, treeItems, treeLoadingByKey, treeErrorByKey, fetchTree])
+
+  // What a schema shows: everything, or only what the table search matches. A
+  // match is on the name or on schema.name, so "public.seg" narrows by schema.
+  const schemaContents = (schema: string) => {
+    const visibleChildren = getVisibleChildren(treeItems[buildTreeKey(connId, schema)] || [])
+    const grouped = groupSchemaChildren(visibleChildren, treeVisibility.showTables)
+    if (!tableNeedle) return { visibleChildren, ...grouped }
+    const matches = (child: ObjectItem) =>
+      child.name.toLowerCase().includes(tableNeedle) || `${schema}.${child.name}`.toLowerCase().includes(tableNeedle)
+    return {
+      visibleChildren,
+      indexesByParent: grouped.indexesByParent,
+      primaryItems: grouped.primaryItems.filter(matches),
+      unattachedIndexes: grouped.unattachedIndexes.filter(matches),
+    }
+  }
   const handleNodeClick = (path: string) => {
     toggleSchema(connId, path)
     if (!expandedSchemas.has(buildTreeKey(connId, path)) && !treeItems[buildTreeKey(connId, path)]) {
@@ -377,13 +406,23 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
   const renderPgSchemaNode = (item: ObjectItem) => {
     const nodePath = item.name
     const childKey = buildTreeKey(connId, nodePath)
-    const expanded = expandedSchemas.has(childKey)
+    const filtering = tableNeedle !== ''
+    // A search opens every schema it looks in.
+    const expanded = filtering || expandedSchemas.has(childKey)
     const children = treeItems[childKey] || []
-    const visibleChildren = getVisibleChildren(children)
-    const groupedChildren = groupSchemaChildren(visibleChildren, treeVisibility.showTables)
+    const { visibleChildren, ...groupedChildren } = schemaContents(nodePath)
     const schemaLoading = expanded && Boolean(treeLoadingByKey[childKey])
     const schemaError = expanded ? treeErrorByKey[childKey] : null
     const schemaLoaded = treeLoadedByKey[childKey] ?? false
+    if (
+      filtering &&
+      schemaLoaded &&
+      !schemaError &&
+      groupedChildren.primaryItems.length === 0 &&
+      groupedChildren.unattachedIndexes.length === 0
+    ) {
+      return null
+    }
 
     return (
       <div key={item.name}>
@@ -425,8 +464,8 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
                 <ErrorBanner message={schemaError} onRetry={() => void fetchTree(connId, nodePath)} />
               </div>
             )}
-            {!schemaLoading && !schemaError && schemaLoaded && children.length === 0 && <EmptyState variant="no_tables" compact className="mt-2" />}
-            {!schemaLoading && !schemaError && schemaLoaded && children.length > 0 && visibleChildren.length === 0 && (
+            {!filtering && !schemaLoading && !schemaError && schemaLoaded && children.length === 0 && <EmptyState variant="no_tables" compact className="mt-2" />}
+            {!filtering && !schemaLoading && !schemaError && schemaLoaded && children.length > 0 && visibleChildren.length === 0 && (
               <EmptyState
                 variant="no_tables"
                 compact
@@ -599,6 +638,14 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
     )
   }
 
+  // Computed here, after getVisibleChildren: schemaContents reads it.
+  const tableMatches = tableNeedle
+    ? filteredRootItems.flatMap((item) => (item.type === 'schema' ? schemaContents(item.name).primaryItems : []))
+    : []
+  const tableSearchPending =
+    tableNeedle !== '' &&
+    filteredRootItems.some((item) => item.type === 'schema' && !treeLoadedByKey[buildTreeKey(connId, item.name)])
+
   const visibleKafkaTopics = isKafkaConnection
     ? rootItems.filter((item) => item.name.toLowerCase().includes(topicSearch.trim().toLowerCase()))
     : []
@@ -707,6 +754,38 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
 
   return (
     <>
+      {!isRedisConnection && (
+        <div className="relative mb-2">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={tableSearch}
+            onChange={(event) => setTableSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setTableSearch('')
+              } else if (event.key === 'Enter' && tableMatches.length > 0) {
+                // The exact name first, then one that starts with the text: "users"
+                // opens users, not segment_users above it.
+                const rank = (item: ObjectItem) => {
+                  const name = item.name.toLowerCase()
+                  return name === tableNeedle ? 0 : name.startsWith(tableNeedle) ? 1 : 2
+                }
+                const best = tableMatches.reduce((a, b) => (rank(b) < rank(a) ? b : a))
+                openTab(connId, `${best.schema}.${best.name}`, best.type as ObjectType, { anchorConnId })
+              }
+            }}
+            placeholder="Filter tables"
+            aria-label="Filter tables"
+            spellCheck={false}
+            className="h-8 w-full rounded-sm border border-border bg-background pl-7 pr-2 font-mono text-xs outline-none placeholder:text-muted-foreground focus:border-foreground/30"
+          />
+          {tableNeedle && !tableSearchPending && (
+            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[11px] tabular-nums text-muted-foreground">
+              {tableMatches.length}
+            </span>
+          )}
+        </div>
+      )}
       <div className="space-y-0.5">
         {isRedisConnection
           ? [
@@ -714,6 +793,14 @@ export function ObjectTree({ connId, anchorConnId }: ObjectTreeProps) {
               ...redisTree.keys.map((item) => renderRedisLeafItem(item)),
             ]
           : filteredRootItems.map((item) => renderPgSchemaNode(item))}
+        {!isRedisConnection && tableNeedle && !tableSearchPending && tableMatches.length === 0 && (
+          <EmptyState
+            variant="no_tables"
+            compact
+            title="No tables match"
+            description="Only the schemas turned on in the schema filter are searched."
+          />
+        )}
         {/* The root notice is suppressed while an open namespace is already
             showing the same sentence: two identical warnings a few rows apart
             read as two different problems. The namespace one is kept because it
