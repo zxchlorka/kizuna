@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
-import { AlertTriangle, ChevronDown, ChevronRight, ChevronsDown, Download, FileJson, Filter, Loader2, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronRight, ChevronsDown, Download, FileJson, Filter, Loader2, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { ControlBytesText } from '@/components/kafka/ControlBytesText'
 import { KafkaFormatBadge } from '@/components/kafka/KafkaFormatBadge'
 import { KafkaMessageDetail, messageEnvelope } from '@/components/kafka/KafkaMessageDetail'
@@ -7,7 +7,8 @@ import { KafkaMessageModal } from '@/components/kafka/KafkaMessageModal'
 import { JsonFieldPickerDialog } from '@/components/kafka/JsonFieldPickerDialog'
 import { KafkaFilterDialog } from '@/components/kafka/KafkaFilterDialog'
 import { emptyCondition } from '@/components/kafka/KafkaConditionRows'
-import { KafkaSeekControl, localInputToRfc3339 } from '@/components/kafka/KafkaSeekControl'
+import { KafkaSeekControl } from '@/components/kafka/KafkaSeekControl'
+import { describeConditions, describeScope } from '@/lib/kafkaSearchSummary'
 import { EmptyState } from '@/components/EmptyState'
 import {
   LINK_MENU_CAP,
@@ -38,6 +39,7 @@ import {
   activeConditions,
   filterLoadedMessages,
   MAX_SCAN_MATCHES,
+  seekIsSet,
   type KafkaDirection,
   type KafkaMatchCondition,
   type KafkaMatchMode,
@@ -128,8 +130,7 @@ const allPartitions = '__all__'
 const BLIND_SCAN_MESSAGES = 10_000_000
 
 export function seekIsBlind(topicMessages: number, seek: KafkaSeek): boolean {
-  const anchored = seek.offset.trim() !== '' || seek.timestamp.trim() !== ''
-  return !anchored && topicMessages >= BLIND_SCAN_MESSAGES
+  return !seekIsSet(seek) && topicMessages >= BLIND_SCAN_MESSAGES
 }
 
 /**
@@ -253,8 +254,14 @@ export function KafkaMessageBrowser({
   }
   // The draft the dialog edits. Applied only when Filter loaded or Search topic
   // runs, so opening the dialog and closing it changes nothing on screen.
-  const [conditions, setConditions] = useState<KafkaMatchCondition[]>([{ ...emptyCondition }])
-  const [mode, setMode] = useState<KafkaMatchMode>('and')
+  // Seeded from what the tab already applies: the view is keyed by tab, so a
+  // tab switch mounts it afresh and the draft starts from this tab's search.
+  const [conditions, setConditions] = useState<KafkaMatchCondition[]>(() =>
+    searchConditions.length > 0 ? searchConditions : filterActive ? filterConditions : [{ ...emptyCondition }]
+  )
+  const [mode, setMode] = useState<KafkaMatchMode>(() =>
+    searchConditions.length > 0 ? searchMode : filterActive ? filterMode : 'and'
+  )
   const [filterDialogOpen, setFilterDialogOpen] = useState(false)
   // Which condition the field picker is filling.
   const [pickerIndex, setPickerIndex] = useState(0)
@@ -266,8 +273,6 @@ export function KafkaMessageBrowser({
     inModal?: boolean
   } | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  // Optional anchor for the scan about to start; empty means "from the newest".
-  const [startFrom, setStartFrom] = useState('')
   // A scan that was cancelled, filled up on matches, or still has log ahead of
   // it did not answer the question in full, and the file has to say so.
   const scanComplete = !scanning && !deepScanning && !deepScanCanceled && !scanLimitReached && !scanPartial && !hasMore
@@ -544,42 +549,44 @@ export function KafkaMessageBrowser({
 
   return (
     <div className="relative space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">Partition</span>
-          <Select
-            value={partitionFilter === null ? allPartitions : String(partitionFilter)}
-            onValueChange={(value) => onPartitionChange(value === allPartitions ? null : Number.parseInt(value, 10))}
-          >
-            <SelectTrigger className="h-8 w-36 text-xs">
-              <SelectValue placeholder="All partitions" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={allPartitions}>All partitions</SelectItem>
-              {Array.from({ length: partitionCount }, (_, index) => (
-                <SelectItem key={index} value={String(index)} className="font-mono text-xs">
-                  Partition {index}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      {/* One line: what to read on the left, how to read it on the right. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          value={partitionFilter === null ? allPartitions : String(partitionFilter)}
+          onValueChange={(value) => onPartitionChange(value === allPartitions ? null : Number.parseInt(value, 10))}
+        >
+          <SelectTrigger className="h-8 w-36 text-xs" aria-label="Partition">
+            <SelectValue placeholder="All partitions" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={allPartitions}>All partitions</SelectItem>
+            {Array.from({ length: partitionCount }, (_, index) => (
+              <SelectItem key={index} value={String(index)} className="font-mono text-xs">
+                Partition {index}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+        <KafkaSeekControl
+          seek={seek}
+          partitionFilter={partitionFilter}
+          partitionsWindowed={partitionsWindowed}
+          partitionsTotal={partitionsTotal}
+          disabled={loading || scanning}
+          onApply={onSeekChange}
+        />
 
-          <KafkaSeekControl
-            seek={seek}
-            partitionFilter={partitionFilter}
-            partitionsWindowed={partitionsWindowed}
-            partitionsTotal={partitionsTotal}
-            disabled={loading || scanning}
-            onApply={onSeekChange}
-          />
-
-          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-
-          {/* Which end of the log to read from. Two states, so a segmented pair
-              keeps the current one visible without opening anything. */}
-          <div className="flex items-center rounded-md border border-border p-0.5" role="group" aria-label="Read order">
+        <div className="ml-auto flex items-center gap-2">
+          {loading && messages.length > 0 && (
+            <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              Refreshing…
+            </span>
+          )}
+          {/* Which end of the range paging starts from. Two states, so a
+              segmented pair keeps the current one visible. */}
+          <div className="flex h-8 items-center rounded-md border border-border p-0.5" role="group" aria-label="Read order">
             {(['newest', 'oldest'] as const).map((option) => (
               <button
                 key={option}
@@ -588,7 +595,7 @@ export function KafkaMessageBrowser({
                 disabled={loading || scanning}
                 onClick={() => onDirectionChange(option)}
                 className={cn(
-                  'rounded-sm px-2 py-0.5 text-xs transition-colors disabled:opacity-50',
+                  'h-6 rounded-sm px-2 text-xs transition-colors disabled:opacity-50',
                   direction === option ? 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -596,18 +603,6 @@ export function KafkaMessageBrowser({
               </button>
             ))}
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {loading && messages.length > 0 && (
-            <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />
-              Refreshing…
-            </span>
-          )}
-          <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onRefresh} disabled={loading || scanning}>
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            Refresh
-          </Button>
         </div>
       </div>
 
@@ -684,6 +679,18 @@ export function KafkaMessageBrowser({
           setPickerOpen(true)
         }}
       />
+
+      {/* What the table below is narrowed by, as applied — not the draft in
+          the dialog. Two tabs on two topics read differently at a glance. */}
+      {(searchActive || filterActive) && (
+        <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">
+          <span className="text-foreground">{searchActive ? 'Searching' : 'Filtering loaded'}</span>{' '}
+          {searchActive
+            ? describeConditions(searchConditions, searchMode)
+            : describeConditions(filterConditions, filterMode)}{' '}
+          · {describeScope(partitionFilter, seek, direction)}
+        </p>
+      )}
 
       {filterActive && (
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
@@ -1033,8 +1040,7 @@ export function KafkaMessageBrowser({
             <DialogTitle>Search the whole topic?</DialogTitle>
           </DialogHeader>
           <p className="text-xs text-muted-foreground">
-            Scans the topic on the server from newest to oldest, one budgeted step at a time, and shows matches as
-            they are found. Each step is a request that can take several seconds. Continue deeper with “Scan more”,
+            Scans the topic on the server one budgeted step at a time and shows matches as they are found. Each step is a request that can take several seconds. Continue deeper with “Scan more”,
             and cancel a running step anytime.
           </p>
 
@@ -1056,20 +1062,19 @@ export function KafkaMessageBrowser({
             </div>
           )}
 
-          {/* The anchor offered where the decision is made, rather than as a
-              separate errand in the toolbar. Setting it here also flips the
-              walk to run forwards: a time is the point you want to start FROM,
-              and searching backwards from it would leave the record behind. */}
-          <label className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
-            <span className="text-[11px]">Start from</span>
-            <input
-              type="datetime-local"
-              value={startFrom}
-              onChange={(event) => setStartFrom(event.target.value)}
-              className="h-8 rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-foreground/30"
-            />
-            <span>optional — leave empty to start at the newest records</span>
-          </label>
+          {/* What will run, read from the toolbar. The start point is set
+              there and only there, so the search never runs from a time other
+              than the one the toolbar shows. */}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-[11px]">
+            <dt className="text-muted-foreground">Match</dt>
+            <dd>{describeConditions(readyConditions, mode)}</dd>
+            <dt className="text-muted-foreground">Read</dt>
+            <dd>{describeScope(partitionFilter, seek, direction)}</dd>
+          </dl>
+          <p className="text-[11px] text-muted-foreground">
+            To read another part of the topic, cancel and set <span className="text-foreground">From</span> and{' '}
+            <span className="text-foreground">To</span> in the toolbar.
+          </p>
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmOpen(false)}>
@@ -1079,17 +1084,8 @@ export function KafkaMessageBrowser({
               type="button"
               size="sm"
               onClick={() => {
-                void (async () => {
-                  setConfirmOpen(false)
-                  const anchor = localInputToRfc3339(startFrom)
-                  if (anchor !== '') {
-                    // Awaited: the scan must start from the new anchor, and
-                    // firing both in the same tick races the seek that moves it.
-                    onDirectionChange('oldest')
-                    await onSeekChange({ offset: '', timestamp: anchor })
-                  }
-                  onSearchTopic(readyConditions, mode)
-                })()
+                setConfirmOpen(false)
+                onSearchTopic(readyConditions, mode)
               }}
             >
               Search topic

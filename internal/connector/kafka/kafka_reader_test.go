@@ -1175,7 +1175,7 @@ func TestSnapshotReadSkipsPartitionWhoseCursorIsAtStart(t *testing.T) {
 	}}
 	conn := &KafkaConnector{consume: fake}
 
-	res, frontierWindows, err := conn.snapshotRead(context.Background(), topic, []int32{0, 1}, starts, ends, directionNewest, nil, beforeOffsets, 100)
+	res, frontierWindows, err := conn.snapshotRead(context.Background(), topic, []int32{0, 1}, starts, ends, directionNewest, beforeOffsets, 100)
 	if err != nil {
 		t.Fatalf("snapshotRead: %v", err)
 	}
@@ -1267,7 +1267,7 @@ func TestSnapshotReadDoesNotAdvanceCursorPastRecordsWithheldFromPage(t *testing.
 	}}
 	conn := &KafkaConnector{consume: fake}
 
-	consumed, frontierWindows, err := conn.snapshotRead(context.Background(), topic, []int32{0, 1, 2}, starts, ends, directionNewest, nil, nil, limit)
+	consumed, frontierWindows, err := conn.snapshotRead(context.Background(), topic, []int32{0, 1, 2}, starts, ends, directionNewest, nil, limit)
 	if err != nil {
 		t.Fatalf("snapshotRead: %v", err)
 	}
@@ -1346,7 +1346,7 @@ func TestSnapshotReadLaterEmptyRoundCannotLeapfrogEarlierWithheldRecords(t *test
 	}}
 	conn := &KafkaConnector{consume: fake}
 
-	consumed, frontierWindows, err := conn.snapshotRead(context.Background(), topic, []int32{0, 1}, starts, ends, directionNewest, nil, nil, limit)
+	consumed, frontierWindows, err := conn.snapshotRead(context.Background(), topic, []int32{0, 1}, starts, ends, directionNewest, nil, limit)
 	if err != nil {
 		t.Fatalf("snapshotRead: %v", err)
 	}
@@ -1428,7 +1428,7 @@ func TestSnapshotReadPartialNeverReportsAllPartitionsCompleted(t *testing.T) {
 	defer cancel()
 
 	scoped := []int32{0, 1, 2}
-	res, _, err := conn.snapshotRead(ctx, topic, scoped, starts, ends, directionNewest, nil, nil, 100)
+	res, _, err := conn.snapshotRead(ctx, topic, scoped, starts, ends, directionNewest, nil, 100)
 	if err != nil {
 		t.Fatalf("snapshotRead: %v", err)
 	}
@@ -1492,7 +1492,7 @@ func TestSnapshotReadPartialAfterErroredRoundExcludesAttemptedPartitions(t *test
 	defer cancel()
 
 	scoped := []int32{0, 1, 2}
-	res, _, err := conn.snapshotRead(ctx, topic, scoped, starts, ends, directionNewest, nil, nil, 100)
+	res, _, err := conn.snapshotRead(ctx, topic, scoped, starts, ends, directionNewest, nil, 100)
 	if err != nil {
 		t.Fatalf("snapshotRead must return the earlier round's work as a partial page, not an error: %v", err)
 	}
@@ -2109,7 +2109,7 @@ func TestSnapshotReadOldestAnchorsAtPartitionStart(t *testing.T) {
 	ends := kadm.ListedOffsets{topic: {0: {Topic: topic, Partition: 0, Offset: 100}}}
 
 	_, frontierWindows, err := conn.snapshotRead(
-		context.Background(), topic, []int32{0}, starts, ends, directionOldest, nil, nil, 2,
+		context.Background(), topic, []int32{0}, starts, ends, directionOldest, nil, 2,
 	)
 	if err != nil {
 		t.Fatalf("snapshotRead: %v", err)
@@ -2171,7 +2171,7 @@ func TestSnapshotReadOldestWidensWithoutRereadingEarlierRounds(t *testing.T) {
 	}}
 
 	res, _, err := conn.snapshotRead(
-		context.Background(), topic, []int32{0, 1}, starts, ends, directionOldest, nil, nil, 5,
+		context.Background(), topic, []int32{0, 1}, starts, ends, directionOldest, nil, 5,
 	)
 	if err != nil {
 		t.Fatalf("snapshotRead: %v", err)
@@ -2195,13 +2195,13 @@ func TestSnapshotReadOldestWidensWithoutRereadingEarlierRounds(t *testing.T) {
 	}
 }
 
-// An offset seek applies to every scoped partition, and one number means a
+// An offset bound applies to every scoped partition, and one number means a
 // different position in each. Partitions whose range does not contain it must
 // resolve without inventing anything: a bound past the FAR end covers the whole
 // partition, a bound past the NEAR end leaves nothing and the partition is
 // skipped entirely. Kafka UI instead clamps to the nearest edge, which presents
 // that partition's edge as though it answered the query.
-func TestSnapshotReadOffsetSeekAcrossPartitionsSkipsOutOfRange(t *testing.T) {
+func TestSnapshotReadOffsetRangeAcrossPartitionsSkipsOutOfRange(t *testing.T) {
 	t.Parallel()
 
 	const topic = "orders"
@@ -2234,26 +2234,27 @@ func TestSnapshotReadOffsetSeekAcrossPartitionsSkipsOutOfRange(t *testing.T) {
 	tests := []struct {
 		name      string
 		direction readDirection
-		seekBound int64 // what resolveSeekBounds produces for offset 1500
+		floors    map[int32]int64 // what resolveSeekBounds produces for from_offset 1500
+		ceilings  map[int32]int64 // ... and for to_offset 1500
 		want      map[int32]partitionWindow
 	}{
 		{
-			// "everything at or below 1500": p0 is bounded mid-range, p1 has
-			// nothing that low, p2 is entirely below it so all of it qualifies.
-			name:      "newest",
+			// "to 1500": p0 is bounded mid-range, p1 has nothing that low, p2 is
+			// entirely below it so all of it qualifies.
+			name:      "to, newest first",
 			direction: directionNewest,
-			seekBound: 1501,
+			ceilings:  map[int32]int64{0: 1501, 1: 1501, 2: 1501},
 			want: map[int32]partitionWindow{
 				0: {from: 1000, upper: 1501},
 				2: {from: 100, upper: 500},
 			},
 		},
 		{
-			// "everything at or above 1500": p0 is bounded from 1500 up, p1 is
-			// entirely above it so all of it qualifies, p2 has nothing that high.
-			name:      "oldest",
+			// "from 1500": p0 is bounded from 1500 up, p1 is entirely above it so
+			// all of it qualifies, p2 has nothing that high.
+			name:      "from, oldest first",
 			direction: directionOldest,
-			seekBound: 1500,
+			floors:    map[int32]int64{0: 1500, 1: 1500, 2: 1500},
 			want: map[int32]partitionWindow{
 				0: {from: 1500, upper: 2000},
 				1: {from: 5000, upper: 6000},
@@ -2265,14 +2266,14 @@ func TestSnapshotReadOffsetSeekAcrossPartitionsSkipsOutOfRange(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			bounds := map[int32]int64{}
-			for _, id := range scoped {
-				bounds[id] = tc.seekBound
-			}
+			windows := rangeWindows(scoped, func(id int32) (int64, int64) {
+				return partitionOffsets(topic, id, starts, ends)
+			}, tc.floors, tc.ceilings)
+			narrowStarts, narrowEnds := narrowOffsets(topic, scoped, starts, ends, windows)
 
 			conn := &KafkaConnector{consume: emptyButComplete()}
 			_, frontierWindows, err := conn.snapshotRead(
-				context.Background(), topic, scoped, starts, ends, tc.direction, bounds, nil, 10,
+				context.Background(), topic, scoped, narrowStarts, narrowEnds, tc.direction, nil, 10,
 			)
 			if err != nil {
 				t.Fatalf("snapshotRead: %v", err)

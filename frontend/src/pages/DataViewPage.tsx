@@ -195,7 +195,10 @@ export default function DataViewPage() {
                   tabId={activeTab.id}
                 />
               ) : activeTab.objectType === 'kafka_topic' ? (
+                // Keyed by tab: two topic tabs side by side would otherwise
+                // share one instance and its unapplied filter draft.
                 <KafkaTopicView
+                  key={activeTab.id}
                   tabId={activeTab.id}
                   connId={activeTab.connId}
                   topic={activeTab.object}

@@ -15,6 +15,19 @@ describe('buildMessageFilters', () => {
     expect(filters.some((filter) => filter.column.endsWith('_offsets'))).toBe(false)
   })
 
+  it('sends each end of the range in its own form', () => {
+    const filters = buildMessageFilters(
+      null,
+      { offset: '', timestamp: '2026-03-01T12:00:00.000Z', toOffset: '900', toTimestamp: '' },
+      'newest',
+      null
+    )
+    expect(column(filters, 'from_timestamp')).toBe('2026-03-01T12:00:00.000Z')
+    expect(column(filters, 'to_offset')).toBe('900')
+    expect(column(filters, 'from_offset')).toBeUndefined()
+    expect(column(filters, 'to_timestamp')).toBeUndefined()
+  })
+
   it('leaves newest and an empty seek out', () => {
     expect(buildMessageFilters(null, { offset: '', timestamp: '' }, 'newest', null)).toEqual([])
   })

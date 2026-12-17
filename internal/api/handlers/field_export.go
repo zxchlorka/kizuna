@@ -183,12 +183,21 @@ const fieldPreviewRows = 5
 
 var errPreviewFull = errors.New("preview has its rows")
 
+// fieldPreviewBudget is how long the preview reads before it answers with the
+// rows it has. A rare condition on a large topic can need minutes to find five
+// rows, and the dialog must not sit on a spinner for that.
+const fieldPreviewBudget = 4 * time.Second
+
+// previewPartialHeader marks a preview cut by the budget: the file may still
+// have rows the preview did not reach.
+const previewPartialHeader = "X-Kizuna-Preview-Partial"
+
 // PreviewFields answers with the start of the file ExportFields would write for
 // the same query: the header and the first fieldPreviewRows rows, as CSV. It
 // runs the same exporter and the same CSV writer, so the preview is the file.
-// It is not a download and does not show in the export panel. A rare filter can
-// make it read far into the topic; the dialog cancels it by dropping the
-// request, which cancels the read.
+// It is not a download and does not show in the export panel. It reads for at
+// most the preview budget and then answers with what it has, marked partial;
+// the dialog also cancels it by dropping the request.
 func (h *DataHandler) PreviewFields(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	object, err := url.PathUnescape(chi.URLParam(r, "name"))
@@ -220,11 +229,18 @@ func (h *DataHandler) PreviewFields(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Writes to a bytes.Buffer cannot fail; csv.Writer reports none here.
+	budget := h.previewBudget
+	if budget == 0 {
+		budget = fieldPreviewBudget
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), budget)
+	defer cancel()
+
 	var buf bytes.Buffer
 	out := csv.NewWriter(&buf)
 	_ = out.Write(fields)
 	rows := 0
-	err = exporter.ExportFields(r.Context(), object, fields, filters, decoder, func(cells []string) error {
+	err = exporter.ExportFields(ctx, object, fields, filters, decoder, func(cells []string) error {
 		_ = out.Write(cells)
 		rows++
 		if rows >= fieldPreviewRows {
@@ -232,11 +248,17 @@ func (h *DataHandler) PreviewFields(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	}, nil)
-	if err != nil && !errors.Is(err, errPreviewFull) {
+	// The connector rewraps a context error, so the budget is read off ctx: it
+	// ran out while the request itself is still alive.
+	partial := err != nil && ctx.Err() != nil && r.Context().Err() == nil
+	if err != nil && !errors.Is(err, errPreviewFull) && !partial {
 		writeConnectorError(w, err)
 		return
 	}
 	out.Flush()
+	if partial {
+		w.Header().Set(previewPartialHeader, "1")
+	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(buf.Bytes())

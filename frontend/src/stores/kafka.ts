@@ -40,10 +40,12 @@ interface KafkaTopicTabState {
   // Which end of the log this tab reads from and which way it pages.
   direction: KafkaDirection
   partitionFilter: number | null
-  // Browse anchor — see KafkaSeek. Persisted on the tab so Refresh and
-  // "Load older" keep reading from the same starting point.
+  // Read range — see KafkaSeek. Persisted on the tab so Refresh and
+  // "Load older" keep reading inside the same range.
   seekOffset: string
   seekTimestamp: string
+  seekToOffset: string
+  seekToTimestamp: string
 
   // "Filter loaded" — a pure client-side predicate over the already-loaded raw
   // `messages`, run in the browser with zero network requests. It never touches
@@ -163,23 +165,30 @@ function readCursor(
   return (direction === 'oldest' ? meta?.next_after_offsets : meta?.next_before_offsets) ?? null
 }
 
-// Where a browse starts reading, the reader's equivalent of Kafka UI's "Seek
-// Type". Both forms name the first message a page may show, and the reader
-// continues from there in the tab's direction. A seek is orthogonal to the field
+// The part of the log a tab reads, the reader's equivalent of Kafka UI's "Seek
+// Type". From is an inclusive floor and To an inclusive ceiling; each is an
+// offset or a time and each is optional. The tab's direction only decides
+// which end of the range paging starts from. A range is orthogonal to the field
 // search: it narrows WHICH PART of the log is read, the search narrows WHICH of
 // those messages are shown, and the two combine.
 export interface KafkaSeek {
-  // Raw user input, '' when unset. Only meaningful with a single partition
-  // selected; the backend rejects it otherwise, because offsets are not
-  // comparable across partitions.
+  // Raw user input, '' when unset. Applies to every scoped partition; offsets
+  // are per-partition, so the backend reports how many partitions it hit.
   offset: string
   // RFC3339, '' when unset. Resolves independently inside each partition, so it
   // works at any partition scope.
   timestamp: string
+  // The upper bound, in the same two forms. Optional so a From-only value
+  // written before To existed keeps its meaning.
+  toOffset?: string
+  toTimestamp?: string
 }
 
-function seekIsSet(seek: KafkaSeek | null | undefined): seek is KafkaSeek {
-  return Boolean(seek && (seek.offset.trim() !== '' || seek.timestamp.trim() !== ''))
+export function seekIsSet(seek: KafkaSeek | null | undefined): seek is KafkaSeek {
+  return Boolean(
+    seek &&
+      [seek.offset, seek.timestamp, seek.toOffset ?? '', seek.toTimestamp ?? ''].some((part) => part.trim() !== '')
+  )
 }
 
 // Tolerates a tab that predates these fields: ensureState only fills defaults
@@ -189,8 +198,18 @@ function directionOf(tab: { direction?: KafkaDirection }): KafkaDirection {
   return tab.direction ?? 'newest'
 }
 
-function seekOf(tab: { seekOffset?: string; seekTimestamp?: string }): KafkaSeek | null {
-  const seek = { offset: tab.seekOffset ?? '', timestamp: tab.seekTimestamp ?? '' }
+function seekOf(tab: {
+  seekOffset?: string
+  seekTimestamp?: string
+  seekToOffset?: string
+  seekToTimestamp?: string
+}): KafkaSeek | null {
+  const seek = {
+    offset: tab.seekOffset ?? '',
+    timestamp: tab.seekTimestamp ?? '',
+    toOffset: tab.seekToOffset ?? '',
+    toTimestamp: tab.seekToTimestamp ?? '',
+  }
   return seekIsSet(seek) ? seek : null
 }
 
@@ -266,6 +285,8 @@ function defaultTabState(): KafkaTopicTabState {
     partitionFilter: null,
     seekOffset: '',
     seekTimestamp: '',
+    seekToOffset: '',
+    seekToTimestamp: '',
     filterConditions: [],
     filterMode: 'and',
     filterActive: false,
@@ -515,15 +536,20 @@ export function buildMessageFilters(
   if (direction === 'oldest') {
     filters.push({ column: 'order', op: 'eq', value: 'oldest' })
   }
-  // Sent alongside before_offsets rather than instead of it: the seek fixes
-  // where paging starts, the cursor tracks how far down it has walked, and the
-  // backend takes whichever bound is tighter.
+  // Sent alongside the pagination cursor rather than instead of it: the range
+  // fixes which part of the log is read, the cursor tracks how far paging has
+  // walked inside it.
   if (seekIsSet(seek)) {
-    if (seek.offset.trim() !== '') {
-      filters.push({ column: 'from_offset', op: 'eq', value: seek.offset.trim() })
-    }
-    if (seek.timestamp.trim() !== '') {
-      filters.push({ column: 'from_timestamp', op: 'eq', value: seek.timestamp.trim() })
+    const bounds: [string, string | undefined][] = [
+      ['from_offset', seek.offset],
+      ['from_timestamp', seek.timestamp],
+      ['to_offset', seek.toOffset],
+      ['to_timestamp', seek.toTimestamp],
+    ]
+    for (const [column, value] of bounds) {
+      if (value && value.trim() !== '') {
+        filters.push({ column, op: 'eq', value: value.trim() })
+      }
     }
   }
   if (search) {
@@ -1045,6 +1071,8 @@ export const useKafkaStore = create<KafkaStore>((set, get) => {
             ...ensureState(state.tabs, tabId),
             seekOffset: seek.offset,
             seekTimestamp: seek.timestamp,
+            seekToOffset: seek.toOffset ?? '',
+            seekToTimestamp: seek.toTimestamp ?? '',
             messages: [],
             nextCursor: null,
             hasMore: false,
