@@ -634,7 +634,7 @@ function fieldsCsvUrl(
   return `/api/connections/${connId}/objects/${encodeURIComponent(topic)}/${file}?${params.toString()}`
 }
 
-async function requestMessages(
+export async function requestMessages(
   connId: string,
   topic: string,
   partition: number | null,

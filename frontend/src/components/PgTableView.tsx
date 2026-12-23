@@ -15,6 +15,7 @@ import { FkBreadcrumb } from '@/components/Navigation/FkBreadcrumb'
 import { CreateLinkDialog } from '@/components/links/CreateLinkDialog'
 import type { MenuPoint } from '@/components/links/LinkedValue'
 import { useFollowLinks } from '@/components/links/useFollowLinks'
+import { InvestigateMenuItem } from '@/components/investigate/InvestigateMenuItem'
 import { LinkEnd, LinkRoute } from '@/components/links/LinkEnd'
 import {
   LINK_MENU_CAP,
@@ -1249,6 +1250,13 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
           {/* What else the connection is wired to belongs to the connection,
               not to this row: the full list sits beside Overview. */}
           <FloatingMenuSeparator />
+          {linkMenu.column && (
+            <InvestigateMenuItem
+              place={{ connId, kind: 'postgres', scope: object, field: linkMenu.column }}
+              value={extractPgColumn(columns, linkMenu.row, linkMenu.column)}
+              onPick={() => setLinkMenu(null)}
+            />
+          )}
           <FloatingMenuItem
             onClick={() => {
               setCreateLinkFrom({ row: linkMenu.row, column: linkMenu.column })

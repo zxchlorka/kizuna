@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import ConnectionListPage from '@/pages/ConnectionListPage'
 import DataViewPage from '@/pages/DataViewPage'
+import InvestigatePage from '@/pages/InvestigatePage'
 import SettingsPage from '@/pages/SettingsPage'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
@@ -43,6 +44,7 @@ export default function App() {
       <ErrorBoundary resetKey={location.pathname}>
         <Routes>
           <Route path="/" element={<ConnectionListPage />} />
+          <Route path="/investigate" element={<InvestigatePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/connections/:id" element={<DataViewPage />} />
         </Routes>

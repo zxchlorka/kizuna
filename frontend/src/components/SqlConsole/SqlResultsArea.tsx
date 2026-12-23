@@ -12,9 +12,9 @@ import { useFollowLinks } from '@/components/links/useFollowLinks'
 import { linkedFields } from '@/lib/links'
 import { useOpenLinkTarget } from '@/hooks/useOpenLink'
 import type { SqlResultItem } from '@/stores/sqlConsole'
-import { cn } from '@/lib/utils'
 import { LinkEnd } from '@/components/links/LinkEnd'
-import { getPostgresTypeBadge } from '@/lib/postgresTypes'
+import { TypeBadge } from '@/components/TypeBadge'
+import { InvestigateMenuItem } from '@/components/investigate/InvestigateMenuItem'
 import { clipboardFailureMessage, writeClipboardText } from '@/lib/clipboard'
 import { buildCSV, buildJSON, buildTSV, copySingleCellText, downloadTextFile, timestampForFilename, type ExportColumn } from '@/lib/tableExport'
 import { useLinksStore } from '@/stores/links'
@@ -43,19 +43,6 @@ function compareValues(left: unknown, right: unknown): number {
   const leftString = renderValue(left)
   const rightString = renderValue(right)
   return leftString.localeCompare(rightString, undefined, { numeric: true, sensitivity: 'base' })
-}
-
-function TypeBadge({ typeName }: { typeName: string }) {
-  const badge = getPostgresTypeBadge(typeName)
-
-  return (
-    <span
-      className={cn('inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 text-[11px] font-medium lowercase', badge.className)}
-      title={badge.title}
-    >
-      {badge.label}
-    </span>
-  )
 }
 
 export function SqlResultsArea({ results, activeResultId, onSelectResult, connId }: SqlResultsAreaProps) {
@@ -125,6 +112,7 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
     [activeExecuteResult, links, connId]
   )
   const clickedSource = rowMenu?.columnIndex !== undefined ? columnSources[rowMenu.columnIndex] : null
+  const clickedValue = rowMenu?.columnIndex !== undefined ? rowMenu.row[rowMenu.columnIndex] : null
 
   // A link belongs to a table, not to a query: the dialog gets the columns of
   // the clicked cell's table, under their names in that table.
@@ -421,6 +409,13 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
                   return items
                 })()}
                 <FloatingMenuSeparator />
+                {clickedSource && (
+                  <InvestigateMenuItem
+                    place={{ connId, kind: 'postgres', scope: clickedSource.table, field: clickedSource.column }}
+                    value={clickedValue === null || clickedValue === undefined ? null : renderValue(clickedValue)}
+                    onPick={() => setRowMenu(null)}
+                  />
+                )}
                 {clickedSource ? (
                   <FloatingMenuItem
                     onClick={() => {
