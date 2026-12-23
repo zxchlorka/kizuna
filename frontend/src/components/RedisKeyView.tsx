@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Binary, Braces, Copy as CopyIcon, GitCompare, KeyRound, Link2, Lock, PenLine, RefreshCw, TimerReset, Trash2 } from 'lucide-react'
+import { Binary, Braces, Copy as CopyIcon, GitCompare, KeyRound, Link2, Lock, PenLine, RefreshCw, ScanSearch, TimerReset, Trash2 } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorBanner } from '@/components/ErrorBanner'
 import { LoadingSkeleton } from '@/components/LoadingSkeleton'
@@ -34,6 +34,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { CreateLinkDialog } from '@/components/links/CreateLinkDialog'
 import { LinkEnd, LinkRoute } from '@/components/links/LinkEnd'
+import { useInvestigate } from '@/hooks/useInvestigate'
+import { placesOfKey } from '@/lib/investigate'
 import { LINK_MENU_CAP, LinkPickerDialog, type LinkPickerItem } from '@/components/links/LinkPickerDialog'
 
 // Chips are a glance at where a key leads, not the list of everywhere it does —
@@ -239,6 +241,8 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
     void fetchLinks().catch(() => undefined)
   }, [fetchLinks])
 
+  const investigate = useInvestigate()
+  const keyIds = useMemo(() => placesOfKey(links, connId, object), [links, connId, object])
   const keyLinks = useMemo(() => keyLevelRedisLinks(links, connId, object), [links, connId, object])
   // Links that read the value rather than the key name. They belong on a click
   // into the value: the header menu could already follow them, but nothing on
@@ -867,6 +871,18 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                       reverseLinks.length > 0 ||
                       perElementLinks.length > 0 ||
                       inboundOnlyLinks.length > 0) && <DropdownMenuSeparator />}
+                    {keyIds.map(({ place, value }) => (
+                      <DropdownMenuItem
+                        key={place.scope}
+                        className="gap-2 text-xs"
+                        onClick={() => investigate(place, value)}
+                      >
+                        <ScanSearch className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="min-w-0 truncate">
+                          Investigate <span className="font-mono">{value}</span>
+                        </span>
+                      </DropdownMenuItem>
+                    ))}
                     <DropdownMenuItem className="text-xs" onClick={() => setCreateLinkOpen(true)}>
                       + Create link…
                     </DropdownMenuItem>

@@ -17,6 +17,7 @@ import {
   type LinkPickerItem,
 } from '@/components/links/LinkPickerDialog'
 import { LinkedValue, type MenuPoint } from '@/components/links/LinkedValue'
+import { InvestigateMenuItem } from '@/components/investigate/InvestigateMenuItem'
 import { LinkEnd, LinkRoute } from '@/components/links/LinkEnd'
 import { ErrorBanner } from '@/components/ErrorBanner'
 import { Button } from '@/components/ui/button'
@@ -478,6 +479,11 @@ export function KafkaMessageBrowser({
           </FloatingMenuItem>
         ))}
         <FloatingMenuSeparator />
+        <InvestigateMenuItem
+          place={{ connId, kind: 'kafka', scope: topic, field: field.path }}
+          value={field.value}
+          onPick={done}
+        />
         <FloatingMenuItem
           onClick={() => {
             onCreateLink(open.message, field)

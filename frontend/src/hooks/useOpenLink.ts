@@ -43,7 +43,8 @@ function sourceEndpoint(link: LinkRecord): LinkEndpoint {
   }
 }
 
-function useOpenLinkEnd(resolve: (link: LinkRecord) => LinkEndpoint) {
+/** Opens one place, narrowed to a value, as a normal tab. */
+export function useOpenPlace() {
   const navigate = useNavigate()
   const openTab = useWorkspaceStore((state) => state.openTab)
   const openTabWithFilter = useWorkspaceStore((state) => state.openTabWithFilter)
@@ -55,8 +56,7 @@ function useOpenLinkEnd(resolve: (link: LinkRecord) => LinkEndpoint) {
 
   return useCallback(
     // origin: the message the link was followed from, so its tab can lead back.
-    (link: LinkRecord, value: string, origin?: KafkaEventRef) => {
-      const end = resolve(link)
+    (end: LinkEndpoint, value: string, origin?: KafkaEventRef) => {
       const go = () => {
         setActiveTabOrigin(origin)
         openConnection(end.connId)
@@ -91,7 +91,15 @@ function useOpenLinkEnd(resolve: (link: LinkRecord) => LinkEndpoint) {
         { field: end.field, value, op: 'eq' },
       ])
     },
-    [resolve, navigate, openTab, openTabWithFilter, openConnection, setActiveTabOrigin, resolveObjectType, searchWholeTopic, pushToast]
+    [navigate, openTab, openTabWithFilter, openConnection, setActiveTabOrigin, resolveObjectType, searchWholeTopic, pushToast]
+  )
+}
+
+function useOpenLinkEnd(resolve: (link: LinkRecord) => LinkEndpoint) {
+  const openPlace = useOpenPlace()
+  return useCallback(
+    (link: LinkRecord, value: string, origin?: KafkaEventRef) => openPlace(resolve(link), value, origin),
+    [resolve, openPlace]
   )
 }
 

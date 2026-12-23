@@ -1,9 +1,11 @@
 import { useNavigate } from 'react-router-dom'
-import { LayoutGrid, Plus, X } from 'lucide-react'
+import { LayoutGrid, Plus, ScanSearch, X } from 'lucide-react'
 import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
 import { connectionKind } from '@/lib/connectionKind'
 import { confirmCloseConsoles } from '@/lib/sqlSessions'
 import { cn } from '@/lib/utils'
+import { investigationPath, placeText } from '@/lib/investigate'
+import { useInvestigationStore } from '@/stores/investigation'
 import { useConnectionStore } from '@/stores/connections'
 import { tabPageId, useWorkspaceStore } from '@/stores/workspace'
 import { findConnection } from '@/lib/databaseConnection'
@@ -11,12 +13,16 @@ import { findConnection } from '@/lib/databaseConnection'
 interface ConnectionChipsProps {
   // Undefined on the connection list, which then shows as the active tab.
   activeId?: string
+  // The investigation is on screen, which is a tab of its own.
+  investigating?: boolean
 }
 
-export function ConnectionChips({ activeId }: ConnectionChipsProps) {
+export function ConnectionChips({ activeId, investigating = false }: ConnectionChipsProps) {
   const navigate = useNavigate()
   const connections = useConnectionStore((state) => state.connections)
   const openConnectionIds = useWorkspaceStore((state) => state.openConnectionIds)
+  const query = useInvestigationStore((state) => state.query)
+  const closeInvestigation = useInvestigationStore((state) => state.close)
   const closeConnection = useWorkspaceStore((state) => state.closeConnection)
 
   // Only render chips for connections that still exist (a deleted connection's
@@ -42,11 +48,17 @@ export function ConnectionChips({ activeId }: ConnectionChipsProps) {
     }
   }
 
+  const leaveTo = (left: typeof chips) => navigate(left.length > 0 ? `/connections/${left[left.length - 1].id}` : '/')
+  const handleCloseInvestigation = () => {
+    closeInvestigation()
+    if (investigating) leaveTo(chips)
+  }
+
   // The connection list itself is a tab here, as a browser's new-tab page is:
   // "+" and Back both land on it, and the open connections stay in the strip.
-  const onHome = activeId === undefined
+  const onHome = activeId === undefined && !investigating
   // Nothing open: the list is the whole app, not one tab among others.
-  if (onHome && chips.length === 0) {
+  if (onHome && chips.length === 0 && !query) {
     return null
   }
 
@@ -91,6 +103,41 @@ export function ConnectionChips({ activeId }: ConnectionChipsProps) {
         )
       })}
 
+      {query && (
+        <div
+          onMouseDown={(event) => {
+            if (event.button === 1) event.preventDefault()
+          }}
+          onAuxClick={(event) => {
+            if (event.button === 1) handleCloseInvestigation()
+          }}
+          className={cn(
+            'group flex shrink-0 items-center gap-1.5 rounded-sm border px-2 py-1 font-mono text-xs',
+            investigating
+              ? 'border-border bg-secondary text-foreground'
+              : 'border-border bg-background text-muted-foreground hover:text-foreground'
+          )}
+        >
+          <button
+            type="button"
+            className="flex items-center gap-1.5"
+            title={`Investigate ${placeText(query.start)} = ${query.value}`}
+            onClick={() => navigate(investigationPath(query))}
+          >
+            <ScanSearch className="h-3.5 w-3.5" />
+            <span className="max-w-40 truncate">{query.value}</span>
+          </button>
+          <button
+            type="button"
+            aria-label="Close the investigation"
+            className="rounded-sm p-0.5 text-muted-foreground opacity-60 hover:bg-muted hover:text-destructive group-hover:opacity-100"
+            onClick={handleCloseInvestigation}
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+
       {onHome ? (
         <div className="group flex shrink-0 items-center gap-1.5 rounded-sm border border-border bg-secondary px-2 py-1 text-xs text-foreground">
           <LayoutGrid className="h-3.5 w-3.5 text-muted-foreground" />
@@ -99,7 +146,7 @@ export function ConnectionChips({ activeId }: ConnectionChipsProps) {
             type="button"
             aria-label="Close the connection list"
             className="rounded-sm p-0.5 text-muted-foreground opacity-60 hover:bg-muted hover:text-foreground group-hover:opacity-100"
-            onClick={() => navigate(`/connections/${chips[chips.length - 1].id}`)}
+            onClick={() => (query && chips.length === 0 ? navigate(investigationPath(query)) : leaveTo(chips))}
           >
             <X className="h-3 w-3" />
           </button>
