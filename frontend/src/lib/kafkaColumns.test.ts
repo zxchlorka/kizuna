@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnLabel, columnValues, formatLeaves, isJsonFormat, NO_VALUE } from '@/lib/kafkaColumns'
+import { cellValues, columnLabel, columnValues, formatLeaves, isJsonFormat, NO_VALUE } from '@/lib/kafkaColumns'
 
 // The shape from events_v2: two kinds of message in one topic, one carrying
 // src.event_data.cp and the other src.event_data.events[].
@@ -86,5 +86,18 @@ describe('columnLabel', () => {
 describe('isJsonFormat', () => {
   it('treats JSON and decoded protobuf alike, nothing else', () => {
     expect(['json', 'protobuf', 'text', 'binary', 'empty', ''].map(isJsonFormat)).toEqual([true, true, false, false, false, false])
+  })
+})
+
+describe('cellValues', () => {
+  it('gives every distinct value, past the two the cell shows', () => {
+    const value = '{"items":[{"id":7},{"id":9},{"id":7},{"id":9007199254740993}]}'
+    expect(cellValues(value, 'json', 'items[].id')).toEqual(['7', '9', '9007199254740993'])
+  })
+
+  it('gives nothing for null, a missing path or a payload that is not JSON', () => {
+    expect(cellValues('{"id":null}', 'json', 'id')).toEqual([])
+    expect(cellValues('{"id":1}', 'json', 'user.id')).toEqual([])
+    expect(cellValues('id=1', 'text', 'id')).toEqual([])
   })
 })

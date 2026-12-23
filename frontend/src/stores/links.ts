@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { fetchWithTimeout, throwOnApiError } from '@/lib/http'
+import { groupByTarget } from '@/lib/links'
 import type { LinkInput, LinkRecord } from '@/types/api'
 
 interface LinksStore {
@@ -21,7 +22,7 @@ export const useLinksStore = create<LinksStore>((set, get) => ({
     const res = await fetchWithTimeout('/api/links')
     await throwOnApiError(res)
     const links = (await res.json()) as LinkRecord[]
-    set({ links: links ?? [], loaded: true })
+    set({ links: groupByTarget(links ?? []), loaded: true })
   },
 
   create: async (input: LinkInput) => {
@@ -32,7 +33,7 @@ export const useLinksStore = create<LinksStore>((set, get) => ({
     })
     await throwOnApiError(res)
     const link = (await res.json()) as LinkRecord
-    set({ links: [...get().links, link] })
+    set({ links: groupByTarget([...get().links, link]) })
     return link
   },
 
@@ -44,7 +45,7 @@ export const useLinksStore = create<LinksStore>((set, get) => ({
     })
     await throwOnApiError(res)
     const updated = (await res.json()) as LinkRecord
-    set({ links: get().links.map((link) => (link.id === id ? updated : link)) })
+    set({ links: groupByTarget(get().links.map((link) => (link.id === id ? updated : link))) })
     return updated
   },
 

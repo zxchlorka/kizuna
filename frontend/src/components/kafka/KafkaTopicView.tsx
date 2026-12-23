@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Download, FileCode2, Layers, Lock, MessagesSquare, RefreshCw, Send, SlidersHorizontal, Users } from 'lucide-react'
 import { KafkaConsumerGroups } from '@/components/kafka/KafkaConsumerGroups'
 import { KafkaResetOffsetsDialog } from '@/components/kafka/KafkaResetOffsetsDialog'
@@ -79,13 +79,6 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
   const clearSearch = useKafkaStore((state) => state.clearSearch)
   const fetchLinks = useLinksStore((state) => state.fetch)
   const links = useLinksStore((state) => state.links)
-  const connections = useConnectionStore((state) => state.connections)
-  // Both ends of a link are named: the far end is usually a different
-  // connection, and the summary is otherwise ambiguous between servers.
-  const connectionName = useCallback(
-    (id: string) => findConnection(connections, id)?.name ?? id,
-    [connections]
-  )
   const openLinkTarget = useOpenLinkTarget()
   const openLinkSource = useOpenLinkSource()
   const [createLinkOpen, setCreateLinkOpen] = useState(false)
@@ -352,7 +345,7 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
             inboundOnlyLinks={inboundOnlyLinks}
             otherConnectionLinks={otherConnectionLinks}
             allConnectionLinks={allConnectionLinks}
-            connectionName={connectionName}
+            connId={connId}
           />
         )}
 

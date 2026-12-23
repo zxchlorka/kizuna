@@ -50,13 +50,30 @@ export function columnValues(value: string, format: string, paths: string[]): st
   }
 
   return paths.map((path) => {
-    const segments = parsePath(path)
-    if (segments.length === 0) {
-      return NO_VALUE
-    }
-    const leaves = traverse(parsed, segments).filter((leaf) => leaf !== null && typeof leaf !== 'object')
-    return formatLeaves(leaves.map(leafText))
+    return formatLeaves(scalarsAt(parsed, path))
   })
+}
+
+function scalarsAt(parsed: unknown, path: string): string[] {
+  const segments = parsePath(path)
+  if (segments.length === 0) {
+    return []
+  }
+  return traverse(parsed, segments)
+    .filter((leaf) => leaf !== null && typeof leaf !== 'object')
+    .map(leafText)
+}
+
+/** Every distinct value behind one cell, where the cell itself shows only the first two. */
+export function cellValues(value: string, format: string, path: string): string[] {
+  if (!isJsonFormat(format)) {
+    return []
+  }
+  try {
+    return [...new Set(scalarsAt(parseJsonLossless(value), path))]
+  } catch {
+    return []
+  }
 }
 
 /**
