@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
 import { Sidebar } from '@/components/Sidebar'
 import { TabBar } from '@/components/TabBar'
+import { LinkOriginBar } from '@/components/links/LinkOriginBar'
 import { ConnectionChips } from '@/components/ConnectionChips'
 import { EmptyState } from '@/components/EmptyState'
 import { ProductionBanner } from '@/components/ProductionBanner'
@@ -180,6 +181,7 @@ export default function DataViewPage() {
             </div>
           )}
           <TabBar connId={id} />
+          {activeTab?.kind === 'object' && activeTab.origin && <LinkOriginBar origin={activeTab.origin} />}
 
           <div className="flex flex-1 overflow-hidden">
             {activeTab ? (

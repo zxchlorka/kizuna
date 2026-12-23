@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SortingState } from '@tanstack/react-table'
+import { useNavigate } from 'react-router-dom'
 import { Trash2, X } from 'lucide-react'
 import { AddColumnForm } from '@/components/DDL/AddColumnForm'
 import { CreateIndexForm } from '@/components/DDL/CreateIndexForm'
@@ -12,6 +13,8 @@ import { ErrorBanner } from '@/components/ErrorBanner'
 import { LoadingSkeleton } from '@/components/LoadingSkeleton'
 import { FkBreadcrumb } from '@/components/Navigation/FkBreadcrumb'
 import { CreateLinkDialog } from '@/components/links/CreateLinkDialog'
+import type { MenuPoint } from '@/components/links/LinkedValue'
+import { useFollowLinks } from '@/components/links/useFollowLinks'
 import { LinkEnd, LinkRoute } from '@/components/links/LinkEnd'
 import {
   LINK_MENU_CAP,
@@ -31,6 +34,7 @@ import { useOpenLinkSource, useOpenLinkTarget } from '@/hooks/useOpenLink'
 import {
   canReverse,
   extractPgColumn,
+  linkedFields,
 } from '@/lib/links'
 import { classifyDataLoadError } from '@/lib/data-load-errors'
 import { clipboardFailureMessage, writeClipboardText } from '@/lib/clipboard'
@@ -54,7 +58,7 @@ import {
 } from '@/lib/table'
 import { useDataStore } from '@/stores/data'
 import { useToastStore } from '@/stores/toast'
-import { useWorkspaceStore } from '@/stores/workspace'
+import { tabPageId, useWorkspaceStore } from '@/stores/workspace'
 import type { ColumnMeta, FKRef, FilterExpr, LinkRecord, TableRow } from '@/types/api'
 import type { RowIdentity } from '@/types/table'
 import { findConnection } from '@/lib/databaseConnection'
@@ -127,6 +131,7 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
   const openTabWithFilter = useWorkspaceStore((state) => state.openTabWithFilter)
   const clearObjectTabFilterState = useWorkspaceStore((state) => state.clearObjectTabFilterState)
   const goBackFromTab = useWorkspaceStore((state) => state.goBackFromTab)
+  const navigate = useNavigate()
   const pushToast = useToastStore((state) => state.push)
   const links = useLinksStore((state) => state.links)
   const fetchLinks = useLinksStore((state) => state.fetch)
@@ -177,6 +182,7 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
   )
 
   const openLinkSource = useOpenLinkSource()
+  const { follow: followLinks, menu: followMenu } = useFollowLinks()
   const reverseLinks = useMemo(
     () =>
       links.filter(
@@ -429,6 +435,20 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
     [connId, openTabWithFilter, schemaName]
   )
 
+  const linkedColumns = useMemo(() => linkedFields(tableLinks, reverseLinks), [tableLinks, reverseLinks])
+  const handleFollowLinks = useCallback(
+    (row: TableRow, column: string, at: MenuPoint) => {
+      const value = extractPgColumn([], row, column)
+      if (value === null) return
+      const steps = [
+        ...tableLinks.filter((link) => link.source_field === column).map((link) => ({ link, end: 'target' as const })),
+        ...reverseLinks.filter((link) => link.column === column).map((link) => ({ link, end: 'source' as const })),
+      ]
+      followLinks(steps, column, value, at)
+    },
+    [tableLinks, reverseLinks, followLinks]
+  )
+
   const handleClearFilters = useCallback(() => {
     clearObjectTabFilterState(tabId)
     setOpts(tabId, { filters: [], offset: 0 })
@@ -437,7 +457,11 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
 
   const handleNavigateBack = useCallback(() => {
     goBackFromTab(tabId)
-  }, [goBackFromTab, tabId])
+    // The tab a link was followed from may belong to another connection's page.
+    const { tabs, activeTabId } = useWorkspaceStore.getState()
+    const previous = tabs.find((tab) => tab.id === activeTabId)
+    if (previous) navigate(`/connections/${tabPageId(previous)}`)
+  }, [goBackFromTab, navigate, tabId])
 
   const handleNavigateReferencedBy = useCallback(
     (reference: FKRef, value: unknown) => {
@@ -885,7 +909,8 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <FkBreadcrumb
-        items={activeTab?.navigationTrail ?? []}
+        // A tab opened from a Kafka message has its own way back, above.
+        items={activeTab?.origin ? [] : (activeTab?.navigationTrail ?? [])}
         onBack={handleNavigateBack}
       />
 
@@ -976,6 +1001,8 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
             getDraftValue={getDraftValue}
             isDirtyCell={isDirtyCell}
             onNavigateToFk={handleNavigateToFk}
+            linkedColumns={linkedColumns}
+            onFollowLinks={handleFollowLinks}
             onCellContextMenu={(row, columnName, value, event) => {
               event.preventDefault()
               setLinkMenu({ x: event.clientX, y: event.clientY, row, column: columnName, value })
@@ -1120,6 +1147,8 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
           if (!next) setRowCard(null)
         }}
       />
+
+      {followMenu}
 
       {linkMenu && (
         <FloatingMenu x={linkMenu.x} y={linkMenu.y} onClose={() => setLinkMenu(null)}>

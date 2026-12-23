@@ -71,6 +71,16 @@ function isFilterExprArray(value: unknown): value is FilterExpr[] {
   )
 }
 
+function isKafkaEventRef(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    typeof value.connId === 'string' &&
+    typeof value.topic === 'string' &&
+    typeof value.partition === 'number' &&
+    typeof value.offset === 'number'
+  )
+}
+
 // Structural check of one tab against the WorkspaceTab union. Only the fields
 // that get dereferenced during hydration are checked -- an unknown objectType
 // string renders as an unsupported view, it does not crash.
@@ -91,7 +101,8 @@ function isWorkspaceTab(value: unknown): value is WorkspaceTab {
       return (
         typeof value.object === 'string' &&
         typeof value.objectType === 'string' &&
-        (value.initialFilters === undefined || isFilterExprArray(value.initialFilters))
+        (value.initialFilters === undefined || isFilterExprArray(value.initialFilters)) &&
+        (value.origin === undefined || isKafkaEventRef(value.origin))
       )
     default:
       return false

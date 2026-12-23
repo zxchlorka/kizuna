@@ -1051,3 +1051,38 @@ describe('searchWholeTopic — following a link into an open topic', () => {
     expect(tab.scanning).toBe(false)
   })
 })
+
+describe('revealMessage — coming back to the message a link started from', () => {
+  const page = () =>
+    vi.fn((_input: RequestInfo | URL, _init?: RequestInit) =>
+      Promise.resolve(jsonResponse({ columns: [], rows: [scanRow(1, 815)], total: 1, has_more: false, meta: {} }))
+    )
+
+  it('keeps the page that still holds the message', async () => {
+    const fetchMock = page()
+    vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch)
+    const store = useKafkaStore.getState()
+    await store.fetchMessages('c1', 'topic', 'tab-back')
+    fetchMock.mockClear()
+
+    await store.revealMessage('c1', 'topic', 'tab-back', { partition: 1, offset: 815 })
+    await store.loadInitialMessages('c1', 'topic', 'tab-back')
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(useKafkaStore.getState().tabs['tab-back'].reveal).toEqual({ partition: 1, offset: 815 })
+    store.clearReveal('tab-back')
+    await store.loadInitialMessages('c1', 'topic', 'tab-back')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads just that message when the tab no longer has it', async () => {
+    const fetchMock = page()
+    vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch)
+    await useKafkaStore.getState().revealMessage('c1', 'topic', 'tab-gone', { partition: 1, offset: 815 })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const tab = useKafkaStore.getState().tabs['tab-gone']
+    expect([tab.partitionFilter, tab.seekOffset, tab.seekToOffset]).toEqual([1, '815', '815'])
+    expect(tab.messages.map((row) => row.offset)).toEqual([815])
+  })
+})

@@ -22,7 +22,7 @@ import { useLinksStore } from '@/stores/links'
 import { newExportId, useExportsStore } from '@/stores/exports'
 import { fetchTopicProto, shortMessageName, type TopicProto } from '@/stores/kafkaProto'
 import type { KafkaMessageRow } from '@/stores/kafka'
-import type { LinkRecord, ObjectItem } from '@/types/api'
+import type { ObjectItem } from '@/types/api'
 import { findConnection } from '@/lib/databaseConnection'
 
 interface KafkaTopicViewProps {
@@ -77,6 +77,7 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
   const scanAll = useKafkaStore((state) => state.scanAll)
   const cancelScanAll = useKafkaStore((state) => state.cancelScanAll)
   const clearSearch = useKafkaStore((state) => state.clearSearch)
+  const clearReveal = useKafkaStore((state) => state.clearReveal)
   const fetchLinks = useLinksStore((state) => state.fetch)
   const links = useLinksStore((state) => state.links)
   const openLinkTarget = useOpenLinkTarget()
@@ -180,9 +181,7 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
   )
   const allConnectionLinks = useMemo(() => connectionLinks(links, connId), [links, connId])
 
-  const handleOpenLink = (link: LinkRecord, value: string) => {
-    openLinkTarget(link, value)
-  }
+  const eventRef = ({ partition, offset }: KafkaMessageRow) => ({ connId, topic, partition, offset })
 
   const handleCreateLink = (message: KafkaMessageRow, field?: PinnedField) => {
     setCreateLinkFrom({ message, field })
@@ -338,10 +337,12 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
             onCancelScan={() => cancelScan(tabId)}
             onClearSearch={() => void clearSearch(connId, topic, tabId)}
             links={topicLinks}
-            onOpenLink={handleOpenLink}
+            onOpenLink={(link, value, message) => openLinkTarget(link, value, eventRef(message))}
             onCreateLink={handleCreateLink}
             reverseLinks={reverseLinks}
-            onOpenReverse={(link, value) => openLinkSource(link, value)}
+            onOpenReverse={(link, value, message) => openLinkSource(link, value, eventRef(message))}
+            reveal={tab?.reveal ?? null}
+            onRevealed={() => clearReveal(tabId)}
             inboundOnlyLinks={inboundOnlyLinks}
             otherConnectionLinks={otherConnectionLinks}
             allConnectionLinks={allConnectionLinks}
