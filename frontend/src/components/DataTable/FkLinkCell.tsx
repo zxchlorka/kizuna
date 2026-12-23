@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
@@ -8,10 +9,12 @@ interface FkLinkCellProps {
   colMeta: ColumnMeta
   previewValue: string
   title: string
+  /** The value as shown, when it is more than plain text. */
+  children?: ReactNode
   onNavigate: (colMeta: ColumnMeta, value: unknown) => void
 }
 
-export function FkLinkCell({ value, colMeta, previewValue, title, onNavigate }: FkLinkCellProps) {
+export function FkLinkCell({ value, colMeta, previewValue, title, onNavigate, children }: FkLinkCellProps) {
   const targetTable = colMeta.fk_table
   const targetColumn = colMeta.fk_column
 
@@ -24,7 +27,7 @@ export function FkLinkCell({ value, colMeta, previewValue, title, onNavigate }: 
         )}
         title={title}
       >
-        {previewValue}
+        {children ?? previewValue}
       </div>
     )
   }
@@ -38,7 +41,7 @@ export function FkLinkCell({ value, colMeta, previewValue, title, onNavigate }: 
         )}
         title={title}
       >
-        {previewValue}
+        {children ?? previewValue}
       </div>
       <TooltipProvider delayDuration={150}>
         <Tooltip>

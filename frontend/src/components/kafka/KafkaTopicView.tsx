@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Download, FileCode2, Layers, Lock, MessagesSquare, RefreshCw, Send, SlidersHorizontal, Users } from 'lucide-react'
 import { KafkaConsumerGroups } from '@/components/kafka/KafkaConsumerGroups'
 import { KafkaResetOffsetsDialog } from '@/components/kafka/KafkaResetOffsetsDialog'
@@ -22,7 +22,7 @@ import { useLinksStore } from '@/stores/links'
 import { newExportId, useExportsStore } from '@/stores/exports'
 import { fetchTopicProto, shortMessageName, type TopicProto } from '@/stores/kafkaProto'
 import type { KafkaMessageRow } from '@/stores/kafka'
-import type { LinkRecord, ObjectItem } from '@/types/api'
+import type { ObjectItem } from '@/types/api'
 import { findConnection } from '@/lib/databaseConnection'
 
 interface KafkaTopicViewProps {
@@ -77,15 +77,9 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
   const scanAll = useKafkaStore((state) => state.scanAll)
   const cancelScanAll = useKafkaStore((state) => state.cancelScanAll)
   const clearSearch = useKafkaStore((state) => state.clearSearch)
+  const clearReveal = useKafkaStore((state) => state.clearReveal)
   const fetchLinks = useLinksStore((state) => state.fetch)
   const links = useLinksStore((state) => state.links)
-  const connections = useConnectionStore((state) => state.connections)
-  // Both ends of a link are named: the far end is usually a different
-  // connection, and the summary is otherwise ambiguous between servers.
-  const connectionName = useCallback(
-    (id: string) => findConnection(connections, id)?.name ?? id,
-    [connections]
-  )
   const openLinkTarget = useOpenLinkTarget()
   const openLinkSource = useOpenLinkSource()
   const [createLinkOpen, setCreateLinkOpen] = useState(false)
@@ -187,9 +181,7 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
   )
   const allConnectionLinks = useMemo(() => connectionLinks(links, connId), [links, connId])
 
-  const handleOpenLink = (link: LinkRecord, value: string) => {
-    openLinkTarget(link, value)
-  }
+  const eventRef = ({ partition, offset }: KafkaMessageRow) => ({ connId, topic, partition, offset })
 
   const handleCreateLink = (message: KafkaMessageRow, field?: PinnedField) => {
     setCreateLinkFrom({ message, field })
@@ -345,14 +337,16 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
             onCancelScan={() => cancelScan(tabId)}
             onClearSearch={() => void clearSearch(connId, topic, tabId)}
             links={topicLinks}
-            onOpenLink={handleOpenLink}
+            onOpenLink={(link, value, message) => openLinkTarget(link, value, eventRef(message))}
             onCreateLink={handleCreateLink}
             reverseLinks={reverseLinks}
-            onOpenReverse={(link, value) => openLinkSource(link, value)}
+            onOpenReverse={(link, value, message) => openLinkSource(link, value, eventRef(message))}
+            reveal={tab?.reveal ?? null}
+            onRevealed={() => clearReveal(tabId)}
             inboundOnlyLinks={inboundOnlyLinks}
             otherConnectionLinks={otherConnectionLinks}
             allConnectionLinks={allConnectionLinks}
-            connectionName={connectionName}
+            connId={connId}
           />
         )}
 

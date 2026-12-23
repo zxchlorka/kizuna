@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SortingState } from '@tanstack/react-table'
+import { useNavigate } from 'react-router-dom'
 import { Trash2, X } from 'lucide-react'
 import { AddColumnForm } from '@/components/DDL/AddColumnForm'
 import { CreateIndexForm } from '@/components/DDL/CreateIndexForm'
@@ -12,6 +13,10 @@ import { ErrorBanner } from '@/components/ErrorBanner'
 import { LoadingSkeleton } from '@/components/LoadingSkeleton'
 import { FkBreadcrumb } from '@/components/Navigation/FkBreadcrumb'
 import { CreateLinkDialog } from '@/components/links/CreateLinkDialog'
+import type { MenuPoint } from '@/components/links/LinkedValue'
+import { useFollowLinks } from '@/components/links/useFollowLinks'
+import { InvestigateMenuItem } from '@/components/investigate/InvestigateMenuItem'
+import { LinkEnd, LinkRoute } from '@/components/links/LinkEnd'
 import {
   LINK_MENU_CAP,
   LinkPickerDialog,
@@ -22,7 +27,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { PaginationBar } from '@/components/PgTableView/PaginationBar'
 import { Toolbar } from '@/components/PgTableView/Toolbar'
 import { Button } from '@/components/ui/button'
-import { FloatingMenu, FloatingMenuItem, FloatingMenuLabel, FloatingMenuSeparator } from '@/components/ui/floating-menu'
+import { FloatingMenu, FloatingMenuItem, FloatingMenuLabel, FloatingMenuNote, FloatingMenuSeparator } from '@/components/ui/floating-menu'
 import { RowCardDialog } from '@/components/postgres/RowCardDialog'
 import { useConnectionStore } from '@/stores/connections'
 import { useLinksStore } from '@/stores/links'
@@ -30,9 +35,7 @@ import { useOpenLinkSource, useOpenLinkTarget } from '@/hooks/useOpenLink'
 import {
   canReverse,
   extractPgColumn,
-  linkSourceLabel,
-  linkSummary,
-  linkTargetLabel,
+  linkedFields,
 } from '@/lib/links'
 import { classifyDataLoadError } from '@/lib/data-load-errors'
 import { clipboardFailureMessage, writeClipboardText } from '@/lib/clipboard'
@@ -56,7 +59,7 @@ import {
 } from '@/lib/table'
 import { useDataStore } from '@/stores/data'
 import { useToastStore } from '@/stores/toast'
-import { useWorkspaceStore } from '@/stores/workspace'
+import { tabPageId, useWorkspaceStore } from '@/stores/workspace'
 import type { ColumnMeta, FKRef, FilterExpr, LinkRecord, TableRow } from '@/types/api'
 import type { RowIdentity } from '@/types/table'
 import { findConnection } from '@/lib/databaseConnection'
@@ -129,24 +132,20 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
   const openTabWithFilter = useWorkspaceStore((state) => state.openTabWithFilter)
   const clearObjectTabFilterState = useWorkspaceStore((state) => state.clearObjectTabFilterState)
   const goBackFromTab = useWorkspaceStore((state) => state.goBackFromTab)
+  const navigate = useNavigate()
   const pushToast = useToastStore((state) => state.push)
   const links = useLinksStore((state) => state.links)
   const fetchLinks = useLinksStore((state) => state.fetch)
   const connections = useConnectionStore((state) => state.connections)
   const openLinkTarget = useOpenLinkTarget()
 
-  // Both ends of a link are named, because the far end is usually a different
-  // connection and the summary is otherwise ambiguous between servers.
-  const connectionName = useCallback(
-    (id: string) => findConnection(connections, id)?.name ?? id,
-    [connections]
-  )
-
   const [sorting, setSorting] = useState<SortingState>([])
   const [linkMenu, setLinkMenu] = useState<
     { x: number; y: number; row: TableRow; column?: string; value?: unknown } | null
   >(null)
   const [createLinkOpen, setCreateLinkOpen] = useState(false)
+  // The cell the new link starts from; the menu it came from is closed by then.
+  const [createLinkFrom, setCreateLinkFrom] = useState<{ row: TableRow; column?: string } | null>(null)
   const [pickerGroup, setPickerGroup] = useState<'table' | 'reverse' | null>(null)
   // rowKey -> the row's PK predicate AND the row itself.
   //
@@ -184,6 +183,7 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
   )
 
   const openLinkSource = useOpenLinkSource()
+  const { follow: followLinks, menu: followMenu } = useFollowLinks()
   const reverseLinks = useMemo(
     () =>
       links.filter(
@@ -239,7 +239,7 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
         const value = extractPgColumn(columns, row, link.source_field ?? '')
         return {
           id: link.id,
-          label: value === null ? `${linkTargetLabel(link, null)} (field missing)` : linkTargetLabel(link, value),
+          label: <LinkEnd link={link} end="target" value={value} missing="field missing" wrap />,
           disabled: value === null,
           onPick: () => {
             if (value !== null) openLinkTarget(link, value)
@@ -253,7 +253,7 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
         const value = extractPgColumn(columns, row, link.column ?? '')
         return {
           id: link.id,
-          label: value === null ? `${linkSourceLabel(link, null)} (no value)` : linkSourceLabel(link, value),
+          label: <LinkEnd link={link} end="source" value={value} wrap />,
           disabled: value === null,
           onPick: () => {
             if (value !== null) openLinkSource(link, value)
@@ -436,6 +436,20 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
     [connId, openTabWithFilter, schemaName]
   )
 
+  const linkedColumns = useMemo(() => linkedFields(tableLinks, reverseLinks), [tableLinks, reverseLinks])
+  const handleFollowLinks = useCallback(
+    (row: TableRow, column: string, at: MenuPoint) => {
+      const value = extractPgColumn([], row, column)
+      if (value === null) return
+      const steps = [
+        ...tableLinks.filter((link) => link.source_field === column).map((link) => ({ link, end: 'target' as const })),
+        ...reverseLinks.filter((link) => link.column === column).map((link) => ({ link, end: 'source' as const })),
+      ]
+      followLinks(steps, column, value, at)
+    },
+    [tableLinks, reverseLinks, followLinks]
+  )
+
   const handleClearFilters = useCallback(() => {
     clearObjectTabFilterState(tabId)
     setOpts(tabId, { filters: [], offset: 0 })
@@ -444,7 +458,11 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
 
   const handleNavigateBack = useCallback(() => {
     goBackFromTab(tabId)
-  }, [goBackFromTab, tabId])
+    // The tab a link was followed from may belong to another connection's page.
+    const { tabs, activeTabId } = useWorkspaceStore.getState()
+    const previous = tabs.find((tab) => tab.id === activeTabId)
+    if (previous) navigate(`/connections/${tabPageId(previous)}`)
+  }, [goBackFromTab, navigate, tabId])
 
   const handleNavigateReferencedBy = useCallback(
     (reference: FKRef, value: unknown) => {
@@ -892,7 +910,8 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       <FkBreadcrumb
-        items={activeTab?.navigationTrail ?? []}
+        // A tab opened from a Kafka message has its own way back, above.
+        items={activeTab?.origin ? [] : (activeTab?.navigationTrail ?? [])}
         onBack={handleNavigateBack}
       />
 
@@ -983,6 +1002,8 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
             getDraftValue={getDraftValue}
             isDirtyCell={isDirtyCell}
             onNavigateToFk={handleNavigateToFk}
+            linkedColumns={linkedColumns}
+            onFollowLinks={handleFollowLinks}
             onCellContextMenu={(row, columnName, value, event) => {
               event.preventDefault()
               setLinkMenu({ x: event.clientX, y: event.clientY, row, column: columnName, value })
@@ -1128,6 +1149,8 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
         }}
       />
 
+      {followMenu}
+
       {linkMenu && (
         <FloatingMenu x={linkMenu.x} y={linkMenu.y} onClose={() => setLinkMenu(null)}>
           <FloatingMenuLabel>Copy</FloatingMenuLabel>
@@ -1184,7 +1207,7 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
                   setLinkMenu(null)
                 }}
               >
-                {value === null ? `${linkTargetLabel(link, null)} (field missing)` : linkTargetLabel(link, value)}
+                <LinkEnd link={link} end="target" value={value} missing="field missing" />
               </FloatingMenuItem>
             )
           })}
@@ -1206,7 +1229,7 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
                   setLinkMenu(null)
                 }}
               >
-                {value === null ? `${linkSourceLabel(link, null)} (no value)` : linkSourceLabel(link, value)}
+                <LinkEnd link={link} end="source" value={value} />
               </FloatingMenuItem>
             )
           })}
@@ -1220,20 +1243,28 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
           {inboundOnlyLinks.length > 0 && <FloatingMenuSeparator />}
           {inboundOnlyLinks.length > 0 && <FloatingMenuLabel>Points here · not reversible</FloatingMenuLabel>}
           {inboundOnlyLinks.slice(0, LINK_MENU_CAP).map((link: LinkRecord) => (
-            <FloatingMenuItem key={`in-${link.id}`} disabled>
-              {linkSummary(link, connectionName)}
-            </FloatingMenuItem>
+            <FloatingMenuNote key={`in-${link.id}`}>
+              <LinkRoute link={link} here={connId} />
+            </FloatingMenuNote>
           ))}
           {/* What else the connection is wired to belongs to the connection,
               not to this row: the full list sits beside Overview. */}
           <FloatingMenuSeparator />
+          {linkMenu.column && (
+            <InvestigateMenuItem
+              place={{ connId, kind: 'postgres', scope: object, field: linkMenu.column }}
+              value={extractPgColumn(columns, linkMenu.row, linkMenu.column)}
+              onPick={() => setLinkMenu(null)}
+            />
+          )}
           <FloatingMenuItem
             onClick={() => {
+              setCreateLinkFrom({ row: linkMenu.row, column: linkMenu.column })
               setLinkMenu(null)
               setCreateLinkOpen(true)
             }}
           >
-            + Create link…
+            {linkMenu.column ? `+ Create link from ${linkMenu.column}…` : '+ Create link…'}
           </FloatingMenuItem>
         </FloatingMenu>
       )}
@@ -1257,6 +1288,8 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
         sourceKind="postgres"
         sourceScope={object}
         sourceFieldOptions={columnNames}
+        sourceRow={createLinkFrom?.row}
+        initialSourceField={createLinkFrom?.column}
         onOpenChange={setCreateLinkOpen}
       />
     </div>

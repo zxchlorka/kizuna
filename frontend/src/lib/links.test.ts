@@ -20,6 +20,10 @@ import {
   defaultRedisExtract,
   redisExtractChoices,
   redisSourceValue,
+  groupByTarget,
+  linkEndParts,
+  linkedFields,
+  sameLink,
 } from '@/lib/links'
 import type { LinkRecord } from '@/types/api'
 
@@ -390,4 +394,77 @@ describe('redis source choices', () => {
     expect(redisSourceValue('member', 'session:*', '', clickedHash)).toBe('c1,c2')
     expect(redisSourceValue('selection', 'session:*', '', clickedHash)).toBe('c2')
   })
+})
+
+describe('sameLink', () => {
+  const link = {
+    source_conn_id: 'k1',
+    source_kind: 'kafka',
+    source_scope: 'orders.events',
+    source_field: 'user.id',
+    target_conn_id: 'r1',
+    target_kind: 'redis',
+    key_pattern: 'profile:*',
+  } as const
+
+  it('treats an absent field as an empty one and ignores the id', () => {
+    const saved = { ...link, id: 'l1', table: '', name: 'Profile' }
+    expect(sameLink(saved, link)).toBe(true)
+  })
+
+  it('tells links apart by the source field and by the target', () => {
+    expect(sameLink(link, { ...link, source_field: 'order.id' })).toBe(false)
+    expect(sameLink(link, { ...link, key_pattern: 'user:*' })).toBe(false)
+  })
+})
+
+describe('linkEndParts', () => {
+  const base = { id: 'l', source_conn_id: 'k', source_kind: 'kafka', source_scope: 'orders.events', source_field: 'user.id' }
+  const make = (target: object) => ({ ...base, target_conn_id: 't', ...target }) as LinkRecord
+  const main = (link: LinkRecord, value?: string | null) =>
+    linkEndParts(link, 'target', value).map((part) => (part.main ? `[${part.text}]` : part.text)).join('')
+
+  it('marks the object and leaves the value plain', () => {
+    expect(main(make({ target_kind: 'postgres', table: 'public.users', column: 'id' }), '7')).toBe('public.[users].id = 7')
+    expect(main(make({ target_kind: 'redis', key_pattern: 'user:*:settings' }), '$&')).toBe('[user:]$&[:settings]')
+    expect(main(make({ target_kind: 'kafka', target_topic: 'audit', target_field: 'actor' }), '7')).toBe('[audit] actor = 7')
+  })
+
+  it('shows a filled template as the key itself', () => {
+    expect(main(make({ target_kind: 'redis', key_pattern: '{type}:{id}' }), 'ios:dev-1')).toBe('[ios:dev-1]')
+  })
+
+  it('reads as the rule without a value', () => {
+    expect(main(make({ target_kind: 'redis', key_pattern: 'profile:*' }), null)).toBe('[profile:*]')
+    expect(linkEndParts(make({ target_kind: 'redis', key_pattern: 'x:*' }), 'source')).toEqual([
+      { text: 'orders.events', main: true },
+      { text: ' user.id' },
+    ])
+  })
+})
+
+it('groupByTarget keeps the links to one connection together', () => {
+  const link = (id: string, target_kind: string, name: string) =>
+    ({ id, target_kind, target_conn_id: target_kind, [target_kind === 'redis' ? 'key_pattern' : 'table']: name }) as unknown as LinkRecord
+  const mixed = [link('1', 'postgres', 'b'), link('2', 'redis', 'z'), link('3', 'postgres', 'a'), link('4', 'redis', 'y')]
+  expect(groupByTarget(mixed).map(({ id }) => id)).toEqual(['3', '1', '4', '2'])
+})
+
+it('linkedFields names every field a link starts from, templates and reverse links included', () => {
+  const link = (fields: object) =>
+    ({ id: 'l', source_conn_id: 'k', source_kind: 'kafka', source_scope: 'events', target_kind: 'redis', ...fields }) as LinkRecord
+  const found = linkedFields(
+    [
+      link({ source_field: 'user.id', key_pattern: 'profile:*' }),
+      link({ source_field: 'user.id', target_kind: 'postgres', table: 'public.users', column: 'id' }),
+      link({ source_field: 'type', key_pattern: '{type}:{id}' }),
+    ],
+    [link({ source_kind: 'postgres', source_scope: 'public.orders', source_field: 'id', target_kind: 'kafka', target_field: 'order.id' })]
+  )
+  expect([...found]).toEqual([
+    ['user.id', '→ profile:*\n→ public.users.id'],
+    ['type', '→ {type}:{id}'],
+    ['id', '→ {type}:{id}'],
+    ['order.id', '← public.orders.id'],
+  ])
 })

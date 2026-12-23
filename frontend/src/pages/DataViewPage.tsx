@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
 import { Sidebar } from '@/components/Sidebar'
 import { TabBar } from '@/components/TabBar'
+import { LinkOriginBar } from '@/components/links/LinkOriginBar'
 import { ConnectionChips } from '@/components/ConnectionChips'
 import { EmptyState } from '@/components/EmptyState'
 import { ProductionBanner } from '@/components/ProductionBanner'
@@ -99,6 +100,11 @@ export default function DataViewPage() {
   // Keep the global activeTabId in sync with the resolved tab so TabBar (which
   // reads activeTabId) highlights the correct tab after a connection switch.
   useEffect(() => {
+    // The effect above may have opened a tab from the address in this same pass.
+    // Then activeTab is from before that, and writing it back would hide the tab.
+    if (useWorkspaceStore.getState().activeTabId !== activeTabId) {
+      return
+    }
     if (activeTab && activeTab.id !== activeTabId) {
       setActiveTab(activeTab.id)
     }
@@ -175,6 +181,7 @@ export default function DataViewPage() {
             </div>
           )}
           <TabBar connId={id} />
+          {activeTab?.kind === 'object' && activeTab.origin && <LinkOriginBar origin={activeTab.origin} />}
 
           <div className="flex flex-1 overflow-hidden">
             {activeTab ? (

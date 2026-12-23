@@ -1,18 +1,17 @@
-import type { MouseEvent, ReactNode } from 'react'
-import type { PinnedField } from '@/lib/links'
+import type { ComponentProps, ReactNode } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { KafkaMessageDetail } from '@/components/kafka/KafkaMessageDetail'
 import type { KafkaMessageRow } from '@/stores/kafka'
 
-interface KafkaMessageModalProps {
+interface KafkaMessageModalProps
+  extends Pick<ComponentProps<typeof KafkaMessageDetail>, 'onContextMenu' | 'linked' | 'onFollow'> {
   message: KafkaMessageRow | null
   onClose: () => void
-  onContextMenu?: (event: MouseEvent, field: PinnedField | null) => void
   /** Rendered inside the dialog, so a menu opened over it stays clickable. */
   children?: ReactNode
 }
 
-export function KafkaMessageModal({ message, onClose, onContextMenu, children }: KafkaMessageModalProps) {
+export function KafkaMessageModal({ message, onClose, children, ...detail }: KafkaMessageModalProps) {
   return (
     <Dialog
       open={message !== null}
@@ -31,7 +30,7 @@ export function KafkaMessageModal({ message, onClose, onContextMenu, children }:
               </DialogTitle>
             </DialogHeader>
             {/* Remount the detail per message so the Raw/Formatted toggle resets. */}
-            <KafkaMessageDetail key={`${message.partition}:${message.offset}`} message={message} tall onContextMenu={onContextMenu} />
+            <KafkaMessageDetail key={`${message.partition}:${message.offset}`} message={message} tall {...detail} />
           </>
         )}
         {children}

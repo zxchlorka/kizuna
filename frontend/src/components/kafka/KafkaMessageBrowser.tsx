@@ -16,23 +16,24 @@ import {
   LinkPickerDialog,
   type LinkPickerItem,
 } from '@/components/links/LinkPickerDialog'
+import { LinkedValue, type MenuPoint } from '@/components/links/LinkedValue'
+import { InvestigateMenuItem } from '@/components/investigate/InvestigateMenuItem'
+import { LinkEnd, LinkRoute } from '@/components/links/LinkEnd'
 import { ErrorBanner } from '@/components/ErrorBanner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { FloatingMenu, FloatingMenuItem, FloatingMenuLabel, FloatingMenuSeparator } from '@/components/ui/floating-menu'
+import { FloatingMenu, FloatingMenuItem, FloatingMenuLabel, FloatingMenuNote, FloatingMenuSeparator } from '@/components/ui/floating-menu'
 import {
   extractMessageField,
   fieldLinks,
-  linkSourceLabel,
-  linkSummary,
-  linkTargetLabel,
+  linkedFields,
   linkValueFromMessage,
   type PinnedField,
 } from '@/lib/links'
 import { clipboardFailureMessage, writeClipboardText } from '@/lib/clipboard'
 import { useToastStore } from '@/stores/toast'
-import { columnLabel, columnValues, NO_VALUE } from '@/lib/kafkaColumns'
+import { cellValues, columnLabel, columnValues, NO_VALUE } from '@/lib/kafkaColumns'
 import { downloadTextFile, timestampForFilename } from '@/lib/tableExport'
 import { cn } from '@/lib/utils'
 import {
@@ -47,6 +48,13 @@ import {
   type KafkaSeek,
 } from '@/stores/kafka'
 import type { LinkRecord } from '@/types/api'
+
+// Expander, Part, Offset, Timestamp, Key, Value, Format. The expanded message
+// spans these plus the JSON columns the user added.
+const FIXED_COLUMNS = 7
+
+// How many values of one cell the menu lists.
+const CHOICE_CAP = 10
 
 interface KafkaMessageBrowserProps {
   messages: KafkaMessageRow[]
@@ -108,17 +116,21 @@ interface KafkaMessageBrowserProps {
   onCancelScan: () => void
   onClearSearch: () => void
   links: LinkRecord[]
-  onOpenLink: (link: LinkRecord, value: string) => void
+  /** `message` is where the link starts, so the opened tab can lead back to it. */
+  onOpenLink: (link: LinkRecord, value: string, message: KafkaMessageRow) => void
   onCreateLink: (message: KafkaMessageRow, field?: PinnedField) => void
   reverseLinks: LinkRecord[]
-  onOpenReverse: (link: LinkRecord, value: string) => void
+  onOpenReverse: (link: LinkRecord, value: string, message: KafkaMessageRow) => void
+  /** A message to open and scroll to, see revealMessage in the store. */
+  reveal: { partition: number; offset: number } | null
+  onRevealed: () => void
   // Point at this topic but cannot be walked back to their source.
   inboundOnlyLinks: LinkRecord[]
   // Links elsewhere on this connection: the preview set (what the menu does not
   // already list) and the full set the dialog shows.
   otherConnectionLinks: LinkRecord[]
   allConnectionLinks: LinkRecord[]
-  connectionName: (connId: string) => string
+  connId: string
 }
 
 const allPartitions = '__all__'
@@ -235,22 +247,24 @@ export function KafkaMessageBrowser({
   onCreateLink,
   reverseLinks,
   onOpenReverse,
+  reveal,
+  onRevealed,
   inboundOnlyLinks,
   otherConnectionLinks,
   allConnectionLinks,
-  connectionName,
+  connId,
 }: KafkaMessageBrowserProps) {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [modalMessage, setModalMessage] = useState<KafkaMessageRow | null>(null)
   const pushToast = useToastStore((state) => state.push)
   // Following a link leaves this message, so the Expand dialog closes with it.
-  const followLink = (link: LinkRecord, value: string) => {
+  const followLink = (link: LinkRecord, value: string, message: KafkaMessageRow) => {
     setModalMessage(null)
-    onOpenLink(link, value)
+    onOpenLink(link, value, message)
   }
-  const followBack = (link: LinkRecord, value: string) => {
+  const followBack = (link: LinkRecord, value: string, message: KafkaMessageRow) => {
     setModalMessage(null)
-    onOpenReverse(link, value)
+    onOpenReverse(link, value, message)
   }
   // The draft the dialog edits. Applied only when Filter loaded or Search topic
   // runs, so opening the dialog and closing it changes nothing on screen.
@@ -270,6 +284,8 @@ export function KafkaMessageBrowser({
     y: number
     message: KafkaMessageRow
     field?: PinnedField
+    // A column cell that holds several values: the user says which one is meant.
+    choices?: PinnedField[]
     inModal?: boolean
   } | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -303,6 +319,24 @@ export function KafkaMessageBrowser({
     [filterActive, filterConditions, filterMode, messages]
   )
 
+  useEffect(() => {
+    if (!reveal || loading) return
+    const rowKey = `${reveal.partition}:${reveal.offset}`
+    const present = visibleMessages.some((row) => `${row.partition}:${row.offset}` === rowKey)
+    if (present) setExpanded(rowKey)
+    // The next frame: the row is open by then, and the view's own first load,
+    // which looks at reveal, has already run.
+    const frame = requestAnimationFrame(() => {
+      if (present) document.querySelector(`[data-message="${rowKey}"]`)?.scrollIntoView({ block: 'center' })
+      else if (!error) {
+        pushToast({ tone: 'error', title: 'Message not found', message: `${rowKey} is no longer in the topic` })
+      }
+      onRevealed()
+    })
+    return () => cancelAnimationFrame(frame)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reveal, loading, visibleMessages])
+
   const linkPickerItems = useMemo<LinkPickerItem[]>(() => {
     if (!linkPicker) return []
     const message = linkPicker.message
@@ -311,10 +345,10 @@ export function KafkaMessageBrowser({
         const value = linkValueFromMessage(link, message.value)
         return {
           id: link.id,
-          label: value === null ? `${linkTargetLabel(link, null)} (field missing)` : linkTargetLabel(link, value),
+          label: <LinkEnd link={link} end="target" value={value} missing="field missing" wrap />,
           disabled: value === null,
           onPick: () => {
-            if (value !== null) followLink(link, value)
+            if (value !== null) followLink(link, value, message)
           },
         }
       })
@@ -324,10 +358,10 @@ export function KafkaMessageBrowser({
         const value = extractMessageField(message.value, link.target_field ?? '')
         return {
           id: link.id,
-          label: value === null ? `${linkSourceLabel(link, null)} (no value)` : linkSourceLabel(link, value),
+          label: <LinkEnd link={link} end="source" value={value} wrap />,
           disabled: value === null,
           onPick: () => {
-            if (value !== null) followBack(link, value)
+            if (value !== null) followBack(link, value, message)
           },
         }
       })
@@ -336,11 +370,9 @@ export function KafkaMessageBrowser({
     // value to follow them with.
     return allConnectionLinks.map((link) => ({
       id: link.id,
-      label: linkSummary(link, connectionName),
-      disabled: true,
-      onPick: () => undefined,
+      label: <LinkRoute link={link} here={connId} wrap />,
     }))
-  }, [linkPicker, links, reverseLinks, allConnectionLinks, connectionName, onOpenLink, onOpenReverse])
+  }, [linkPicker, links, reverseLinks, allConnectionLinks, connId, onOpenLink, onOpenReverse])
 
   // Clearing means the query is gone, dialog included — the Filters badge
   // counts what the dialog holds, so a leftover draft read as a filter that was
@@ -354,6 +386,32 @@ export function KafkaMessageBrowser({
   const openMenu = (event: MouseEvent, message: KafkaMessageRow, field?: PinnedField | null, inModal?: boolean) => {
     event.preventDefault()
     setMenu({ x: event.clientX, y: event.clientY, message, field: field ?? undefined, inModal })
+  }
+
+  // A right-click on a JSON column means that field, not the whole message.
+  const openCellMenu = (event: MouseEvent, message: KafkaMessageRow, path: string) => {
+    const found = cellValues(message.value, message.format, path).map((value) => ({ path, value }))
+    if (found.length === 0) return
+    event.stopPropagation()
+    openMenu(event, message, found.length === 1 ? found[0] : null)
+    if (found.length > 1) setMenu((current) => current && { ...current, choices: found })
+  }
+
+  const linked = useMemo(() => linkedFields(links, reverseLinks), [links, reverseLinks])
+  // A click on a linked value. One link that can open goes straight there, the
+  // rest is the field menu, which also says why a link cannot be followed.
+  const followField = (message: KafkaMessageRow, field: PinnedField, at: MenuPoint, inModal?: boolean) => {
+    const own = fieldLinks(links, field.path)
+    const back = reverseLinks.filter((link) => link.target_field === field.path)
+    const value = own.length === 1 ? linkValueFromMessage(own[0], message.value, field) : null
+    if (own.length === 1 && back.length === 0 && value !== null) followLink(own[0], value, message)
+    else if (own.length === 0 && back.length === 1) followBack(back[0], field.value, message)
+    else setMenu({ ...at, message, field, inModal })
+  }
+  const followCell = (message: KafkaMessageRow, path: string, at: MenuPoint) => {
+    const found = cellValues(message.value, message.format, path).map((value) => ({ path, value }))
+    if (found.length === 1) followField(message, found[0], at)
+    else if (found.length > 1) setMenu({ ...at, message, choices: found })
   }
 
   const readyConditions = activeConditions(conditions)
@@ -399,11 +457,11 @@ export function KafkaMessageBrowser({
               key={link.id}
               disabled={value === null}
               onClick={() => {
-                if (value !== null) followLink(link, value)
+                if (value !== null) followLink(link, value, open.message)
                 done()
               }}
             >
-              {value === null ? `${linkTargetLabel(link, null)} (field missing)` : linkTargetLabel(link, value)}
+              <LinkEnd link={link} end="target" value={value} missing="field missing" />
             </FloatingMenuItem>
           )
         })}
@@ -413,14 +471,19 @@ export function KafkaMessageBrowser({
           <FloatingMenuItem
             key={`back-${link.id}`}
             onClick={() => {
-              followBack(link, field.value)
+              followBack(link, field.value, open.message)
               done()
             }}
           >
-            {linkSourceLabel(link, field.value)}
+            <LinkEnd link={link} end="source" value={field.value} />
           </FloatingMenuItem>
         ))}
         <FloatingMenuSeparator />
+        <InvestigateMenuItem
+          place={{ connId, kind: 'kafka', scope: topic, field: field.path }}
+          value={field.value}
+          onPick={done}
+        />
         <FloatingMenuItem
           onClick={() => {
             onCreateLink(open.message, field)
@@ -440,6 +503,20 @@ export function KafkaMessageBrowser({
   // dialog, which treats anything outside it as a click away.
   const menuNode = !menu ? null : menu.field ? (
     fieldMenu(menu, menu.field)
+  ) : menu.choices ? (
+    <FloatingMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
+      <FloatingMenuLabel>
+        <span className="font-mono">{menu.choices[0].path}</span> has {menu.choices.length} values
+      </FloatingMenuLabel>
+      {menu.choices.slice(0, CHOICE_CAP).map((choice) => (
+        <FloatingMenuItem key={choice.value} onClick={() => setMenu({ ...menu, field: choice, choices: undefined })}>
+          <span className="font-mono">{choice.value}</span>
+        </FloatingMenuItem>
+      ))}
+      {menu.choices.length > CHOICE_CAP && (
+        <FloatingMenuItem disabled>{`${menu.choices.length - CHOICE_CAP} more: expand the message`}</FloatingMenuItem>
+      )}
+    </FloatingMenu>
   ) : (
       <FloatingMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
         <FloatingMenuLabel>Open linked record</FloatingMenuLabel>
@@ -456,12 +533,12 @@ export function KafkaMessageBrowser({
               disabled={value === null}
               onClick={() => {
                 if (value !== null) {
-                  followLink(link, value)
+                  followLink(link, value, menu.message)
                 }
                 setMenu(null)
               }}
             >
-              {value === null ? `${linkTargetLabel(link, null)} (field missing)` : linkTargetLabel(link, value)}
+              <LinkEnd link={link} end="target" value={value} missing="field missing" />
             </FloatingMenuItem>
           )
         })}
@@ -484,11 +561,11 @@ export function KafkaMessageBrowser({
               key={`rev-${link.id}`}
               disabled={value === null}
               onClick={() => {
-                if (value !== null) followBack(link, value)
+                if (value !== null) followBack(link, value, menu.message)
                 setMenu(null)
               }}
             >
-              {value === null ? `${linkSourceLabel(link, null)} (no value)` : linkSourceLabel(link, value)}
+              <LinkEnd link={link} end="source" value={value} />
             </FloatingMenuItem>
           )
         })}
@@ -507,9 +584,9 @@ export function KafkaMessageBrowser({
         {inboundOnlyLinks.length > 0 && <FloatingMenuSeparator />}
         {inboundOnlyLinks.length > 0 && <FloatingMenuLabel>Points here · not reversible</FloatingMenuLabel>}
         {inboundOnlyLinks.slice(0, LINK_MENU_CAP).map((link) => (
-          <FloatingMenuItem key={`in-${link.id}`} disabled>
-            {linkSummary(link, connectionName)}
-          </FloatingMenuItem>
+          <FloatingMenuNote key={`in-${link.id}`}>
+            <LinkRoute link={link} here={connId} />
+          </FloatingMenuNote>
         ))}
         {/* What else this connection is wired to. Reference only -- these
             belong to other topics, so this message has no value to follow
@@ -521,9 +598,9 @@ export function KafkaMessageBrowser({
         {allConnectionLinks.length > 0 && <FloatingMenuSeparator />}
         {otherConnectionLinks.length > 0 && <FloatingMenuLabel>Elsewhere on this connection</FloatingMenuLabel>}
         {otherConnectionLinks.slice(0, LINK_PREVIEW_CAP).map((link) => (
-          <FloatingMenuItem key={`conn-${link.id}`} disabled>
-            {linkSummary(link, connectionName)}
-          </FloatingMenuItem>
+          <FloatingMenuNote key={`conn-${link.id}`}>
+            <LinkRoute link={link} here={connId} />
+          </FloatingMenuNote>
         ))}
         {allConnectionLinks.length > 0 && (
           <FloatingMenuItem
@@ -808,7 +885,7 @@ export function KafkaMessageBrowser({
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-sm border border-border/70">
+        <div className="[container-type:inline-size] overflow-x-auto rounded-sm border border-border/70">
           {/* Fixed layout: CSS ignores max-width on auto-layout table cells, so a
               single-line JSON value would otherwise stretch the table (and the
               expanded detail row with it) far past the viewport. */}
@@ -874,6 +951,7 @@ export function KafkaMessageBrowser({
                 return (
                   <Fragment key={rowKey}>
                     <tr
+                      data-message={rowKey}
                       className="cursor-pointer transition-colors hover:bg-muted/30"
                       onClick={() => setExpanded(isExpanded ? null : rowKey)}
                       onContextMenu={(event) => openMenu(event, message)}
@@ -891,9 +969,21 @@ export function KafkaMessageBrowser({
                         <td
                           key={columns[at]}
                           className="truncate px-3 py-2 font-mono text-xs"
+                          onContextMenu={(event) => openCellMenu(event, message, columns[at])}
                           title={cell === NO_VALUE ? `${columns[at]} is not in this message` : cell}
                         >
-                          {cell === NO_VALUE ? <span className="text-muted-foreground">{cell}</span> : cell}
+                          {cell === NO_VALUE ? (
+                            <span className="text-muted-foreground">{cell}</span>
+                          ) : linked.has(columns[at]) ? (
+                            <LinkedValue
+                              hint={linked.get(columns[at])!}
+                              onFollow={(point) => followCell(message, columns[at], point)}
+                            >
+                              {cell}
+                            </LinkedValue>
+                          ) : (
+                            cell
+                          )}
                         </td>
                       ))}
                       <td className="truncate px-3 py-2 font-mono text-xs">
@@ -905,12 +995,19 @@ export function KafkaMessageBrowser({
                     </tr>
                     {isExpanded && (
                       <tr>
-                        <td colSpan={7} className="p-0">
-                          <KafkaMessageDetail
-                            message={message}
-                            onExpand={() => setModalMessage(message)}
-                            onContextMenu={(event, field) => openMenu(event, message, field)}
-                          />
+                        <td colSpan={FIXED_COLUMNS + columns.length} className="p-0">
+                          {/* As wide as the visible part of the table, and it
+                              stays there: added columns make the table scroll
+                              sideways, the message should not go with it. */}
+                          <div className="sticky left-0 w-[100cqw]">
+                            <KafkaMessageDetail
+                              message={message}
+                              onExpand={() => setModalMessage(message)}
+                              onContextMenu={(event, field) => openMenu(event, message, field)}
+                              linked={linked}
+                              onFollow={(field, at) => followField(message, field, at)}
+                            />
+                          </div>
                         </td>
                       </tr>
                     )}
@@ -996,6 +1093,8 @@ export function KafkaMessageBrowser({
         message={modalMessage}
         onClose={() => setModalMessage(null)}
         onContextMenu={(event, field) => modalMessage && openMenu(event, modalMessage, field, true)}
+        linked={linked}
+        onFollow={(field, at) => modalMessage && followField(modalMessage, field, at, true)}
       >
         {menu?.inModal && menuNode}
       </KafkaMessageModal>
