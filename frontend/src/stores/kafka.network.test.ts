@@ -1003,3 +1003,51 @@ describe('Per-condition joiners on the wire', () => {
     expect(filters).toContainEqual({ column: 'match_op', op: 'eq', value: 'not_eq' })
   })
 })
+
+// A link asks "where is this id", and an open tab answers "in what I am
+// showing": its range, partition and running scan must not limit the search.
+describe('searchWholeTopic — following a link into an open topic', () => {
+  it('drops the range and partition the tab was narrowed to', async () => {
+    const fetchMock = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) =>
+      Promise.resolve(jsonResponse({ columns: [], rows: [scanRow(1, 3)], total: 1, has_more: false, meta: { scanned: 9 } }))
+    )
+    vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch)
+    await useKafkaStore.getState().setPartitionFilter('c1', 'topic', 'tab-link', 2)
+    await useKafkaStore.getState().setSeek('c1', 'topic', 'tab-link', { offset: '555', timestamp: '', toOffset: '777' })
+    fetchMock.mockClear()
+
+    await useKafkaStore.getState().searchWholeTopic('c1', 'topic', 'tab-link', [{ field: 'id', value: '42', op: 'eq' }])
+
+    const url = decodeURIComponent(String(fetchMock.mock.calls[0][0]))
+    expect(url).not.toMatch(/555|777/)
+    expect(url).not.toMatch(/partition=2/)
+    const tab = useKafkaStore.getState().tabs['tab-link']
+    expect([tab.partitionFilter, tab.seekOffset, tab.seekToOffset]).toEqual([null, '', ''])
+    expect(tab.messages).toHaveLength(1)
+  })
+
+  it('replaces a scan that is still running', async () => {
+    const urls: string[] = []
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = decodeURIComponent(String(input))
+      urls.push(url)
+      if (urls.length > 1) {
+        return Promise.resolve(jsonResponse({ columns: [], rows: [scanRow(0, 9)], total: 1, has_more: false, meta: { scanned: 1 } }))
+      }
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch)
+
+    const old = useKafkaStore.getState().searchTopic('c1', 'topic', 'tab-busy', [{ field: 'id', value: 'old', op: 'eq' }])
+    await useKafkaStore.getState().searchWholeTopic('c1', 'topic', 'tab-busy', [{ field: 'id', value: 'fresh', op: 'eq' }])
+    await old
+
+    expect(urls).toHaveLength(2)
+    expect(urls[1]).toContain('fresh')
+    const tab = useKafkaStore.getState().tabs['tab-busy']
+    expect(tab.messages.map((row) => row.offset)).toEqual([9])
+    expect(tab.scanning).toBe(false)
+  })
+})

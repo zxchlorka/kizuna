@@ -260,6 +260,8 @@ interface KafkaStore {
     conditions: KafkaMatchCondition[],
     mode?: KafkaMatchMode
   ) => Promise<void>
+  // The search a link opens: the whole topic, whatever the tab was narrowed to.
+  searchWholeTopic: (connId: string, topic: string, tabId: string, conditions: KafkaMatchCondition[]) => Promise<void>
   scanMore: (connId: string, topic: string, tabId: string) => Promise<void>
   scanAll: (connId: string, topic: string, tabId: string) => Promise<void>
   cancelScanAll: (tabId: string) => void
@@ -861,7 +863,7 @@ export const useKafkaStore = create<KafkaStore>((set, get) => {
     // as fetchMessages does. A brand-new tab has searchActive=false (ensureState
     // synthesizes a default only for reading; it is never persisted), so its
     // first-page priority load (Task 4) is unaffected. The link-jump flow is
-    // covered too: useOpenLinkTarget/useOpenLinkSource call searchTopic, which
+    // covered too: useOpenLinkTarget/useOpenLinkSource call searchWholeTopic, which
     // sets searchActive synchronously before React commits the mount and runs
     // this effect, so the mount sees the active search and skips the browse.
     loadInitialMessages: async (connId, topic, tabId) => {
@@ -1183,6 +1185,28 @@ export const useKafkaStore = create<KafkaStore>((set, get) => {
         },
       }))
       await runScanStep(connId, topic, tabId, true)
+    },
+
+    searchWholeTopic: async (connId, topic, tabId, conditions) => {
+      // A tab that is already open may hold a range, a partition or a running
+      // scan. Kept, the first two hide the record the link points at, and the
+      // third makes runScanStep return without searching at all.
+      kafkaScanControllers.get(tabId)?.abort()
+      set((state) => ({
+        tabs: {
+          ...state.tabs,
+          [tabId]: {
+            ...ensureState(state.tabs, tabId),
+            partitionFilter: null,
+            seekOffset: '',
+            seekTimestamp: '',
+            seekToOffset: '',
+            seekToTimestamp: '',
+            scanning: false,
+          },
+        },
+      }))
+      await get().searchTopic(connId, topic, tabId, conditions)
     },
 
     scanMore: async (connId, topic, tabId) => {

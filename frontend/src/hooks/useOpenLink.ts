@@ -47,7 +47,7 @@ function useOpenLinkEnd(resolve: (link: LinkRecord) => LinkEndpoint) {
   const openTabWithFilter = useWorkspaceStore((state) => state.openTabWithFilter)
   const openConnection = useWorkspaceStore((state) => state.openConnection)
   const resolveObjectType = useDataStore((state) => state.resolveObjectType)
-  const searchTopic = useKafkaStore((state) => state.searchTopic)
+  const searchWholeTopic = useKafkaStore((state) => state.searchWholeTopic)
   const pushToast = useToastStore((state) => state.push)
 
   return useCallback(
@@ -82,11 +82,11 @@ function useOpenLinkEnd(resolve: (link: LinkRecord) => LinkEndpoint) {
 
       openTab(end.connId, end.scope, 'kafka_topic')
       go()
-      void searchTopic(end.connId, end.scope, `${end.connId}:kafka_topic:${end.scope}`, [
+      void searchWholeTopic(end.connId, end.scope, `${end.connId}:kafka_topic:${end.scope}`, [
         { field: end.field, value, op: 'eq' },
       ])
     },
-    [resolve, navigate, openTab, openTabWithFilter, openConnection, resolveObjectType, searchTopic, pushToast]
+    [resolve, navigate, openTab, openTabWithFilter, openConnection, resolveObjectType, searchWholeTopic, pushToast]
   )
 }
 
