@@ -20,6 +20,14 @@ export interface NavigationEntry {
   timestamp: number
 }
 
+/** One Kafka message, as an address. */
+export interface KafkaEventRef {
+  connId: string
+  topic: string
+  partition: number
+  offset: number
+}
+
 export interface ObjectTab {
   kind: 'object'
   id: string
@@ -33,6 +41,8 @@ export interface ObjectTab {
   ttlSeconds?: number | null
   initialFilters?: FilterExpr[]
   navigationTrail?: NavigationTrailItem[]
+  /** The message whose link opened this tab last. */
+  origin?: KafkaEventRef
 }
 
 export interface SqlTab {
@@ -125,6 +135,9 @@ interface WorkspaceStore {
   openLinkedTab: (connId: string, object: string, objectType: ObjectType, filters: FilterExpr[]) => void
   clearObjectTabFilterState: (tabId: string) => void
   goBackFromTab: (tabId: string) => void
+  // Links set it on the tab they have just opened; undefined forgets it, so a
+  // tab reached another way does not lead back to an unrelated message.
+  setActiveTabOrigin: (origin: KafkaEventRef | undefined) => void
   openSqlTab: (connId: string) => void
   openRedisCliTab: (connId: string) => void
   openOverviewTab: (connId: string) => void
@@ -879,6 +892,12 @@ export const useWorkspaceStore = create<WorkspaceStore>((set, get) => ({
           navigationTrail: [{ tabId: tab.id, label: tab.object }],
         }
       }),
+    }))
+  },
+
+  setActiveTabOrigin: (origin) => {
+    set((state) => ({
+      tabs: state.tabs.map((tab) => (tab.kind === 'object' && tab.id === state.activeTabId ? { ...tab, origin } : tab)),
     }))
   },
 

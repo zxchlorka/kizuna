@@ -15,6 +15,7 @@ import type { ColumnMeta, FilterExpr, TableRow } from '@/types/api'
 import type { ColumnFilterState } from '@/types/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ColumnHeader } from '@/components/DataTable/ColumnHeader'
+import type { MenuPoint } from '@/components/links/LinkedValue'
 import { EditableCell } from '@/components/DataTable/EditableCell'
 import { TableCheckbox } from '@/components/DataTable/TableCheckbox'
 
@@ -38,6 +39,9 @@ export interface DataTableProps {
   getDraftValue: (rowKey: string, colName: string, fallback: unknown) => unknown
   isDirtyCell: (rowKey: string, colName: string) => boolean
   onNavigateToFk?: (colMeta: ColumnMeta, value: unknown) => void
+  /** Columns that saved links start from, with where they lead. */
+  linkedColumns?: Map<string, string>
+  onFollowLinks?: (row: TableRow, columnName: string, at: MenuPoint) => void
   // Fired from a right-click on a specific data cell (not the select column),
   // carrying which column it landed on so the menu can offer "Copy cell" in
   // addition to row-level actions. Right-clicking anywhere in a row's data
@@ -147,6 +151,8 @@ export function DataTable({
   getDraftValue,
   isDirtyCell,
   onNavigateToFk,
+  linkedColumns,
+  onFollowLinks,
   onCellContextMenu,
 }: DataTableProps) {
   const parentRef = useRef<HTMLDivElement>(null)
@@ -205,6 +211,8 @@ export function DataTable({
             rowDeleted={draftDeletes.has(rowKey)}
             onChange={(newValue) => onCellChange(rowKey, column.name, newValue)}
             onNavigateToFk={onNavigateToFk}
+            linkHint={linkedColumns?.get(column.name)}
+            onFollowLinks={onFollowLinks && ((at) => onFollowLinks(row.original, column.name, at))}
           />
         )
       },
@@ -224,7 +232,9 @@ export function DataTable({
     getDraftValue,
     getRowKey,
     isDirtyCell,
+    linkedColumns,
     onCellChange,
+    onFollowLinks,
     onNavigateToFk,
     onToggleAll,
     onToggleRow,

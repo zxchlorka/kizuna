@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LinkRoute } from '@/components/links/LinkEnd'
 import { LinkPickerDialog } from '@/components/links/LinkPickerDialog'
-import { connectionLinks, linkSummary } from '@/lib/links'
+import { connectionLinks } from '@/lib/links'
 import { useConnectionStore } from '@/stores/connections'
 import { useLinksStore } from '@/stores/links'
 import { findConnection } from '@/lib/databaseConnection'
@@ -37,13 +38,9 @@ export function ConnectionLinksButton({ connId }: ConnectionLinksButtonProps) {
         id: link.id,
         // Reference only: a link is followed from the value it starts at, and
         // there is no value at the connection level to follow one with.
-        label: linkSummary(link, connectionName),
-        disabled: true,
-        onPick: () => undefined,
+        label: <LinkRoute link={link} here={connId} wrap />,
       })),
-    // connectionName reads `connections`, which is the dependency that matters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [links, connId, connections]
+    [links, connId]
   )
 
   if (items.length === 0) {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Expand } from 'lucide-react'
+import { LinkedValue, type MenuPoint } from '@/components/links/LinkedValue'
 import { LargeValueModal } from '@/components/DataTable/LargeValueModal'
 import { cn } from '@/lib/utils'
 
@@ -7,6 +8,9 @@ interface SqlResultCellProps {
   value: unknown
   columnName: string
   columnType?: string
+  /** Set when saved links start from this column: where they lead, and the way there. */
+  linkHint?: string
+  onFollowLinks?: (at: MenuPoint) => void
 }
 
 const LARGE_VALUE_LENGTH = 120
@@ -30,7 +34,7 @@ function isLarge(valueString: string, isJson: boolean): boolean {
   return isJson || valueString.length > LARGE_VALUE_LENGTH || valueString.includes('\n')
 }
 
-export function SqlResultCell({ value, columnName, columnType }: SqlResultCellProps) {
+export function SqlResultCell({ value, columnName, columnType, linkHint, onFollowLinks }: SqlResultCellProps) {
   const [open, setOpen] = useState(false)
   const valueString = useMemo(() => stringifyValue(value), [value])
   const jsonLike = isJsonLike(value, columnType)
@@ -59,6 +63,10 @@ export function SqlResultCell({ value, columnName, columnType }: SqlResultCellPr
             >
               {valueString}
             </div>
+          ) : linkHint && onFollowLinks ? (
+            <LinkedValue hint={linkHint} onFollow={onFollowLinks} className="whitespace-pre-wrap break-all">
+              {valueString}
+            </LinkedValue>
           ) : (
             <span className="whitespace-pre-wrap break-all" title={valueString}>
               {valueString}

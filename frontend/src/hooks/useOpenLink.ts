@@ -1,11 +1,13 @@
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useWorkspaceStore } from '@/stores/workspace'
+import { useWorkspaceStore, type KafkaEventRef } from '@/stores/workspace'
 import { useDataStore } from '@/stores/data'
 import { useKafkaStore } from '@/stores/kafka'
 import { useToastStore } from '@/stores/toast'
 import { buildRedisKey } from '@/lib/links'
 import type { LinkRecord } from '@/types/api'
+
+export type { KafkaEventRef }
 
 // One end of a link, resolved to the four things navigation actually needs.
 // The two ends store these under different field names, which is the only way
@@ -41,19 +43,22 @@ function sourceEndpoint(link: LinkRecord): LinkEndpoint {
   }
 }
 
-function useOpenLinkEnd(resolve: (link: LinkRecord) => LinkEndpoint) {
+/** Opens one place, narrowed to a value, as a normal tab. */
+export function useOpenPlace() {
   const navigate = useNavigate()
   const openTab = useWorkspaceStore((state) => state.openTab)
   const openTabWithFilter = useWorkspaceStore((state) => state.openTabWithFilter)
   const openConnection = useWorkspaceStore((state) => state.openConnection)
+  const setActiveTabOrigin = useWorkspaceStore((state) => state.setActiveTabOrigin)
   const resolveObjectType = useDataStore((state) => state.resolveObjectType)
-  const searchTopic = useKafkaStore((state) => state.searchTopic)
+  const searchWholeTopic = useKafkaStore((state) => state.searchWholeTopic)
   const pushToast = useToastStore((state) => state.push)
 
   return useCallback(
-    (link: LinkRecord, value: string) => {
-      const end = resolve(link)
+    // origin: the message the link was followed from, so its tab can lead back.
+    (end: LinkEndpoint, value: string, origin?: KafkaEventRef) => {
       const go = () => {
+        setActiveTabOrigin(origin)
         openConnection(end.connId)
         navigate(`/connections/${end.connId}`)
       }
@@ -82,11 +87,19 @@ function useOpenLinkEnd(resolve: (link: LinkRecord) => LinkEndpoint) {
 
       openTab(end.connId, end.scope, 'kafka_topic')
       go()
-      void searchTopic(end.connId, end.scope, `${end.connId}:kafka_topic:${end.scope}`, [
+      void searchWholeTopic(end.connId, end.scope, `${end.connId}:kafka_topic:${end.scope}`, [
         { field: end.field, value, op: 'eq' },
       ])
     },
-    [resolve, navigate, openTab, openTabWithFilter, openConnection, resolveObjectType, searchTopic, pushToast]
+    [navigate, openTab, openTabWithFilter, openConnection, setActiveTabOrigin, resolveObjectType, searchWholeTopic, pushToast]
+  )
+}
+
+function useOpenLinkEnd(resolve: (link: LinkRecord) => LinkEndpoint) {
+  const openPlace = useOpenPlace()
+  return useCallback(
+    (link: LinkRecord, value: string, origin?: KafkaEventRef) => openPlace(resolve(link), value, origin),
+    [resolve, openPlace]
   )
 }
 
@@ -103,4 +116,29 @@ export function useOpenLinkTarget() {
  */
 export function useOpenLinkSource() {
   return useOpenLinkEnd(sourceEndpoint)
+}
+
+/** Goes back to one message: its row opens, with the search and pages the topic had. */
+export function useOpenKafkaEvent() {
+  const navigate = useNavigate()
+  const openTab = useWorkspaceStore((state) => state.openTab)
+  const openConnection = useWorkspaceStore((state) => state.openConnection)
+  const revealMessage = useKafkaStore((state) => state.revealMessage)
+
+  return useCallback(
+    ({ connId, topic, partition, offset }: KafkaEventRef) => {
+      // Before the tab shows: its first load must know there is a row to keep.
+      void revealMessage(connId, topic, `${connId}:kafka_topic:${topic}`, { partition, offset })
+      openTab(connId, topic, 'kafka_topic')
+      // A link inside one topic leaves the way back on that same tab: used once.
+      const { tabs, activeTabId, setActiveTabOrigin } = useWorkspaceStore.getState()
+      const opened = tabs.find((tab) => tab.id === activeTabId)
+      if (opened?.kind === 'object' && opened.origin?.connId === connId && opened.origin.topic === topic) {
+        setActiveTabOrigin(undefined)
+      }
+      openConnection(connId)
+      navigate(`/connections/${connId}`)
+    },
+    [navigate, openTab, openConnection, revealMessage]
+  )
 }
