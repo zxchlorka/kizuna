@@ -99,6 +99,11 @@ export default function DataViewPage() {
   // Keep the global activeTabId in sync with the resolved tab so TabBar (which
   // reads activeTabId) highlights the correct tab after a connection switch.
   useEffect(() => {
+    // The effect above may have opened a tab from the address in this same pass.
+    // Then activeTab is from before that, and writing it back would hide the tab.
+    if (useWorkspaceStore.getState().activeTabId !== activeTabId) {
+      return
+    }
     if (activeTab && activeTab.id !== activeTabId) {
       setActiveTab(activeTab.id)
     }
