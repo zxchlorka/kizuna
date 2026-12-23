@@ -33,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { CreateLinkDialog } from '@/components/links/CreateLinkDialog'
+import { LinkEnd, LinkRoute } from '@/components/links/LinkEnd'
 import { LINK_MENU_CAP, LinkPickerDialog, type LinkPickerItem } from '@/components/links/LinkPickerDialog'
 
 // Chips are a glance at where a key leads, not the list of everywhere it does —
@@ -51,7 +52,6 @@ import {
   extractRedisValue,
   isPerElementExtract,
   keyLevelRedisLinks,
-  linkSourceLabel,
   linkSummary,
   linkTargetLabel,
   memberRedisLinks,
@@ -357,7 +357,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
         const value = extractRedisValue(link, object, stringValue, rows)
         return {
           id: link.id,
-          label: value === null ? `${linkTargetLabel(link, null)} (no value)` : linkTargetLabel(link, value),
+          label: <LinkEnd link={link} end="target" value={value} missing="no value" wrap />,
           disabled: value === null,
           onPick: () => {
             if (value !== null) openLinkTarget(link, value)
@@ -370,7 +370,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
         const value = captureFromKey(link.key_pattern ?? '', object)
         return {
           id: link.id,
-          label: value === null ? `${linkSourceLabel(link, null)} (no value)` : linkSourceLabel(link, value),
+          label: <LinkEnd link={link} end="source" value={value} wrap />,
           disabled: value === null,
           onPick: () => {
             if (value !== null) openLinkSource(link, value)
@@ -381,16 +381,14 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
     if (pickerGroup === 'perElement') {
       return perElementLinks.map((link) => ({
         id: link.id,
-        label: linkSummary(link),
-        disabled: true,
-        onPick: () => undefined,
+        label: <LinkRoute link={link} here={connId} wrap />,
       }))
     }
     if (pickerGroup === 'member' && memberMenu) {
       const member = memberMenu.member
       return memberLinks.map((link) => ({
         id: link.id,
-        label: linkTargetLabel(link, member),
+        label: <LinkEnd link={link} end="target" value={member} wrap />,
         onPick: () => {
           openLinkTarget(link, member)
           setMemberMenu(null)
@@ -401,7 +399,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
       const token = memberMenu.token
       return elementSelectionLinks.map((link) => ({
         id: link.id,
-        label: linkTargetLabel(link, token),
+        label: <LinkEnd link={link} end="target" value={token} wrap />,
         disabled: token === null,
         onPick: () => {
           if (token !== null) {
@@ -413,6 +411,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
     }
     return []
   }, [
+    connId,
     pickerGroup,
     keyLinks,
     reverseLinks,
@@ -776,6 +775,9 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                   {/* max-w — та же защита, что и у FloatingMenu: длина значения
                       линка не должна определять ширину меню. */}
                   <DropdownMenuContent align="end" className="max-w-[36rem]">
+                    {keyLinks.length > 0 && (
+                      <div className="px-2 py-1 text-[11px] text-muted-foreground">Open linked record</div>
+                    )}
                     {keyLinks.slice(0, LINK_MENU_CAP).map((link) => {
                       const value = extractRedisValue(link, object, stringValue, rows)
                       return (
@@ -787,8 +789,8 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                           }}
                           className="font-mono text-xs"
                         >
-                          <span className="block min-w-0 max-w-[32rem] truncate">
-                            {value === null ? `${linkTargetLabel(link, null)} (no value)` : linkTargetLabel(link, value)}
+                          <span className="block min-w-0 flex-1 truncate">
+                            <LinkEnd link={link} end="target" value={value} missing="no value" />
                           </span>
                         </DropdownMenuItem>
                       )
@@ -815,8 +817,8 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                           }}
                           className="font-mono text-xs"
                         >
-                          <span className="block min-w-0 max-w-[32rem] truncate">
-                            {value === null ? `${linkSourceLabel(link, null)} (no value)` : linkSourceLabel(link, value)}
+                          <span className="block min-w-0 flex-1 truncate">
+                            <LinkEnd link={link} end="source" value={value} />
                           </span>
                         </DropdownMenuItem>
                       )
@@ -836,9 +838,9 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                       </div>
                     )}
                     {perElementLinks.slice(0, LINK_MENU_CAP).map((link) => (
-                      <DropdownMenuItem key={`pe-${link.id}`} disabled className="text-xs">
-                        <span className="block min-w-0 max-w-[32rem] truncate">{linkSummary(link)}</span>
-                      </DropdownMenuItem>
+                      <div key={`pe-${link.id}`} className="px-2 py-1.5">
+                        <LinkRoute link={link} here={connId} />
+                      </div>
                     ))}
                     {perElementLinks.length > LINK_MENU_CAP && (
                       <DropdownMenuItem className="text-xs" onClick={() => setPickerGroup('perElement')}>
@@ -854,11 +856,9 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                       </div>
                     )}
                     {inboundOnlyLinks.slice(0, LINK_MENU_CAP).map((link) => (
-                      <DropdownMenuItem key={`in-${link.id}`} disabled className="text-xs">
-                        <span className="block min-w-0 max-w-[32rem] truncate">
-                          {linkSummary(link, connectionName)}
-                        </span>
-                      </DropdownMenuItem>
+                      <div key={`in-${link.id}`} className="px-2 py-1.5">
+                        <LinkRoute link={link} here={connId} />
+                      </div>
                     ))}
                     {/* What else the connection is wired to is not asked about
                         here — this menu is about this key. The whole list lives
@@ -1123,7 +1123,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                   }
                 }}
               >
-                {value === null ? `${linkTargetLabel(link, null)} (no value)` : linkTargetLabel(link, value)}
+                <LinkEnd link={link} end="target" value={value} missing="no value" />
               </FloatingMenuItem>
             )
           })}
@@ -1137,7 +1137,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                 setMemberMenu(null)
               }}
             >
-              {linkTargetLabel(link, memberMenu.member)}
+              <LinkEnd link={link} end="target" value={memberMenu.member} />
             </FloatingMenuItem>
           ))}
           {memberLinks.length > LINK_MENU_CAP && (
@@ -1163,7 +1163,7 @@ export function RedisKeyView({ connId, tabId, object, objectType, ttlSeconds }: 
                 }
               }}
             >
-              {linkTargetLabel(link, memberMenu.token)}
+              <LinkEnd link={link} end="target" value={memberMenu.token} />
             </FloatingMenuItem>
           ))}
           {elementSelectionLinks.length > LINK_MENU_CAP && (

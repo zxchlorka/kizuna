@@ -7,15 +7,17 @@ import { SqlResultTab } from '@/components/SqlConsole/SqlResultTab'
 import { TableExportMenu } from '@/components/TableExportMenu'
 import { TableCheckbox } from '@/components/DataTable/TableCheckbox'
 import { FloatingMenu, FloatingMenuItem, FloatingMenuLabel, FloatingMenuSeparator } from '@/components/ui/floating-menu'
+import { CreateLinkDialog } from '@/components/links/CreateLinkDialog'
 import { useOpenLinkTarget } from '@/hooks/useOpenLink'
 import type { SqlResultItem } from '@/stores/sqlConsole'
 import { cn } from '@/lib/utils'
-import { linkTargetLabel } from '@/lib/links'
+import { LinkEnd } from '@/components/links/LinkEnd'
 import { getPostgresTypeBadge } from '@/lib/postgresTypes'
 import { clipboardFailureMessage, writeClipboardText } from '@/lib/clipboard'
 import { buildCSV, buildJSON, buildTSV, copySingleCellText, downloadTextFile, timestampForFilename, type ExportColumn } from '@/lib/tableExport'
 import { useLinksStore } from '@/stores/links'
 import { useToastStore } from '@/stores/toast'
+import type { ColumnSource, TableRow } from '@/types/api'
 
 interface SqlResultsAreaProps {
   results: SqlResultItem[]
@@ -62,6 +64,8 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
   const fetchLinks = useLinksStore((state) => state.fetch)
   const pushToast = useToastStore((state) => state.push)
   const [rowMenu, setRowMenu] = useState<{ x: number; y: number; row: unknown[]; columnIndex?: number } | null>(null)
+  const [createLinkFrom, setCreateLinkFrom] = useState<{ table: string; column: string; row: TableRow } | null>(null)
+  const [createLinkOpen, setCreateLinkOpen] = useState(false)
   // Row indices INTO sortedRows (the order currently on screen), not the
   // original query order — copy/export follow whatever the user is looking
   // at. Reset below whenever the active result or the sort changes: after a
@@ -97,6 +101,21 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
     // A failed statement has no columns; older servers sent null for them.
     return (activeExecuteResult.columns ?? []).map((name, i) => ({ name, type: activeExecuteResult.column_types?.[i] }))
   }, [activeExecuteResult])
+
+  const columnSources = activeExecuteResult?.column_sources ?? []
+  const clickedSource = rowMenu?.columnIndex !== undefined ? columnSources[rowMenu.columnIndex] : null
+
+  // A link belongs to a table, not to a query: the dialog gets the columns of
+  // the clicked cell's table, under their names in that table.
+  const startLink = (source: ColumnSource, row: unknown[]) => {
+    const tableRow: TableRow = {}
+    columnSources.forEach((other, index) => {
+      if (other?.table === source.table && !(other.column in tableRow)) tableRow[other.column] = row[index]
+    })
+    tableRow[source.column] = row[columnSources.indexOf(source)]
+    setCreateLinkFrom({ ...source, row: tableRow })
+    setCreateLinkOpen(true)
+  }
 
   const copyText = async (text: string, successMessage: string) => {
     const copied = await writeClipboardText(text)
@@ -360,7 +379,7 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
                               setRowMenu(null)
                             }}
                           >
-                            {linkTargetLabel(link, value)}
+                            <LinkEnd link={link} end="target" value={value} />
                           </FloatingMenuItem>
                         )
                       })
@@ -370,6 +389,20 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
                   }
                   return items
                 })()}
+                <FloatingMenuSeparator />
+                {clickedSource ? (
+                  <FloatingMenuItem
+                    onClick={() => {
+                      startLink(clickedSource, rowMenu.row)
+                      setRowMenu(null)
+                    }}
+                  >
+                    {`+ Create link from ${clickedSource.table}.${clickedSource.column}…`}
+                  </FloatingMenuItem>
+                ) : (
+                  // An expression belongs to no table, so there is no rule to save.
+                  <FloatingMenuItem disabled>+ Create link (not a table column)</FloatingMenuItem>
+                )}
               </FloatingMenu>
             )}
             {sortedRows.length === 0 && (
@@ -401,6 +434,19 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
           </div>
         )}
       </div>
+
+      {createLinkFrom && (
+        <CreateLinkDialog
+          open={createLinkOpen}
+          sourceConnId={connId}
+          sourceKind="postgres"
+          sourceScope={createLinkFrom.table}
+          sourceFieldOptions={Object.keys(createLinkFrom.row)}
+          sourceRow={createLinkFrom.row}
+          initialSourceField={createLinkFrom.column}
+          onOpenChange={setCreateLinkOpen}
+        />
+      )}
     </div>
   )
 }

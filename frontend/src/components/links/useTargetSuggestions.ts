@@ -29,7 +29,7 @@ function tableName(item: ObjectItem): string {
  */
 export function useTargetSuggestions(connId: string, kind: LinkKind | null, table: string) {
   const [objects, setObjects] = useState<string[]>([])
-  const [columns, setColumns] = useState<string[]>([])
+  const [columns, setColumns] = useState<{ name: string; is_pk?: boolean }[]>([])
 
   useEffect(() => {
     setObjects([])
@@ -64,8 +64,8 @@ export function useTargetSuggestions(connId: string, kind: LinkKind | null, tabl
         try {
           const res = await fetchWithTimeout(`/api/connections/${connId}/objects/${encodeURIComponent(table.trim())}/schema`)
           await throwOnApiError(res)
-          const schema = (await res.json()) as { columns?: { name: string }[] }
-          if (!cancelled) setColumns((schema.columns ?? []).map((column) => column.name))
+          const schema = (await res.json()) as { columns?: { name: string; is_pk?: boolean }[] }
+          if (!cancelled) setColumns(schema.columns ?? [])
         } catch {
           // A table that does not exist yet simply has no suggestions.
         }

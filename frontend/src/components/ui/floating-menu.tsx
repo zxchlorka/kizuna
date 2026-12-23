@@ -91,7 +91,7 @@ export function FloatingMenuItem({ disabled, onClick, children }: FloatingMenuIt
     >
       {/* Ширина меню не должна зависеть от длины значения: метка обрезается
           многоточием, полный текст доступен в LinkPickerDialog. */}
-      <span className="block min-w-0 max-w-[32rem] truncate">{children}</span>
+      <span className="block min-w-0 flex-1 truncate">{children}</span>
     </button>
   )
 }
@@ -100,6 +100,11 @@ export function FloatingMenuLabel({ children }: { children: ReactNode }) {
   return (
     <div className="truncate px-3 py-1 text-[11px] text-muted-foreground">{children}</div>
   )
+}
+
+// A row to read, not an action. A disabled button would dim it past reading.
+export function FloatingMenuNote({ children }: { children: ReactNode }) {
+  return <div className="px-3 py-1.5 text-xs">{children}</div>
 }
 
 export function FloatingMenuSeparator() {
