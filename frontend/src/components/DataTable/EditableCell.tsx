@@ -3,6 +3,7 @@ import { Expand, Pencil } from 'lucide-react'
 import { isLossyNumber } from '@/lib/json'
 import { cn } from '@/lib/utils'
 import type { ColumnMeta } from '@/types/api'
+import { LinkedValue, type MenuPoint } from '@/components/links/LinkedValue'
 import { FkLinkCell } from '@/components/DataTable/FkLinkCell'
 import { LargeValueModal } from '@/components/DataTable/LargeValueModal'
 import { TableCheckbox } from '@/components/DataTable/TableCheckbox'
@@ -15,6 +16,9 @@ interface EditableCellProps {
   rowDeleted: boolean
   onChange: (newValue: unknown) => void
   onNavigateToFk?: (colMeta: ColumnMeta, value: unknown) => void
+  /** Set when saved links start from this column: where they lead, and the way there. */
+  linkHint?: string
+  onFollowLinks?: (at: MenuPoint) => void
 }
 
 const TIMESTAMP_TYPES = new Set(['timestamp', 'timestamptz', 'date', 'time', 'timetz'])
@@ -142,6 +146,8 @@ export function EditableCell({
   rowDeleted,
   onChange,
   onNavigateToFk,
+  linkHint,
+  onFollowLinks,
 }: EditableCellProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [inputValue, setInputValue] = useState('')
@@ -352,6 +358,16 @@ export function EditableCell({
   }
 
   const combinedTitle = fkHint ? `${fullPreviewValue}\n${fkHint}` : fullPreviewValue
+  const shown = isTimestamp ? formatTimestamp(value) : previewValue
+  // While editing, a click belongs to the editor.
+  const content =
+    linkHint && onFollowLinks && !editMode && !isJson ? (
+      <LinkedValue hint={linkHint} onFollow={onFollowLinks}>
+        {shown}
+      </LinkedValue>
+    ) : (
+      shown
+    )
   const canNavigateToFk = Boolean(onNavigateToFk && colMeta.is_fk && colMeta.fk_table && colMeta.fk_column)
 
   return (
@@ -361,10 +377,12 @@ export function EditableCell({
           <FkLinkCell
             value={value}
             colMeta={colMeta}
-            previewValue={isTimestamp ? formatTimestamp(value) : previewValue}
+            previewValue={shown}
             title={combinedTitle}
             onNavigate={onNavigateToFk!}
-          />
+          >
+            {content}
+          </FkLinkCell>
         ) : (
           <div
             className={cn(
@@ -375,9 +393,7 @@ export function EditableCell({
             )}
             title={combinedTitle}
           >
-            {isTimestamp
-              ? formatTimestamp(value)
-              : previewValue}
+            {content}
           </div>
         )}
 

@@ -260,6 +260,28 @@ export function linkEndParts(link: LinkRecord, end: 'source' | 'target', value?:
   return parts({ text: object, main: true }, { text: ` ${field}${found}` })
 }
 
+/**
+ * The fields a value can be followed from, each with where its links lead.
+ * `links` start at the object on screen, `reverse` lead to it.
+ */
+export function linkedFields(links: LinkRecord[], reverse: LinkRecord[] = []): Map<string, string> {
+  const found = new Map<string, string>()
+  const add = (field: string | undefined, link: LinkRecord, end: 'source' | 'target') => {
+    if (!field) return
+    const leads = `${end === 'target' ? '→' : '←'} ${linkEndParts(link, end)
+      .map((part) => part.text)
+      .join('')}`
+    found.set(field, found.has(field) ? `${found.get(field)}\n${leads}` : leads)
+  }
+  for (const link of links) {
+    const template = link.target_kind === 'redis' && isKeyTemplate(link.key_pattern ?? '')
+    const fields = template ? templatePaths(link.key_pattern ?? '') : [link.source_field]
+    for (const field of new Set(fields)) add(field, link, 'target')
+  }
+  for (const link of reverse) add(link.target_kind === 'postgres' ? link.column : link.target_field, link, 'source')
+  return found
+}
+
 /** Links to the same connection stand together, so a list reads in groups. */
 export function groupByTarget(links: LinkRecord[]): LinkRecord[] {
   const key = (link: LinkRecord) =>

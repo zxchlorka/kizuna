@@ -22,6 +22,7 @@ import {
   redisSourceValue,
   groupByTarget,
   linkEndParts,
+  linkedFields,
   sameLink,
 } from '@/lib/links'
 import type { LinkRecord } from '@/types/api'
@@ -447,4 +448,23 @@ it('groupByTarget keeps the links to one connection together', () => {
     ({ id, target_kind, target_conn_id: target_kind, [target_kind === 'redis' ? 'key_pattern' : 'table']: name }) as unknown as LinkRecord
   const mixed = [link('1', 'postgres', 'b'), link('2', 'redis', 'z'), link('3', 'postgres', 'a'), link('4', 'redis', 'y')]
   expect(groupByTarget(mixed).map(({ id }) => id)).toEqual(['3', '1', '4', '2'])
+})
+
+it('linkedFields names every field a link starts from, templates and reverse links included', () => {
+  const link = (fields: object) =>
+    ({ id: 'l', source_conn_id: 'k', source_kind: 'kafka', source_scope: 'events', target_kind: 'redis', ...fields }) as LinkRecord
+  const found = linkedFields(
+    [
+      link({ source_field: 'user.id', key_pattern: 'profile:*' }),
+      link({ source_field: 'user.id', target_kind: 'postgres', table: 'public.users', column: 'id' }),
+      link({ source_field: 'type', key_pattern: '{type}:{id}' }),
+    ],
+    [link({ source_kind: 'postgres', source_scope: 'public.orders', source_field: 'id', target_kind: 'kafka', target_field: 'order.id' })]
+  )
+  expect([...found]).toEqual([
+    ['user.id', '→ profile:*\n→ public.users.id'],
+    ['type', '→ {type}:{id}'],
+    ['id', '→ {type}:{id}'],
+    ['order.id', '← public.orders.id'],
+  ])
 })

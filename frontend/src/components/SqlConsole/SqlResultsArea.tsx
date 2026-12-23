@@ -8,6 +8,8 @@ import { TableExportMenu } from '@/components/TableExportMenu'
 import { TableCheckbox } from '@/components/DataTable/TableCheckbox'
 import { FloatingMenu, FloatingMenuItem, FloatingMenuLabel, FloatingMenuSeparator } from '@/components/ui/floating-menu'
 import { CreateLinkDialog } from '@/components/links/CreateLinkDialog'
+import { useFollowLinks } from '@/components/links/useFollowLinks'
+import { linkedFields } from '@/lib/links'
 import { useOpenLinkTarget } from '@/hooks/useOpenLink'
 import type { SqlResultItem } from '@/stores/sqlConsole'
 import { cn } from '@/lib/utils'
@@ -61,6 +63,9 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
   const activeResult = results.find((result) => result.id === activeResultId) ?? results[0] ?? null
   const openLinkTarget = useOpenLinkTarget()
   const linksFor = useLinksStore((state) => state.linksFor)
+  // linksFor never changes, so without this a link made here would show only later.
+  const links = useLinksStore((state) => state.links)
+  const { follow: followLinks, menu: followMenu } = useFollowLinks()
   const fetchLinks = useLinksStore((state) => state.fetch)
   const pushToast = useToastStore((state) => state.push)
   const [rowMenu, setRowMenu] = useState<{ x: number; y: number; row: unknown[]; columnIndex?: number } | null>(null)
@@ -103,6 +108,22 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
   }, [activeExecuteResult])
 
   const columnSources = activeExecuteResult?.column_sources ?? []
+  // Per result column: the links that start from the table column behind it.
+  const columnLinks = useMemo(
+    () =>
+      (activeExecuteResult?.column_sources ?? []).map((source) => {
+        const own = links.filter(
+          (link) =>
+            source !== null &&
+            link.source_conn_id === connId &&
+            link.source_kind === 'postgres' &&
+            link.source_scope === source.table &&
+            link.source_field === source.column
+        )
+        return { own, hint: source ? linkedFields(own).get(source.column) : undefined }
+      }),
+    [activeExecuteResult, links, connId]
+  )
   const clickedSource = rowMenu?.columnIndex !== undefined ? columnSources[rowMenu.columnIndex] : null
 
   // A link belongs to a table, not to a query: the dialog gets the columns of
@@ -324,6 +345,15 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
                           value={value}
                           columnName={activeResult.result.columns[columnIndex] ?? `column_${columnIndex + 1}`}
                           columnType={activeResult.result.column_types?.[columnIndex]}
+                          linkHint={columnLinks[columnIndex]?.hint}
+                          onFollowLinks={(at) =>
+                            followLinks(
+                              columnLinks[columnIndex].own.map((link) => ({ link, end: 'target' })),
+                              activeResult.result.columns[columnIndex],
+                              renderValue(value),
+                              at
+                            )
+                          }
                         />
                       </td>
                     ))}
@@ -331,6 +361,7 @@ export function SqlResultsArea({ results, activeResultId, onSelectResult, connId
                 ))}
               </tbody>
             </table>
+            {followMenu}
             {rowMenu && activeExecuteResult && (
               <FloatingMenu x={rowMenu.x} y={rowMenu.y} onClose={() => setRowMenu(null)}>
                 <FloatingMenuLabel>Copy</FloatingMenuLabel>

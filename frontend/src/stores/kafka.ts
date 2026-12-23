@@ -96,6 +96,8 @@ interface KafkaTopicTabState {
   // meant anything on this topic — see KafkaSeekControl.
   partitionsWindowed: number
   messagesReturned: number
+  /** A message to open and scroll to once it is on screen. */
+  reveal: { partition: number; offset: number } | null
 }
 
 // What the searched field must satisfy. 'eq' is the original value search;
@@ -262,6 +264,15 @@ interface KafkaStore {
   ) => Promise<void>
   // The search a link opens: the whole topic, whatever the tab was narrowed to.
   searchWholeTopic: (connId: string, topic: string, tabId: string, conditions: KafkaMatchCondition[]) => Promise<void>
+  // Brings one message back on screen. A tab that still holds it keeps its
+  // pages, search and filter; otherwise the tab is narrowed to that message.
+  revealMessage: (
+    connId: string,
+    topic: string,
+    tabId: string,
+    message: { partition: number; offset: number }
+  ) => Promise<void>
+  clearReveal: (tabId: string) => void
   scanMore: (connId: string, topic: string, tabId: string) => Promise<void>
   scanAll: (connId: string, topic: string, tabId: string) => Promise<void>
   cancelScanAll: (tabId: string) => void
@@ -308,7 +319,12 @@ function defaultTabState(): KafkaTopicTabState {
     partitionsCompleted: 0,
     partitionsWindowed: 0,
     messagesReturned: 0,
+    reveal: null,
   }
+}
+
+function holdsReveal({ reveal, messages }: KafkaTopicTabState): boolean {
+  return messages.some((row) => row.partition === reveal?.partition && row.offset === reveal.offset)
 }
 
 function ensureState(tabs: Record<string, KafkaTopicTabState>, tabId: string): KafkaTopicTabState {
@@ -867,7 +883,9 @@ export const useKafkaStore = create<KafkaStore>((set, get) => {
     // sets searchActive synchronously before React commits the mount and runs
     // this effect, so the mount sees the active search and skips the browse.
     loadInitialMessages: async (connId, topic, tabId) => {
-      if (ensureState(get().tabs, tabId).searchActive) return
+      const current = ensureState(get().tabs, tabId)
+      // Coming back to a message: a reload would drop the page it is on.
+      if (current.searchActive || holdsReveal(current)) return
       await get().fetchMessages(connId, topic, tabId)
     },
 
@@ -1208,6 +1226,29 @@ export const useKafkaStore = create<KafkaStore>((set, get) => {
       }))
       await get().searchTopic(connId, topic, tabId, conditions)
     },
+
+    revealMessage: async (connId, topic, tabId, message) => {
+      const current = ensureState(get().tabs, tabId)
+      const kept = { ...current, reveal: message }
+      if (holdsReveal(kept)) {
+        set((state) => ({ tabs: { ...state.tabs, [tabId]: kept } }))
+        return
+      }
+      const { children, direction } = current
+      const offset = String(message.offset)
+      set((state) => ({
+        tabs: {
+          ...state.tabs,
+          [tabId]: { ...defaultTabState(), children, direction, partitionFilter: message.partition, reveal: message },
+        },
+      }))
+      await get().setSeek(connId, topic, tabId, { offset, timestamp: '', toOffset: offset })
+    },
+
+    clearReveal: (tabId) =>
+      set((state) =>
+        state.tabs[tabId] ? { tabs: { ...state.tabs, [tabId]: { ...state.tabs[tabId], reveal: null } } } : state
+      ),
 
     scanMore: async (connId, topic, tabId) => {
       await runScanStep(connId, topic, tabId, false)

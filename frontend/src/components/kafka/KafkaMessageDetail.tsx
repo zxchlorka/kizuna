@@ -1,6 +1,7 @@
 import { useMemo, useState, type MouseEvent } from 'react'
 import { Copy, Download, Maximize2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LinkedValue, type MenuPoint } from '@/components/links/LinkedValue'
 import { KafkaFormatBadge } from '@/components/kafka/KafkaFormatBadge'
 import { ControlBytesText } from '@/components/kafka/ControlBytesText'
 import { clipboardFailureMessage, writeClipboardText } from '@/lib/clipboard'
@@ -57,6 +58,9 @@ interface KafkaMessageDetailProps {
    * key or a scalar value of formatted JSON, and null elsewhere.
    */
   onContextMenu?: (event: MouseEvent, field: PinnedField | null) => void
+  /** Fields that saved links start from, with where they lead. */
+  linked?: Map<string, string>
+  onFollow?: (field: PinnedField, at: MenuPoint) => void
 }
 
 // The field under the pointer: the nearest span tagged with a path. A key
@@ -69,7 +73,7 @@ function fieldAt(target: EventTarget | null): PinnedField | null {
   return path !== undefined && value !== undefined ? { path, value } : null
 }
 
-function JsonFields({ text }: { text: string }) {
+function JsonFields({ text, linked, onFollow }: Pick<KafkaMessageDetailProps, 'linked' | 'onFollow'> & { text: string }) {
   const spans = useMemo(() => {
     const all = jsonSpans(text)
     // A key's value is the next tagged span when that span is the value of the
@@ -88,25 +92,27 @@ function JsonFields({ text }: { text: string }) {
   }, [text])
   return (
     <>
-      {spans.map((span, index) =>
-        span.path !== undefined && span.value !== undefined ? (
-          <span
-            key={index}
-            data-path={span.path}
-            data-value={span.value}
-            className="rounded-sm hover:bg-primary/15"
-          >
-            {span.text}
+      {spans.map((span, index) => {
+        const { path, value } = span
+        if (path === undefined || value === undefined) return span.text
+        const hint = span.role === 'value' ? linked?.get(path) : undefined
+        return (
+          <span key={index} data-path={path} data-value={value} className="rounded-sm hover:bg-primary/15">
+            {hint && onFollow ? (
+              <LinkedValue hint={hint} onFollow={(at) => onFollow({ path, value }, at)}>
+                {span.text}
+              </LinkedValue>
+            ) : (
+              span.text
+            )}
           </span>
-        ) : (
-          span.text
         )
-      )}
+      })}
     </>
   )
 }
 
-export function KafkaMessageDetail({ message, onExpand, tall, onContextMenu }: KafkaMessageDetailProps) {
+export function KafkaMessageDetail({ message, onExpand, tall, onContextMenu, linked, onFollow }: KafkaMessageDetailProps) {
   const [pretty, setPretty] = useState(true)
   const pushToast = useToastStore((state) => state.push)
 
@@ -213,7 +219,7 @@ export function KafkaMessageDetail({ message, onExpand, tall, onContextMenu }: K
           {message.value === '' ? (
             <span className="text-muted-foreground">(empty)</span>
           ) : formatted !== null ? (
-            <JsonFields text={formatted} />
+            <JsonFields text={formatted} linked={linked} onFollow={onFollow} />
           ) : (
             <ControlBytesText text={prettyValue(message.value, message.format, pretty)} />
           )}
