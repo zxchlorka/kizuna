@@ -1,5 +1,5 @@
-import type { ColumnMeta, LinkInput, LinkRecord, RedisExtract, TableRow } from '@/types/api'
-import { parsePath, traverse } from '@/lib/jsonPaths'
+import type { ColumnMeta, KeyCase, LinkInput, LinkRecord, RedisExtract, TableRow } from '@/types/api'
+import { formatPath, parsePath, traverse, type PathSegment } from '@/lib/jsonPaths'
 import { parseJsonLossless } from '@/lib/json'
 
 // extractMessageField parses a Kafka message JSON value and returns the scalar
@@ -50,41 +50,150 @@ export function templatePaths(pattern: string): string[] {
 export interface PinnedField {
   path: string
   value: string
+  /** Which element of each array on the path was clicked, outermost first. */
+  at?: number[]
 }
 
-// renderKeyTemplate fills every {path} from the message. It returns null when
-// any field is missing: a half-built key would open a key that does not exist.
-export function renderKeyTemplate(pattern: string, messageValue: string, pinned?: PinnedField): string | null {
+export interface MessageLeaf {
+  value: string
+  at: number[]
+}
+
+/** Every scalar at the path, each with the array elements that lead to it. */
+export function messageLeaves(parsed: unknown, segments: PathSegment[]): MessageLeaf[] {
+  let frontier: { node: unknown; at: number[] }[] = [{ node: parsed, at: [] }]
+  for (const segment of segments) {
+    frontier = frontier.flatMap(({ node, at }) =>
+      segment.type === 'index' && Array.isArray(node)
+        ? node
+            .map((element: unknown, index) => ({ node: element, at: [...at, index] }))
+            .filter((_, index) => segment.at === undefined || segment.at === index)
+        : traverse(node, [segment]).map((next) => ({ node: next, at }))
+    )
+  }
+  return frontier.flatMap(({ node, at }) =>
+    node !== null && node !== undefined && typeof node !== 'object' ? [{ value: String(node), at }] : []
+  )
+}
+
+// atElement narrows the arrays this path shares with the anchor to the anchor's
+// elements: next to ids[1].value stands ids[1].type.
+function atElement(segments: PathSegment[], anchor: PathSegment[], at: number[]): PathSegment[] {
+  let shared = true
+  let depth = 0
+  return segments.map((segment, index) => {
+    const other = anchor[index]
+    shared &&= other !== undefined && formatPath([segment]) === formatPath([other])
+    return shared && segment.type === 'index' ? { type: 'index', at: at[depth++] } : segment
+  })
+}
+
+type ReadField = (segments: PathSegment[]) => string | undefined
+
+// overElements runs render for the clicked array element, or for each element
+// until one gives a key. Every field render reads comes from that same element.
+function overElements<T>(
+  messageValue: string,
+  path: string,
+  pinned: PinnedField | undefined,
+  render: (read: ReadField) => T | null
+): T | null {
+  let parsed: unknown
+  try {
+    parsed = parseJsonLossless(messageValue)
+  } catch {
+    return null
+  }
+  const anchor = parsePath(path)
+  const leaves = messageLeaves(parsed, anchor)
+  const elements =
+    pinned?.path === path
+      ? [pinned.at ?? leaves.find((leaf) => leaf.value === pinned.value)?.at ?? []]
+      : leaves.map((leaf) => leaf.at)
+  for (const at of elements.length > 0 ? elements : [[]]) {
+    const key = render((segments) =>
+      pinned?.path === formatPath(segments)
+        ? pinned.value
+        : messageLeaves(parsed, atElement(segments, anchor, at))[0]?.value
+    )
+    if (key !== null) return key
+  }
+  return null
+}
+
+// fillKey puts a value in every place of the pattern. It returns null when any
+// is missing: a half-built key would open a key that does not exist.
+function fillKey(pattern: string, places: RegExp, read: (path?: string) => string | undefined): string | null {
   let missing = false
-  const key = pattern.replace(PLACEHOLDER, (_, path: string) => {
-    const value = pinned && pinned.path === path ? pinned.value : extractMessageField(messageValue, path)
-    if (value === null) {
-      missing = true
-      return ''
-    }
-    return value
+  const key = pattern.replace(places, (_, path?: string) => {
+    const value = read(path)
+    missing ||= value === undefined
+    return value ?? ''
   })
   return missing ? null : key
 }
 
+export function renderKeyTemplate(pattern: string, messageValue: string, pinned?: PinnedField): string | null {
+  const paths = templatePaths(pattern)
+  const list = pinned?.path.includes('[]') ? pinned.path : (paths.find((path) => path.includes('[]')) ?? '')
+  return overElements(messageValue, list, pinned, (read) =>
+    fillKey(pattern, PLACEHOLDER, (path = '') => read(parsePath(path)))
+  )
+}
+
+// The key of a link that depends on a field: type = cookie opens c:*, type =
+// partner opens partner:{partner_id}:*. A {field} is looked up beside the id first.
+export function keyCaseFromMessage(
+  link: LinkRecord,
+  messageValue: string,
+  pinned?: PinnedField
+): { key: string; pattern: string; value: string } | null {
+  const { source_field: idField = '', key_field: kindField = '', key_cases: cases = [] } = link
+  const id = parsePath(idField)
+  return overElements(messageValue, pinned?.path === kindField ? kindField : idField, pinned, (read) => {
+    const kind = read(parsePath(kindField))
+    const pattern = cases.find((item) => item.value === kind)?.pattern
+    if (!pattern) return null
+    const fill = (star: string) =>
+      fillKey(pattern, /\*|\{([^{}]+)\}/g, (path) =>
+        path === undefined ? star : (read([...id.slice(0, -1), ...parsePath(path)]) ?? read(parsePath(path)))
+      )
+    const value = read(id)
+    const key = value === undefined ? null : fill(value)
+    return value === undefined || key === null ? null : { key, pattern: fill('*') ?? pattern, value }
+  })
+}
+
+/** The link works out the whole key itself, so its value is the key and not a part of it. */
+function composesKey(link: Partial<LinkRecord>): boolean {
+  return link.target_kind === 'redis' && (!!link.key_field || isKeyTemplate(link.key_pattern ?? ''))
+}
+
+/** The fields of a message a link starts from. */
+function startFields(link: LinkRecord): string[] {
+  if (link.key_field) return [link.source_field ?? '', link.key_field]
+  return composesKey(link) ? templatePaths(link.key_pattern ?? '') : [link.source_field ?? '']
+}
+
+/** The Redis keys a link leads to, as a rule: profile:*, or c:*, partner:{partner_id}:* */
+export function linkKeyText(link: Partial<LinkRecord>): string {
+  return link.key_field ? (link.key_cases ?? []).map(({ pattern }) => pattern).join(', ') : (link.key_pattern ?? '')
+}
+
 // linkValueFromMessage is what a Kafka-sourced link carries to its target: the
-// ready key for a template, otherwise the source field's value. The clicked
-// field pins its own value, so an array element opens that element.
+// ready key when it is built from several fields, otherwise the source field's
+// value. The clicked field pins its own value, so an array element opens that
+// element.
 export function linkValueFromMessage(link: LinkRecord, messageValue: string, pinned?: PinnedField): string | null {
-  if (link.target_kind === 'redis' && isKeyTemplate(link.key_pattern ?? '')) {
-    return renderKeyTemplate(link.key_pattern ?? '', messageValue, pinned)
-  }
+  if (link.target_kind === 'redis' && link.key_field) return keyCaseFromMessage(link, messageValue, pinned)?.key ?? null
+  if (composesKey(link)) return renderKeyTemplate(link.key_pattern ?? '', messageValue, pinned)
   const field = link.source_field ?? ''
   return pinned && pinned.path === field ? pinned.value : extractMessageField(messageValue, field)
 }
 
 // fieldLinks keeps the links a click on this field can follow.
 export function fieldLinks(links: LinkRecord[], path: string): LinkRecord[] {
-  return links.filter((link) =>
-    link.target_kind === 'redis' && isKeyTemplate(link.key_pattern ?? '')
-      ? templatePaths(link.key_pattern ?? '').includes(path)
-      : link.source_field === path
-  )
+  return links.filter((link) => startFields(link).includes(path))
 }
 
 // buildRedisKey replaces the single '*' in a pattern with the value. A
@@ -189,7 +298,8 @@ export function redisExtractChoices(ctx: RedisSourceContext): RedisExtract[] {
 // the pattern has its *, else the first way that reads the value.
 export function defaultRedisExtract(ctx: RedisSourceContext, scope: string): RedisExtract {
   const choices = redisExtractChoices(ctx)
-  if (ctx.clicked) return choices.includes('selection') ? 'selection' : choices.includes('member') ? 'member' : choices[0]
+  if (ctx.clicked)
+    return choices.includes('selection') ? 'selection' : choices.includes('member') ? 'member' : choices[0]
   if ((scope.match(/\*/g)?.length ?? 0) === 1) return 'key_capture'
   return choices.find((choice) => choice !== 'key_capture') ?? 'key_capture'
 }
@@ -218,13 +328,19 @@ const LINK_IDENTITY = [
   'target_topic',
   'target_field',
   'key_pattern',
+  'key_field',
   'table',
   'column',
 ] as const
 
-/** Both lead from the same place to the same place. An absent field equals an empty one. */
+/** Both lead from the same place to the same place. An absent field equals an empty one, key cases do not count. */
 export function sameLink(left: LinkInput, right: LinkInput): boolean {
   return LINK_IDENTITY.every((key) => (left[key] ?? '') === (right[key] ?? ''))
+}
+
+/** The cases of both. Where they disagree about a value, the added one wins. */
+export function mergeKeyCases(saved: KeyCase[] = [], added: KeyCase[] = []): KeyCase[] {
+  return [...saved.filter((item) => !added.some((other) => other.value === item.value)), ...added]
 }
 
 export interface LinkPart {
@@ -240,17 +356,21 @@ export interface LinkPart {
 export function linkEndParts(link: LinkRecord, end: 'source' | 'target', value?: string | null): LinkPart[] {
   const target = end === 'target'
   const kind = target ? link.target_kind : link.source_kind
-  const object = (target ? (link.key_pattern ?? link.table ?? link.target_topic) : link.source_scope) ?? ''
+  const object = (target ? linkKeyText(link) || (link.table ?? link.target_topic) : link.source_scope) ?? ''
   const field = (target ? (link.column ?? link.target_field) : link.source_field) ?? ''
   const known = value !== undefined && value !== null
   const parts = (...list: LinkPart[]) => list.filter((part) => part.text !== '')
 
   if (kind === 'redis') {
     if (!known) return parts({ text: object, main: true }, { text: field && ` ${field}` })
-    if (target && isKeyTemplate(object)) return [{ text: value, main: true }]
+    if (target && composesKey(link)) return [{ text: value, main: true }]
     const star = object.indexOf('*')
     if (star < 0) return [{ text: object, main: true }]
-    return parts({ text: object.slice(0, star), main: true }, { text: value }, { text: object.slice(star + 1), main: true })
+    return parts(
+      { text: object.slice(0, star), main: true },
+      { text: value },
+      { text: object.slice(star + 1), main: true }
+    )
   }
   const found = known ? ` = ${value}` : ''
   if (kind === 'postgres') {
@@ -274,9 +394,7 @@ export function linkedFields(links: LinkRecord[], reverse: LinkRecord[] = []): M
     found.set(field, found.has(field) ? `${found.get(field)}\n${leads}` : leads)
   }
   for (const link of links) {
-    const template = link.target_kind === 'redis' && isKeyTemplate(link.key_pattern ?? '')
-    const fields = template ? templatePaths(link.key_pattern ?? '') : [link.source_field]
-    for (const field of new Set(fields)) add(field, link, 'target')
+    for (const field of new Set(startFields(link))) add(field, link, 'target')
   }
   for (const link of reverse) add(link.target_kind === 'postgres' ? link.column : link.target_field, link, 'source')
   return found
@@ -285,15 +403,15 @@ export function linkedFields(links: LinkRecord[], reverse: LinkRecord[] = []): M
 /** Links to the same connection stand together, so a list reads in groups. */
 export function groupByTarget(links: LinkRecord[]): LinkRecord[] {
   const key = (link: LinkRecord) =>
-    [link.target_kind, link.target_conn_id, link.key_pattern ?? link.table ?? link.target_topic].join('\n')
+    [link.target_kind, link.target_conn_id, linkKeyText(link) || (link.table ?? link.target_topic)].join('\n')
   return [...links].sort((left, right) => key(left).localeCompare(key(right)))
 }
 
 export function linkTargetLabel(link: LinkRecord, value: string | null): string {
   const shown = value ?? '∅'
   if (link.target_kind === 'redis') {
-    const pattern = link.key_pattern ?? ''
-    return `Redis: ${isKeyTemplate(pattern) ? (value ?? pattern) : pattern.replace('*', shown)}`
+    const pattern = linkKeyText(link)
+    return `Redis: ${composesKey(link) ? (value ?? pattern) : pattern.replace('*', shown)}`
   }
   if (link.target_kind === 'postgres') {
     return `Postgres: ${link.table}.${link.column} = ${shown}`
@@ -313,7 +431,7 @@ export function suggestKeyPattern(key: string): string {
 // (key_capture); value_field/string_value would require a redis content scan.
 export function canReverse(link: LinkRecord): boolean {
   // Splitting a key back into several fields is not supported yet.
-  if (link.target_kind === 'redis' && isKeyTemplate(link.key_pattern ?? '')) {
+  if (composesKey(link)) {
     return false
   }
   if (link.source_kind === 'redis') {
@@ -331,9 +449,7 @@ export function isPerElementExtract(extract?: string): boolean {
 
 function isRedisSource(link: LinkRecord, connId: string, key: string): boolean {
   return (
-    link.source_conn_id === connId &&
-    link.source_kind === 'redis' &&
-    redisKeyMatchesPattern(link.source_scope, key)
+    link.source_conn_id === connId && link.source_kind === 'redis' && redisKeyMatchesPattern(link.source_scope, key)
   )
 }
 
@@ -363,12 +479,7 @@ export function valueRedisLinks(links: LinkRecord[], connId: string, key: string
 // заданным source_field сужен до одного хэш-поля (cookie_ids → c:*), линк без
 // поля работает в любом месте ключа. Поле undefined означает «кликнули не по
 // хэш-строке» (элемент set/zset/list), тогда подходят только линки без поля.
-export function selectionRedisLinks(
-  links: LinkRecord[],
-  connId: string,
-  key: string,
-  field?: string
-): LinkRecord[] {
+export function selectionRedisLinks(links: LinkRecord[], connId: string, key: string, field?: string): LinkRecord[] {
   return links.filter(
     (link) =>
       isRedisSource(link, connId, key) &&
@@ -405,8 +516,7 @@ export function linkTouchesObject(
   object: string,
   kind: 'postgres' | 'redis' | 'kafka'
 ): boolean {
-  const matchesScope = (scope: string) =>
-    kind === 'redis' ? redisKeyMatchesPattern(scope, object) : scope === object
+  const matchesScope = (scope: string) => (kind === 'redis' ? redisKeyMatchesPattern(scope, object) : scope === object)
 
   const isSource = link.source_conn_id === connId && link.source_kind === kind && matchesScope(link.source_scope)
   if (isSource) {
@@ -417,20 +527,21 @@ export function linkTouchesObject(
     return false
   }
   if (kind === 'redis') {
-    return matchesScope(link.key_pattern ?? '')
+    if (!link.key_field) return matchesScope(link.key_pattern ?? '')
+    // A {field} in the middle may be anything, so what stands around it decides.
+    return (link.key_cases ?? []).some(({ pattern }) => {
+      const [before] = pattern.split(/[*{]/, 1)
+      const after = pattern.slice(Math.max(pattern.lastIndexOf('*'), pattern.lastIndexOf('}')) + 1)
+      return redisKeyMatchesPattern(`${before}*${after}`, object)
+    })
   }
   return kind === 'kafka' ? link.target_topic === object : link.table === object
 }
 
-export function connectionLinks(
-  links: LinkRecord[],
-  connId: string,
-  exclude: LinkRecord[] = []
-): LinkRecord[] {
+export function connectionLinks(links: LinkRecord[], connId: string, exclude: LinkRecord[] = []): LinkRecord[] {
   const shown = new Set(exclude.map((link) => link.id))
   return links.filter(
-    (link) =>
-      !shown.has(link.id) && (link.source_conn_id === connId || link.target_conn_id === connId)
+    (link) => !shown.has(link.id) && (link.source_conn_id === connId || link.target_conn_id === connId)
   )
 }
 
@@ -453,14 +564,14 @@ export function linkSummary(link: LinkRecord, connectionName?: (connId: string) 
   const srcDetail = link.source_extract
     ? ` [${link.source_extract}${link.source_field ? ` ${link.source_field}` : ''}]`
     : link.source_field
-    ? ` ${link.source_field}`
-    : ''
+      ? ` ${link.source_field}`
+      : ''
   const source = `${on(link.source_conn_id)}${link.source_kind}:${link.source_scope}${srcDetail}`
   let target: string
   if (link.target_kind === 'kafka') {
     target = `kafka:${link.target_topic} (${link.target_field})`
   } else if (link.target_kind === 'redis') {
-    target = `redis:${link.key_pattern}`
+    target = `redis:${linkKeyText(link)}`
   } else {
     target = `postgres:${link.table}.${link.column}`
   }

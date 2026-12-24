@@ -70,7 +70,8 @@ function fieldAt(target: EventTarget | null): PinnedField | null {
   const span = target instanceof Element ? target.closest<HTMLElement>('[data-path]') : null
   const path = span?.dataset.path
   const value = span?.dataset.value
-  return path !== undefined && value !== undefined ? { path, value } : null
+  if (path === undefined || value === undefined) return null
+  return { path, value, at: span?.dataset.at ? (JSON.parse(span.dataset.at) as number[]) : undefined }
 }
 
 function JsonFields({ text, linked, onFollow }: Pick<KafkaMessageDetailProps, 'linked' | 'onFollow'> & { text: string }) {
@@ -93,13 +94,19 @@ function JsonFields({ text, linked, onFollow }: Pick<KafkaMessageDetailProps, 'l
   return (
     <>
       {spans.map((span, index) => {
-        const { path, value } = span
+        const { path, value, at: element } = span
         if (path === undefined || value === undefined) return span.text
         const hint = span.role === 'value' ? linked?.get(path) : undefined
         return (
-          <span key={index} data-path={path} data-value={value} className="rounded-sm hover:bg-primary/15">
+          <span
+            key={index}
+            data-path={path}
+            data-value={value}
+            data-at={element && JSON.stringify(element)}
+            className="rounded-sm hover:bg-primary/15"
+          >
             {hint && onFollow ? (
-              <LinkedValue hint={hint} onFollow={(at) => onFollow({ path, value }, at)}>
+              <LinkedValue hint={hint} onFollow={(at) => onFollow({ path, value, at: element }, at)}>
                 {span.text}
               </LinkedValue>
             ) : (

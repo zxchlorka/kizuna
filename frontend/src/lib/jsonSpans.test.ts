@@ -30,6 +30,11 @@ describe('jsonSpans', () => {
     ])
   })
 
+  it('says which element of each array a value is in', () => {
+    const at = (text: string) => tagged(text).filter((span) => span.role === 'value').map((span) => span.at)
+    expect(at('{"a":[null,{"b":[1,2]},{"b":[3]}],"c":4}')).toEqual([[1, 0], [1, 1], [2, 0], undefined])
+  })
+
   it('tells a dotted key from a nested one', () => {
     const paths = tagged('{"user.id":1,"user":{"id":2}}').filter((span) => span.role === 'value').map((span) => span.path)
     expect(paths).toEqual(['["user.id"]', 'user.id'])

@@ -441,6 +441,8 @@ export function KafkaTopicView({ tabId, connId, topic }: KafkaTopicViewProps) {
         sourceSample={createLinkFrom?.message}
         initialSourceField={createLinkFrom?.field?.path}
         initialSourceValue={createLinkFrom?.field?.value}
+        initialSourceElement={createLinkFrom?.field?.at}
+        sourceMessages={tab?.messages}
         onOpenChange={setCreateLinkOpen}
       />
     </div>

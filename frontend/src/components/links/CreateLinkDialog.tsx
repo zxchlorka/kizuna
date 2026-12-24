@@ -2,20 +2,34 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ChevronsUpDown, ListTree, Plus } from 'lucide-react'
+import { ChevronsUpDown, ListTree, Plus, Search } from 'lucide-react'
 import { ConnectionTypeIcon } from '@/components/ConnectionTypeIcon'
 import { ConnectionPickerDialog } from '@/components/links/ConnectionPickerDialog'
 import { JsonFieldPickerDialog } from '@/components/kafka/JsonFieldPickerDialog'
+import { isUnfinishedCase, KeyCases } from '@/components/links/KeyCases'
 import { TargetMatches } from '@/components/links/TargetMatches'
+import { useKeySearch, type KeySearchState } from '@/components/links/useKeySearch'
 import { useTargetMatches } from '@/components/links/useTargetMatches'
+import { useValueSearch, type ValueSearchState } from '@/components/links/useValueSearch'
 import { useTargetSuggestions } from '@/components/links/useTargetSuggestions'
 import { useOpenLinkTarget } from '@/hooks/useOpenLink'
 import { useConnectionStore } from '@/stores/connections'
 import { useLinksStore } from '@/stores/links'
 import { useToastStore } from '@/stores/toast'
 import type { SampleRow } from '@/lib/jsonSchemaSample'
+import { redisSeparator } from '@/lib/commandPalette'
 import { connectionKind } from '@/lib/connectionKind'
 import { getConnectionTagClass } from '@/lib/connectionTags'
+import {
+  idBeside,
+  idsByKind,
+  isKindField,
+  keySubjects,
+  likelyKind,
+  readKey,
+  type KeySearchResult,
+  type KeySubject,
+} from '@/lib/keyRules'
 import { cn } from '@/lib/utils'
 import {
   defaultRedisExtract,
@@ -24,6 +38,7 @@ import {
   isKeyTemplate,
   linkTargetLabel,
   linkValueFromMessage,
+  mergeKeyCases,
   redisKeyMatchesPattern,
   redisSourceValue,
   sameLink,
@@ -32,14 +47,17 @@ import {
 } from '@/lib/links'
 import { RedisValueChoices } from '@/components/links/RedisValueChoices'
 import {
+  certainMatch,
   columnEntity,
+  findTargetMatches,
   likelyColumn,
   objectsByName,
   pathEntity,
   patternEntity,
+  type OpenObject,
   type TargetMatch,
 } from '@/lib/linkTargets'
-import type { LinkInput, LinkKind, LinkRecord, RedisExtract, TableRow } from '@/types/api'
+import type { KeyCase, LinkInput, LinkKind, LinkRecord, RedisExtract, TableRow } from '@/types/api'
 import { findConnection } from '@/lib/databaseConnection'
 
 interface CreateLinkDialogProps {
@@ -62,13 +80,47 @@ interface CreateLinkDialogProps {
   initialSourceField?: string
   /** The value the user clicked, which wins over a lookup by path (array elements). */
   initialSourceValue?: string
+  /** Which element of each array was clicked: its neighbours fill the rest of the key. */
+  initialSourceElement?: number[]
+  /** Kafka: the loaded messages of the topic. They show the other kinds of id. */
+  sourceMessages?: SampleRow[]
   // edit mode: pre-fill from an existing link and PUT on save
   editLink?: LinkRecord
 }
 
+const NO_MESSAGES: SampleRow[] = []
+const NO_SUBJECTS: KeySubject[] = []
+
 const labelClass = 'text-[11px] text-muted-foreground'
 const inputClass =
   'h-8 w-full rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-foreground/30'
+
+function keySearchText(state: KeySearchState): string | null {
+  if (state.status === 'running') return 'Asking Redis which keys hold this value'
+  if (state.status === 'failed') return `Could not ask Redis: ${state.message}`
+  if (state.status !== 'done') return null
+  const asked = `asked for ${state.asked} ${state.asked === 1 ? 'key' : 'keys'}`
+  if (state.cases.length === 0 && state.own.length === 0) {
+    return state.knownKeys === 0
+      ? 'This connection shows no keys. Type how the key starts, like user:, and press Find again.'
+      : `Nothing found, ${asked}. Type how the key starts, like user:, and press Find again.`
+  }
+  return state.missing.length > 0
+    ? `Found, ${asked}. Nothing for ${state.missing.join(', ')}: fill it in or leave it empty.`
+    : `Found, ${asked}.`
+}
+
+function valueSearchText(state: ValueSearchState, connId: string): string | null {
+  if (state.status === 'idle' || state.connId !== connId) return null
+  if (state.status === 'running') return 'Looking for this value in indexed columns'
+  if (state.status === 'failed') return `Could not search: ${state.message}`
+  const count = (total: number) => `${total} ${total === 1 ? 'column' : 'columns'}`
+  const where = `${state.truncated ? 'the first ' : ''}${count(state.asked)} with an index`
+  if (state.asked === 0) return 'No indexed column here can hold this value. Type the table yourself.'
+  return state.found.length === 0
+    ? `Not found, looked in ${where}. Type the table if its column has none.`
+    : `Found in ${state.found.length} of ${where}.`
+}
 
 export function CreateLinkDialog({
   open,
@@ -83,6 +135,8 @@ export function CreateLinkDialog({
   redisSource,
   initialSourceField,
   initialSourceValue,
+  initialSourceElement,
+  sourceMessages = NO_MESSAGES,
   editLink,
 }: CreateLinkDialogProps) {
   const connections = useConnectionStore((state) => state.connections)
@@ -104,6 +158,11 @@ export function CreateLinkDialog({
   const [targetTopic, setTargetTopic] = useState('')
   const [targetSearchField, setTargetSearchField] = useState('')
   const [keyPattern, setKeyPattern] = useState('')
+  // The key is one pattern, or depends on a field and then has a pattern per value of it.
+  const [keyDepends, setKeyDepends] = useState(false)
+  const [keyField, setKeyField] = useState('')
+  const [keyCases, setKeyCases] = useState<KeyCase[]>([])
+  const [clicked, setClicked] = useState<PinnedField | undefined>()
   const [table, setTable] = useState('')
   const [column, setColumn] = useState('')
   const [pickedIds, setPickedIds] = useState<string[]>([])
@@ -126,6 +185,9 @@ export function CreateLinkDialog({
       setTargetTopic(editLink.target_topic ?? '')
       setTargetSearchField(editLink.target_field ?? '')
       setKeyPattern(editLink.key_pattern ?? '')
+      setKeyDepends(!!editLink.key_field)
+      setKeyField(editLink.key_field ?? '')
+      setKeyCases(editLink.key_cases ?? [])
       setTable(editLink.table ?? '')
       setColumn(editLink.column ?? '')
     } else {
@@ -138,9 +200,17 @@ export function CreateLinkDialog({
       setTargetTopic('')
       setTargetSearchField('')
       setKeyPattern('')
+      setKeyDepends(false)
+      setKeyField('')
+      setKeyCases([])
       setTable('')
       setColumn('')
     }
+    setClicked(
+      !editLink && initialSourceField && initialSourceValue !== undefined
+        ? { path: initialSourceField, value: initialSourceValue, at: initialSourceElement }
+        : undefined
+    )
     setPickedIds([])
     setSaving(false)
     setPickingTarget(false)
@@ -197,6 +267,8 @@ export function CreateLinkDialog({
   const effectiveScope = scopeInput.trim()
   // Several message fields can fill a Redis key; other sources hand over one value.
   const templateKey = srcKind === 'kafka' && isKeyTemplate(keyPattern)
+  // An empty row is a value without a link.
+  const filledCases = keyCases.filter((item) => item.pattern !== '')
 
   const sourceInvalid =
     saving ||
@@ -206,7 +278,10 @@ export function CreateLinkDialog({
   const invalid =
     sourceInvalid ||
     !targetKind ||
-    (targetKind === 'redis' && !templateKey && (keyPattern.match(/\*/g)?.length ?? 0) !== 1) ||
+    (targetKind === 'redis' &&
+      (keyDepends
+        ? !keyField || filledCases.length === 0 || filledCases.some(isUnfinishedCase)
+        : !templateKey && (keyPattern.match(/\*/g)?.length ?? 0) !== 1)) ||
     (targetKind === 'postgres' && (!table || !column)) ||
     (targetKind === 'kafka' && (!targetTopic || !targetSearchField))
 
@@ -223,16 +298,15 @@ export function CreateLinkDialog({
     target_kind: targetKind,
     target_topic: targetKind === 'kafka' ? targetTopic : undefined,
     target_field: targetKind === 'kafka' ? targetSearchField : undefined,
-    key_pattern: targetKind === 'redis' ? keyPattern : undefined,
+    key_pattern: targetKind === 'redis' && !keyDepends ? keyPattern : undefined,
+    key_field: targetKind === 'redis' && keyDepends ? keyField : undefined,
+    key_cases: targetKind === 'redis' && keyDepends ? filledCases : undefined,
     table: targetKind === 'postgres' ? table : undefined,
     column: targetKind === 'postgres' ? column : undefined,
   }
 
   // The clicked value stays pinned while the field is the one that was clicked.
-  const pinned: PinnedField | undefined =
-    initialSourceField && initialSourceValue !== undefined && sourceField === initialSourceField
-      ? { path: initialSourceField, value: initialSourceValue }
-      : undefined
+  const pinned = clicked && sourceField === clicked.path ? clicked : undefined
   const redisValue =
     redisSource && redisGuided ? redisSourceValue(redisExtract, effectiveScope, sourceField, redisSource) : null
   const sourceValue = redisGuided
@@ -259,11 +333,101 @@ export function CreateLinkDialog({
       : srcKind === 'redis' && redisExtract === 'key_capture'
         ? patternEntity(effectiveScope)
         : pathEntity(sourceField)
-  const matches = useTargetMatches(open ? sourceValue : null, entity, {
-    connId: srcConnId,
-    kind: srcKind,
-    scope: effectiveScope,
-  })
+  const subject = useMemo(
+    () =>
+      !open || sourceValue === null
+        ? null
+        : srcKind === 'kafka' && sourceSample
+          ? keySubjects(sourceSample.value, sourceField, { value: sourceValue, at: pinned?.at })[0]
+          : { path: sourceField, value: sourceValue, siblings: [] },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open, srcKind, sourceSample, sourceField, sourceValue, pinned?.at]
+  )
+  const separatorOf = (connId: string) => {
+    const conn = findConnection(connections, connId)
+    return conn ? redisSeparator(conn) : ':'
+  }
+  const valueSearch = useValueSearch(open ? sourceValue : null)
+  const found = useTargetMatches(
+    open ? sourceValue : null,
+    entity,
+    { connId: srcConnId, kind: srcKind, scope: effectiveScope },
+    valueSearch.state.status === 'done' ? valueSearch.state.found : undefined
+  )
+  // Every id of the loaded messages, for the values the key may depend on.
+  const subjects = useMemo(
+    () =>
+      open && srcKind === 'kafka' && sourceField
+        ? sourceMessages.flatMap((message) => keySubjects(message.value, sourceField))
+        : NO_SUBJECTS,
+    [open, srcKind, sourceField, sourceMessages]
+  )
+  const casesOf = (field: string, of: KeySubject | null, others: KeySubject[], known: KeyCase[]) =>
+    [...idsByKind(of ? [of, ...others] : others, field).keys()].map(
+      (value) => known.find((item) => item.value === value) ?? { value, pattern: '' }
+    )
+  // c:<id> beside type = cookie is the key for cookies, not for every id.
+  const matches =
+    srcKind === 'kafka' && subject
+      ? found.map((match): TargetMatch => {
+          if (match.kind !== 'redis') return match
+          const { named, kind } = readKey(match, subject, separatorOf(match.connId))
+          return kind
+            ? { ...match, keyPattern: undefined, keyField: kind.path, keyCase: { value: kind.value, pattern: named } }
+            : match
+        })
+      : found
+  const keySearch = useKeySearch(
+    targetKind === 'redis' ? targetConnId : '',
+    separatorOf(targetConnId),
+    subject,
+    subjects
+  )
+
+  const dependOn = (field: string, learned: KeyCase[] = []) => {
+    setKeyDepends(true)
+    setKeyField(field)
+    // What the user wrote stays, what was found fills the empty rows.
+    setKeyCases((current) => {
+      const rows = casesOf(field, subject, subjects, current)
+      return [
+        ...rows.map((row) =>
+          row.pattern.includes('*') ? row : (learned.find((item) => item.value === row.value) ?? row)
+        ),
+        ...learned.filter((item) => !rows.some((row) => row.value === item.value)),
+      ]
+    })
+  }
+  const applySearch = ({ own, kind, cases }: KeySearchResult) => {
+    if (kind && cases.length > 0) dependOn(kind, cases)
+    else if (own.length > 0) setKeyPattern(own[0].pattern)
+  }
+
+  // A key of its own per type is a guess the messages can support before the
+  // user has to know that the dialog can do it.
+  const chooseTarget = (connId: string) => {
+    setTargetConnId(connId)
+    const redis = findConnection(connections, connId)?.type === 'redis'
+    if (isEdit || !redis || srcKind !== 'kafka' || !sourceSample || !subject || keyDepends || keyPattern) return
+    // A link from type = cookie is about the id beside it.
+    const id = isKindField(sourceField) ? idBeside(subject) : undefined
+    const about = id ? keySubjects(sourceSample.value, id.path, { value: id.value, at: pinned?.at })[0] : subject
+    if (id) {
+      setSourceField(id.path)
+      setClicked({ path: id.path, value: id.value, at: pinned?.at })
+    }
+    const kind = likelyKind(about)
+    if (!kind) return
+    const others = sourceMessages.flatMap((message) => keySubjects(message.value, about.path))
+    setKeyDepends(true)
+    setKeyField(kind.path)
+    setKeyCases(casesOf(kind.path, about, others, []))
+  }
+  const applyValueSearch = (columnsFound: OpenObject[]) => {
+    const others = columnsFound.filter((item) => item.connId !== srcConnId || item.object !== effectiveScope)
+    const best = certainMatch(findTargetMatches(sourceValue, entity, others, Infinity), entity, others)
+    if (best && !table) chooseMatches([best])
+  }
   const namedObjects = objectsByName(entity, targetKind, objects)
 
   // A chosen table brings its column along. Only an empty field is filled, so
@@ -276,7 +440,11 @@ export function CreateLinkDialog({
   const isFormTarget = (match: TargetMatch) =>
     match.connId === targetConnId &&
     (match.kind === 'redis'
-      ? match.keyPattern === keyPattern
+      ? match.keyCase
+        ? keyDepends &&
+          match.keyField === keyField &&
+          keyCases.some(({ value, pattern }) => value === match.keyCase?.value && pattern === match.keyCase.pattern)
+        : !keyDepends && match.keyPattern === keyPattern
       : match.kind === 'postgres'
         ? match.table === table && match.column === column
         : match.topic === targetTopic && match.field === targetSearchField)
@@ -288,10 +456,20 @@ export function CreateLinkDialog({
     target_topic: match.topic,
     target_field: match.field,
     key_pattern: match.keyPattern,
+    key_field: match.keyField,
+    key_cases: match.keyCase && [match.keyCase],
     table: match.table,
     column: match.column,
   })
-  const isLinked = (match: TargetMatch) => links.some((link) => sameLink(link, matchPayload(match)))
+  const isLinked = (match: TargetMatch) =>
+    links.some(
+      (link) =>
+        sameLink(link, matchPayload(match)) &&
+        (!match.keyCase ||
+          link.key_cases?.some(
+            ({ value, pattern }) => value === match.keyCase?.value && pattern === match.keyCase.pattern
+          ))
+    )
 
   // One target lives in the fields below, where it can be edited. Several have
   // no fields to share, so they are held by id and saved as they were found.
@@ -305,6 +483,11 @@ export function CreateLinkDialog({
     const [match] = next
     setTargetConnId(match?.connId ?? '')
     setKeyPattern(match?.keyPattern ?? '')
+    if (match?.keyField && match.keyCase) dependOn(match.keyField, [match.keyCase])
+    else {
+      setKeyDepends(false)
+      setKeyCases([])
+    }
     setTable(match?.table ?? '')
     setColumn(match?.column ?? '')
     setTargetTopic(match?.topic ?? '')
@@ -325,6 +508,18 @@ export function CreateLinkDialog({
     setColumn('')
   }
 
+  // The same field with one more value is the same link, so it learns the value
+  // instead of standing next to a copy of itself.
+  const saveNew = async (input: LinkInput) => {
+    const saved = input.key_field ? links.find((link) => sameLink(link, input)) : undefined
+    if (!saved) {
+      await createLink(input)
+      return 'Link created'
+    }
+    await updateLink(saved.id, { ...saved, key_cases: mergeKeyCases(saved.key_cases, input.key_cases) })
+    return 'Link updated'
+  }
+
   const handleSave = async (openAfter: boolean) => {
     if (invalid || !payload) {
       return
@@ -335,8 +530,7 @@ export function CreateLinkDialog({
         await updateLink(editLink.id, payload)
         pushToast({ tone: 'success', title: 'Link updated' })
       } else {
-        await createLink(payload)
-        pushToast({ tone: 'success', title: 'Link created' })
+        pushToast({ tone: 'success', title: await saveNew(payload) })
       }
       onOpenChange(false)
       if (openAfter && previewLink && previewValue !== null) {
@@ -358,17 +552,17 @@ export function CreateLinkDialog({
     let saved = 0
     try {
       for (const match of picked) {
-        await createLink(matchPayload(match))
+        await saveNew(matchPayload(match))
         saved += 1
       }
-      pushToast({ tone: 'success', title: `${saved} links created` })
+      pushToast({ tone: 'success', title: `${saved} links saved` })
       onOpenChange(false)
     } catch (error) {
       // What was saved stays saved; the rest stays checked for another try.
       chooseMatches(picked.slice(saved))
       pushToast({
         tone: 'error',
-        title: `Created ${saved} of ${picked.length} links`,
+        title: `Saved ${saved} of ${picked.length} links`,
         message: (error as Error).message,
       })
     } finally {
@@ -411,6 +605,43 @@ export function CreateLinkDialog({
         className={inputClass}
       />
     )
+
+  const searching = keySearch.state.status === 'running'
+  // What Find starts from when the user began to write the key.
+  const kindValue = subject?.siblings.find(({ path }) => path === keyField)?.value
+  const typedKey = keyDepends ? (keyCases.find((item) => item.value === kindValue)?.pattern ?? '') : keyPattern
+  const kindFields = subject?.siblings.filter((item) => item.text || isKindField(item.path)) ?? []
+  const findButton = subject && (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="ml-auto h-8 w-[4.75rem] shrink-0 gap-1.5 px-2.5 text-xs"
+      title="Ask Redis which keys exist for the ids in these messages"
+      onClick={() =>
+        searching ? keySearch.stop() : void keySearch.start(typedKey, keyDepends ? keyField : undefined, applySearch)
+      }
+    >
+      {!searching && <Search className="h-3.5 w-3.5" />}
+      {searching ? 'Cancel' : 'Find'}
+    </Button>
+  )
+
+  const lookingUp = valueSearch.state.status === 'running'
+  const findColumnButton = sourceValue !== null && sourceValue !== '' && (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="h-8 w-[4.75rem] shrink-0 gap-1.5 px-2.5 text-xs"
+      title="Look for this value in the indexed columns of the database"
+      onClick={() => (lookingUp ? valueSearch.stop() : void valueSearch.start(targetConnId, entity, applyValueSearch))}
+    >
+      {!lookingUp && <Search className="h-3.5 w-3.5" />}
+      {lookingUp ? 'Cancel' : 'Find'}
+    </Button>
+  )
+  const valueSearchNote = valueSearchText(valueSearch.state, targetConnId)
 
   const scopeLabel = srcKind === 'redis' ? 'Key pattern' : srcKind === 'kafka' ? 'Topic' : 'Table'
 
@@ -612,30 +843,120 @@ export function CreateLinkDialog({
 
                 {targetKind === 'redis' && (
                   <>
-                    <label className={labelClass}>Key</label>
-                    <div className="flex min-w-0 items-center gap-2">
-                      <input
-                        ref={keyInputRef}
-                        value={keyPattern}
-                        onChange={(event) => setKeyPattern(event.target.value)}
-                        placeholder={srcKind === 'kafka' ? 'profile:*  or  device:{id_type}:{id}' : 'profile:*'}
-                        aria-label="Key"
-                        className={inputClass}
-                      />
-                      {srcKind === 'kafka' && fieldPickerButton('key', 'Add a field of the message to the key')}
-                    </div>
+                    {srcKind === 'kafka' && (
+                      <>
+                        <span className={labelClass}>Key</span>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div
+                            role="group"
+                            aria-label="How the key is chosen"
+                            className="flex h-8 items-center gap-0.5 rounded-sm border border-border p-0.5"
+                          >
+                            {[false, true].map((depends) => (
+                              <button
+                                key={String(depends)}
+                                type="button"
+                                aria-pressed={keyDepends === depends}
+                                onClick={() => {
+                                  if (!depends) setKeyDepends(false)
+                                  else
+                                    dependOn(
+                                      keyField || (subject && likelyKind(subject)?.path) || kindFields[0]?.path || ''
+                                    )
+                                }}
+                                className={cn(
+                                  'h-6 rounded-sm px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                                  keyDepends === depends
+                                    ? 'bg-secondary text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]'
+                                    : 'text-muted-foreground hover:text-foreground'
+                                )}
+                              >
+                                {depends ? 'Depends on a field' : 'Always the same'}
+                              </button>
+                            ))}
+                          </div>
+                          {findButton}
+                        </div>
+                      </>
+                    )}
+                    {keyDepends ? (
+                      <>
+                        <label className={labelClass} htmlFor="link-key-field">
+                          Depends on
+                        </label>
+                        <input
+                          id="link-key-field"
+                          value={keyField}
+                          onChange={(event) => {
+                            const next = event.target.value
+                            if (kindFields.some(({ path }) => path === next)) dependOn(next)
+                            else setKeyField(next)
+                          }}
+                          list="link-key-fields"
+                          placeholder="type"
+                          className={inputClass}
+                        />
+                        <datalist id="link-key-fields">
+                          {kindFields.map(({ path }) => (
+                            <option key={path} value={path} />
+                          ))}
+                        </datalist>
+                        <span className={cn(labelClass, 'self-start pt-2')}>Opens key</span>
+                        <KeyCases cases={keyCases} onChange={setKeyCases} />
+                      </>
+                    ) : (
+                      <>
+                        {srcKind === 'kafka' ? <span /> : <label className={labelClass}>Key</label>}
+                        <div className="flex min-w-0 items-center gap-2">
+                          <input
+                            ref={keyInputRef}
+                            value={keyPattern}
+                            onChange={(event) => setKeyPattern(event.target.value)}
+                            placeholder="profile:*"
+                            aria-label="Key"
+                            className={inputClass}
+                          />
+                          {srcKind === 'kafka'
+                            ? fieldPickerButton('key', 'Add a field of the message to the key')
+                            : findButton}
+                        </div>
+                      </>
+                    )}
                     <span />
-                    <p className="-mt-1.5 text-[11px] text-muted-foreground">
-                      {srcKind === 'kafka'
-                        ? '* takes the field above, {path} any field of the message'
-                        : '* takes the value'}
+                    <p className="-mt-1.5 text-[11px] text-muted-foreground" aria-live="polite">
+                      {keySearchText(keySearch.state) ??
+                        (keyDepends
+                          ? '* is the id. {name} adds a field that stands next to it, like shop:{shop_id}:*'
+                          : '* is the value of the field above')}
                     </p>
+                    {!keyDepends && keySearch.state.status === 'done' && keySearch.state.own.length > 1 && (
+                      <>
+                        <span />
+                        <p className="-mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                          Exist
+                          {keySearch.state.own.map(({ pattern }) => (
+                            <button
+                              key={pattern}
+                              type="button"
+                              aria-pressed={pattern === keyPattern}
+                              onClick={() => setKeyPattern(pattern)}
+                              className={cn(
+                                'min-w-0 truncate rounded-sm px-1.5 font-mono leading-5 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                                pattern === keyPattern ? 'bg-muted' : 'bg-secondary'
+                              )}
+                            >
+                              {pattern}
+                            </button>
+                          ))}
+                        </p>
+                      </>
+                    )}
                   </>
                 )}
                 {targetKind === 'postgres' && (
                   <>
                     <label className={labelClass}>Table</label>
-                    <div className="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+                    <div className="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)_auto] gap-2">
                       <input
                         value={table}
                         onChange={(event) => setTable(event.target.value)}
@@ -652,7 +973,16 @@ export function CreateLinkDialog({
                         aria-label="Column"
                         className={inputClass}
                       />
+                      {findColumnButton}
                     </div>
+                    {valueSearchNote && (
+                      <>
+                        <span />
+                        <p className="-mt-1.5 text-[11px] text-muted-foreground" aria-live="polite">
+                          {valueSearchNote}
+                        </p>
+                      </>
+                    )}
                   </>
                 )}
                 {targetKind === 'kafka' && (
@@ -707,7 +1037,9 @@ export function CreateLinkDialog({
                             ? 'this key gives no value that way'
                             : srcKind === 'postgres'
                               ? 'this row has no value in the column'
-                              : 'a field of the key is missing in this message'}
+                              : keyDepends
+                                ? `no key for ${kindValue ?? 'a message without this field'}`
+                                : 'a field of the key is missing in this message'}
                         </span>
                       ) : (
                         linkTargetLabel(previewLink, previewValue)
@@ -773,7 +1105,7 @@ export function CreateLinkDialog({
         title="Link to"
         connections={targetOptions}
         value={targetConnId}
-        onChange={setTargetConnId}
+        onChange={chooseTarget}
       />
     </>
   )

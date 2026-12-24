@@ -206,6 +206,29 @@ type DDLSourceProvider interface {
 	ObjectDDL(ctx context.Context, object string) (string, error)
 }
 
+// ValueMatch is a column that holds a value.
+type ValueMatch struct {
+	Object string `json:"object"`
+	Column string `json:"column"`
+	IsPK   bool   `json:"is_pk"`
+}
+
+// ValueSearch is what FindValue learned. Asked counts the columns looked in;
+// Truncated means there were more of them than one search asks.
+type ValueSearch struct {
+	Matches   []ValueMatch `json:"matches"`
+	Asked     int          `json:"asked"`
+	Truncated bool         `json:"truncated"`
+}
+
+// ValueFinder is an optional capability for connectors that can say where a
+// value is stored without reading whole tables (Postgres, through its indexes).
+// name is what the value identifies, such as "user": places named so go first.
+// The API exposes it via GET /find-value.
+type ValueFinder interface {
+	FindValue(ctx context.Context, value, name string) (*ValueSearch, error)
+}
+
 // KafkaOffsetResetRequest moves a consumer group's committed offsets for every
 // partition of one topic. Mode is "earliest", "latest" or "timestamp"; for the
 // last, Timestamp (unix ms) picks the first record at or after that instant.

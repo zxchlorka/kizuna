@@ -22,7 +22,11 @@ interface TargetMatchesProps {
 // target below, several are saved together.
 export function TargetMatches({ matches, value, connections, isSelected, isLinked, onToggle }: TargetMatchesProps) {
   return (
-    <div role="group" aria-label="Found in loaded data" className="flex min-w-0 flex-col gap-0.5">
+    <div
+      role="group"
+      aria-label="Found in loaded data"
+      className="flex max-h-60 min-w-0 flex-col gap-0.5 overflow-y-auto"
+    >
       {matches.map((match) => {
         const connection = findConnection(connections, match.connId)
         const linked = isLinked(match)
