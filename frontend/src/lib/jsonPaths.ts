@@ -25,8 +25,9 @@
 import { parseJsonLossless } from '@/lib/json'
 
 // PathSegment is one step of a parsed path: either an object key or an array
-// element wildcard.
-export type PathSegment = { type: 'key'; key: string } | { type: 'index' }
+// element wildcard. `at` narrows the wildcard to one element; a parsed path never
+// has it, only code that knows which element is meant sets it.
+export type PathSegment = { type: 'key'; key: string } | { type: 'index'; at?: number }
 
 // parsePath turns a canonical path string into an ordered list of segments.
 // It tolerates a leading '$' and leading/trailing '.' so hand-typed queries
@@ -168,7 +169,8 @@ export function traverse(value: unknown, segments: PathSegment[]): unknown[] {
       if (seg.type === 'key') {
         descendKey(current, seg.key, next)
       } else if (Array.isArray(current)) {
-        for (const el of current) next.push(el)
+        if (seg.at === undefined) for (const el of current) next.push(el)
+        else if (seg.at < current.length) next.push(current[seg.at])
       }
     }
     frontier = next

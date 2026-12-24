@@ -270,3 +270,55 @@ func TestLinksHandlerValidatesKeyTemplate(t *testing.T) {
 		})
 	}
 }
+
+func TestLinksHandlerKeyCases(t *testing.T) {
+	item := func(value, pattern string) map[string]string {
+		return map[string]string{"value": value, "pattern": pattern}
+	}
+	cookie := item("cookie", "c:*")
+	cases := []struct {
+		name       string
+		sourceKind string
+		field      string
+		cases      []map[string]string
+		pattern    string
+		wantCode   int
+	}{
+		{name: "one pattern per value", field: "ids[].type", cases: []map[string]string{cookie, item("partner", "partner:{partner_id}:*")}, wantCode: http.StatusCreated},
+		{name: "no field", cases: []map[string]string{cookie}, wantCode: http.StatusBadRequest},
+		{name: "no cases", field: "ids[].type", wantCode: http.StatusBadRequest},
+		{name: "pattern besides cases", field: "ids[].type", cases: []map[string]string{cookie}, pattern: "c:*", wantCode: http.StatusBadRequest},
+		{name: "case without a star", field: "ids[].type", cases: []map[string]string{item("cookie", "c:")}, wantCode: http.StatusBadRequest},
+		{name: "broken placeholder", field: "ids[].type", cases: []map[string]string{item("cookie", "c:{:*")}, wantCode: http.StatusBadRequest},
+		{name: "same value twice", field: "ids[].type", cases: []map[string]string{cookie, item("cookie", "k:*")}, wantCode: http.StatusBadRequest},
+		{name: "redis source", sourceKind: "redis", field: "type", cases: []map[string]string{cookie}, wantCode: http.StatusBadRequest},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := newLinksTestConfig(t)
+			h := NewLinksHandler(cfg)
+			req := map[string]any{
+				"source_conn_id": "kafka-1", "source_kind": "kafka", "source_scope": "events", "source_field": "ids[].value",
+				"target_conn_id": "redis-1", "target_kind": "redis", "key_pattern": tc.pattern,
+				"key_field": tc.field, "key_cases": tc.cases,
+			}
+			if tc.sourceKind == "redis" {
+				req["source_conn_id"], req["source_kind"] = "redis-1", "redis"
+				req["source_scope"], req["source_extract"] = "s:*", "key_capture"
+			}
+			body, _ := json.Marshal(req)
+			rec := httptest.NewRecorder()
+			h.Create(rec, httptest.NewRequest(http.MethodPost, "/api/links", bytes.NewReader(body)))
+			if rec.Code != tc.wantCode {
+				t.Fatalf("code = %d, want %d: %s", rec.Code, tc.wantCode, rec.Body.String())
+			}
+			if tc.wantCode != http.StatusCreated {
+				return
+			}
+			saved := cfg.GetLinks()
+			if last := saved[len(saved)-1]; last.KeyField != tc.field || len(last.KeyCases) != len(tc.cases) {
+				t.Fatalf("saved = %q %+v", last.KeyField, last.KeyCases)
+			}
+		})
+	}
+}

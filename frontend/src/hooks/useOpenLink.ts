@@ -26,7 +26,8 @@ function targetEndpoint(link: LinkRecord): LinkEndpoint {
   const base = { connId: link.target_conn_id, kind: link.target_kind }
   switch (link.target_kind) {
     case 'redis':
-      return { ...base, scope: link.key_pattern ?? '', field: link.target_field ?? '' }
+      // A key that depends on a field comes ready: nothing is left to fill around it.
+      return { ...base, scope: link.key_field ? '*' : (link.key_pattern ?? ''), field: link.target_field ?? '' }
     case 'postgres':
       return { ...base, scope: link.table ?? '', field: link.column ?? '' }
     default:

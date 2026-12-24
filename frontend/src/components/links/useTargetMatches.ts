@@ -6,6 +6,8 @@ import { useKafkaStore } from '@/stores/kafka'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { LinkKind } from '@/types/api'
 
+const NONE: OpenObject[] = []
+
 interface LinkSource {
   connId: string
   kind: LinkKind
@@ -15,9 +17,15 @@ interface LinkSource {
 /**
  * Where the source value already shows: in the open tabs and among the Redis
  * keys loaded in the tree. Reads the stores once per value: the dialog is
- * modal, so what is behind it does not change.
+ * modal, so what is behind it does not change. asked is what a database
+ * answered when the user searched it.
  */
-export function useTargetMatches(value: string | null, entity: string, source: LinkSource): TargetMatch[] {
+export function useTargetMatches(
+  value: string | null,
+  entity: string,
+  source: LinkSource,
+  asked: OpenObject[] = NONE
+): TargetMatch[] {
   const { connId, kind, scope } = source
   return useMemo(() => {
     if (value === null) return []
@@ -55,6 +63,9 @@ export function useTargetMatches(value: string | null, entity: string, source: L
         return item.type.startsWith('redis_') && key.includes(value) ? redisKey(treeKey.split('::', 1)[0], key) : []
       })
     )
-    return findTargetMatches(value, entity, [...open, ...loadedKeys])
-  }, [value, entity, connId, kind, scope])
+    const answered = asked.filter((item) => !isSource(item.connId, item.object))
+    // A user who asked wants the whole answer, not the best few.
+    const limit = answered.length > 0 ? Infinity : undefined
+    return findTargetMatches(value, entity, [...open, ...loadedKeys, ...answered], limit)
+  }, [value, entity, connId, kind, scope, asked])
 }

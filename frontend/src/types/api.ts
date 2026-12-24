@@ -382,6 +382,19 @@ export type LinkKind = 'kafka' | 'redis' | 'postgres'
 export type LinkTargetKind = LinkKind
 export type RedisExtract = 'value_field' | 'key_capture' | 'string_value' | 'member' | 'selection'
 
+/** The key to open when key_field holds `value`. One * for the id, {field} for a field beside it. */
+/** Which indexed columns of a database hold a value. */
+export interface ValueSearch {
+  matches: { object: string; column: string; is_pk: boolean }[]
+  asked: number
+  truncated: boolean
+}
+
+export interface KeyCase {
+  value: string
+  pattern: string
+}
+
 export interface LinkRecord {
   id: string
   name?: string
@@ -395,6 +408,9 @@ export interface LinkRecord {
   target_topic?: string
   target_field?: string
   key_pattern?: string
+  /** The key depends on this field of the message: key_cases replace key_pattern. */
+  key_field?: string
+  key_cases?: KeyCase[]
   table?: string
   column?: string
 }
