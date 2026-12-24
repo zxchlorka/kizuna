@@ -1,4 +1,12 @@
-import { captureFromKey, isKeyTemplate, linkEndParts, templatePaths, type LinkPart } from '@/lib/links'
+import {
+  captureFromKey,
+  isKeyTemplate,
+  keyCaseFromMessage,
+  linkEndParts,
+  templatePaths,
+  type LinkPart,
+  type PinnedField,
+} from '@/lib/links'
 import type { LinkKind, LinkRecord } from '@/types/api'
 
 /**
@@ -47,14 +55,61 @@ export function linkPlace(link: LinkRecord, end: 'source' | 'target'): LinkPlace
 
 const KIND_ORDER: Record<LinkKind, number> = { postgres: 0, redis: 1, kafka: 2 }
 
+/** A Redis key, or a pattern with its fields filled in, that is already known. */
+interface KnownKey {
+  connId: string
+  text: string
+}
+
+// shop:{shop_id}:* beside the key shop:10:77 is shop:10:*. An id alone does not
+// say what the field holds, so without such a key the pattern leads nowhere.
+function filledPattern(pattern: string, connId: string, known?: KnownKey): string {
+  if (!pattern.includes('{')) return pattern
+  if (known?.connId !== connId) return ''
+  const pieces = pattern.split(/(\*|\{[^{}]+\})/)
+  const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match = known.text.match(
+    new RegExp(`^${pieces.map((piece, index) => (index % 2 ? '(.+?)' : literal(piece))).join('')}$`)
+  )
+  if (!match) return ''
+  return pieces.map((piece, index) => (index % 2 && piece !== '*' ? match[(index + 1) / 2] : piece)).join('')
+}
+
+// The ends a link joins, each under the name of its id. A field whose key
+// depends on another one holds a different id for every case.
+function linkPairs(link: LinkRecord, known?: KnownKey): [string, LinkPlace][][] {
+  const source = linkPlace(link, 'source')
+  const pair = (target: LinkPlace | null, of = ''): [string, LinkPlace][][] =>
+    source && target
+      ? [
+          [
+            [placeKey(source) + of, source],
+            [placeKey(target), target],
+          ],
+        ]
+      : []
+  if (!link.key_field) return pair(linkPlace(link, 'target'))
+  return (link.key_cases ?? []).flatMap(({ value, pattern }) =>
+    pair(
+      place(link.target_conn_id, 'redis', filledPattern(pattern, link.target_conn_id, known)),
+      JSON.stringify([link.key_field, value])
+    )
+  )
+}
+
+/** True for a field that holds ids of several kinds: which one, only the message says. */
+export function holdsManyIds(links: LinkRecord[], item: LinkPlace): boolean {
+  return links.some((link) => {
+    const source = link.key_field ? linkPlace(link, 'source') : null
+    return source !== null && placeKey(source) === placeKey(item)
+  })
+}
+
 /** Groups of places that links join into one id, each group in reading order. */
-export function linkedPlaces(links: LinkRecord[]): LinkPlace[][] {
+export function linkedPlaces(links: LinkRecord[], known?: KnownKey): LinkPlace[][] {
   const groups: Map<string, LinkPlace>[] = []
-  for (const link of links) {
-    const source = linkPlace(link, 'source')
-    const target = linkPlace(link, 'target')
-    if (!source || !target) continue
-    const joined = new Map([source, target].map((item) => [placeKey(item), item]))
+  for (const pair of links.flatMap((link) => linkPairs(link, known))) {
+    const joined = new Map(pair)
     for (let index = groups.length - 1; index >= 0; index -= 1) {
       if (![...joined.keys()].some((key) => groups[index].has(key))) continue
       groups[index].forEach((item, key) => joined.set(key, item))
@@ -62,14 +117,44 @@ export function linkedPlaces(links: LinkRecord[]): LinkPlace[][] {
     }
     groups.push(joined)
   }
+  return groups.map((group) => inOrder([...group.values()]))
+}
+
+function inOrder(places: LinkPlace[]): LinkPlace[] {
   const order = (item: LinkPlace) => `${KIND_ORDER[item.kind]} ${item.connId} ${item.scope} ${item.field}`
-  return groups.map((group) => [...group.values()].sort((left, right) => order(left).localeCompare(order(right))))
+  return [...new Map(places.map((item) => [placeKey(item), item])).values()].sort((left, right) =>
+    order(left).localeCompare(order(right))
+  )
 }
 
 /** Everywhere the id at this place is known to live, the place included. Empty when no link starts there. */
 export function placesOfSameId(links: LinkRecord[], start: LinkPlace): LinkPlace[] {
   const key = placeKey(start)
-  return linkedPlaces(links).find((group) => group.some((item) => placeKey(item) === key)) ?? []
+  const holds = (group: LinkPlace[]) => group.some((item) => placeKey(item) === key)
+  // Of a field with several ids only the links that hold for all of them are known.
+  if (holdsManyIds(links, start)) return linkedPlaces(links.filter((link) => !link.key_field)).find(holds) ?? []
+  const known = start.kind === 'redis' ? { connId: start.connId, text: start.scope } : undefined
+  const found = linkedPlaces(links, known).find(holds) ?? []
+  const shared = found.filter((item) => holdsManyIds(links, item)).flatMap((item) => placesOfSameId(links, item))
+  return inOrder([...found, ...shared])
+}
+
+/** Where to start from a clicked field of a message: the message says which of its ids it is. */
+export function placeOfField(
+  links: LinkRecord[],
+  connId: string,
+  topic: string,
+  message: string,
+  field: PinnedField
+): { place: LinkPlace; value: string } {
+  for (const link of links) {
+    if (!link.key_field || link.source_conn_id !== connId || link.source_scope !== topic) continue
+    if (field.path !== link.source_field && field.path !== link.key_field) continue
+    const found = keyCaseFromMessage(link, message, field)
+    const target = found && place(link.target_conn_id, 'redis', found.pattern)
+    if (target) return { place: target, value: found.value }
+  }
+  return { place: { connId, kind: 'kafka', scope: topic, field: field.path }, value: field.value }
 }
 
 /**
@@ -86,12 +171,14 @@ export function mainPlace(links: LinkRecord[], group: LinkPlace[]): LinkPlace {
   }
   const own = (item: LinkPlace) => (item.kind === 'postgres' && item.field === 'id' ? links.length * 2 : 0)
   const weight = (item: LinkPlace) => own(item) + (met.get(placeKey(item)) ?? 0)
-  return group.reduce((best, item) => (weight(item) > weight(best) ? item : best))
+  // Coming back to a field with several ids would not find this one again.
+  const named = group.filter((item) => !holdsManyIds(links, item))
+  return (named.length > 0 ? named : group).reduce((best, item) => (weight(item) > weight(best) ? item : best))
 }
 
 /** The ids a Redis key carries in its name, by the linked patterns it matches. */
 export function placesOfKey(links: LinkRecord[], connId: string, key: string): { place: LinkPlace; value: string }[] {
-  return linkedPlaces(links)
+  return linkedPlaces(links, { connId, text: key })
     .flat()
     .filter((item) => item.kind === 'redis' && item.connId === connId)
     .flatMap((item) => {

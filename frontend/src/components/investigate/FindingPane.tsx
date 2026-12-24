@@ -8,7 +8,14 @@ import { Button } from '@/components/ui/button'
 import { useOpenPlace } from '@/hooks/useOpenLink'
 import { connectionKind } from '@/lib/connectionKind'
 import { findConnection } from '@/lib/databaseConnection'
-import { KAFKA_PERIODS, linkedPlaces, placeKey, type InvestigationQuery, type LinkPlace } from '@/lib/investigate'
+import {
+  holdsManyIds,
+  KAFKA_PERIODS,
+  linkedPlaces,
+  placeKey,
+  type InvestigationQuery,
+  type LinkPlace,
+} from '@/lib/investigate'
 import { buildRedisKey } from '@/lib/links'
 import { useConnectionStore } from '@/stores/connections'
 import { useInvestigationStore, type Finding } from '@/stores/investigation'
@@ -54,7 +61,8 @@ export function FindingPane({ finding, query, onInvestigate }: FindingPaneProps)
     const found = new Map<string, LinkPlace>()
     for (const item of linkedPlaces(links).flat()) {
       const same = item.connId === here[0] && item.kind === here[1] && item.scope === here[2]
-      if (same && item.field !== here[3]) found.set(item.field, item)
+      // Another element of the same list can hold another id.
+      if (same && (item.field !== here[3] || holdsManyIds(links, item))) found.set(item.field, item)
     }
     return found
   }, [links, key])

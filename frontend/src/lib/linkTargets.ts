@@ -2,14 +2,14 @@ import { formatJson } from '@/lib/json'
 import { parsePath } from '@/lib/jsonPaths'
 import { jsonSpans } from '@/lib/jsonSpans'
 import { isJsonFormat } from '@/lib/kafkaColumns'
-import type { ColumnMeta, LinkKind, TableRow } from '@/types/api'
+import type { ColumnMeta, KeyCase, LinkKind, TableRow } from '@/types/api'
 
 /** What an open tab or the key tree already holds. Nothing here is fetched for the search. */
 export interface OpenObject {
   connId: string
   kind: LinkKind
   object: string
-  columns?: ColumnMeta[]
+  columns?: Pick<ColumnMeta, 'name' | 'is_pk'>[]
   rows?: TableRow[]
   messages?: { value: string; format: string }[]
 }
@@ -20,6 +20,9 @@ export interface TargetMatch {
   connId: string
   kind: LinkKind
   keyPattern?: string
+  /** Set when the key depends on a field: the case this key belongs to. */
+  keyField?: string
+  keyCase?: KeyCase
   table?: string
   column?: string
   topic?: string
@@ -100,12 +103,19 @@ const MAX_MATCHES = 6
  * the source field identifies; places that identify the same thing go first,
  * because a small id such as 7 sits in many unrelated columns.
  */
-export function findTargetMatches(value: string | null, entity: string, tabs: OpenObject[]): TargetMatch[] {
+export function findTargetMatches(
+  value: string | null,
+  entity: string,
+  tabs: OpenObject[],
+  limit = MAX_MATCHES
+): TargetMatch[] {
   if (value === null || value === '' || value === 'true' || value === 'false') return []
 
   const scored = new Map<string, { match: TargetMatch; score: number }>()
   const add = (match: Omit<TargetMatch, 'id'>, matchEntity: string, base: number) => {
-    const id = [match.connId, match.keyPattern ?? match.table ?? match.topic, match.column ?? match.field ?? ''].join('\n')
+    const id = [match.connId, match.keyPattern ?? match.table ?? match.topic, match.column ?? match.field ?? ''].join(
+      '\n'
+    )
     if (scored.has(id)) return
     scored.set(id, { match: { ...match, id }, score: base + (entity !== '' && matchEntity === entity ? 2 : 0) })
   }
@@ -124,20 +134,44 @@ export function findTargetMatches(value: string | null, entity: string, tabs: Op
           return cell !== null && cell !== undefined && typeof cell !== 'object' && String(cell) === value
         })
         if (!holds) continue
-        const match = { connId, kind, table: object, column: column.name, before: `${object}.${column.name} = `, after: '' }
+        const match = {
+          connId,
+          kind,
+          table: object,
+          column: column.name,
+          before: `${object}.${column.name} = `,
+          after: '',
+        }
         add(match, columnEntity(object, column.name), column.is_pk ? 1 : 0)
       }
     } else {
       for (const path of new Set(messages.flatMap((message) => messagePaths(value, message)))) {
-        add({ connId, kind, topic: object, field: path, before: `${object} ${path} = `, after: '' }, pathEntity(path), 0)
+        add(
+          { connId, kind, topic: object, field: path, before: `${object} ${path} = `, after: '' },
+          pathEntity(path),
+          0
+        )
       }
     }
   }
 
   return [...scored.values()]
     .sort((left, right) => right.score - left.score)
-    .slice(0, MAX_MATCHES)
+    .slice(0, limit)
     .map(({ match }) => match)
+}
+
+/**
+ * The column to choose for the user among those a search found, best first: the
+ * only one, or the table's own id when it is named like the source field.
+ */
+export function certainMatch(matches: TargetMatch[], entity: string, found: OpenObject[]): TargetMatch | undefined {
+  const [best] = matches
+  if (matches.length < 2) return best
+  const own = found.some(
+    ({ object, columns }) => object === best.table && columns?.some((item) => item.name === best.column && item.is_pk)
+  )
+  return own && entity !== '' && columnEntity(best.table ?? '', best.column ?? '') === entity ? best : undefined
 }
 
 /** Tables or topics whose name says they hold what the source field identifies. */

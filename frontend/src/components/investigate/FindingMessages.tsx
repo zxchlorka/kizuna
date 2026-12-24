@@ -3,9 +3,10 @@ import { ChevronRight, ExternalLink } from 'lucide-react'
 import { KafkaMessageDetail } from '@/components/kafka/KafkaMessageDetail'
 import { Button } from '@/components/ui/button'
 import { useOpenKafkaEvent } from '@/hooks/useOpenLink'
-import type { LinkPlace } from '@/lib/investigate'
+import { placeOfField, type LinkPlace } from '@/lib/investigate'
 import { cn } from '@/lib/utils'
 import type { Finding } from '@/stores/investigation'
+import { useLinksStore } from '@/stores/links'
 
 interface FindingMessagesProps {
   finding: Finding
@@ -18,6 +19,7 @@ interface FindingMessagesProps {
 export function FindingMessages({ finding, ids, onInvestigate }: FindingMessagesProps) {
   const { place, messages } = finding
   const openEvent = useOpenKafkaEvent()
+  const links = useLinksStore((state) => state.links)
   // Untouched, a single message is open: there is nothing to choose from.
   const [toggled, setToggled] = useState<string | null | undefined>(undefined)
   const rowKey = (index: number) => `${messages[index].partition}:${messages[index].offset}`
@@ -55,8 +57,9 @@ export function FindingMessages({ finding, ids, onInvestigate }: FindingMessages
                   message={message}
                   linked={linked}
                   onFollow={(field) => {
-                    const next = ids.get(field.path)
-                    if (next) onInvestigate(next, field.value)
+                    if (!ids.has(field.path)) return
+                    const next = placeOfField(links, place.connId, place.scope, message.value, field)
+                    onInvestigate(next.place, next.value)
                   }}
                 />
                 <Button

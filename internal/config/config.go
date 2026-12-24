@@ -47,11 +47,22 @@ type LinkConfig struct {
 	TargetTopic  string `json:"target_topic,omitempty"`
 	TargetField  string `json:"target_field,omitempty"`
 	KeyPattern   string `json:"key_pattern,omitempty"`
-	Table        string `json:"table,omitempty"`
-	Column       string `json:"column,omitempty"`
+	// KeyField is the message field the key depends on. KeyCases then replace
+	// KeyPattern: one key pattern for each value of that field.
+	KeyField string    `json:"key_field,omitempty"`
+	KeyCases []KeyCase `json:"key_cases,omitempty"`
+	Table    string    `json:"table,omitempty"`
+	Column   string    `json:"column,omitempty"`
 	// Deprecated v1 fields kept for backward-compat reads of older config.json.
 	Topic string `json:"topic,omitempty"`
 	Field string `json:"field,omitempty"`
+}
+
+// KeyCase is the key to open when KeyField holds Value. Pattern has one * for
+// the id and may have {field} placeholders for fields beside it.
+type KeyCase struct {
+	Value   string `json:"value"`
+	Pattern string `json:"pattern"`
 }
 
 type AppConfig struct {

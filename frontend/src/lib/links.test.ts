@@ -6,6 +6,7 @@ import {
   isKeyTemplate,
   linkTargetLabel,
   linkValueFromMessage,
+  mergeKeyCases,
   renderKeyTemplate,
   templatePaths,
   connectionLinks,
@@ -329,6 +330,100 @@ describe('key templates', () => {
 
   it('uses the pinned value for the clicked field', () => {
     expect(renderKeyTemplate('device:{id_type}:{id}', message, { path: 'id', value: 'ZZ' })).toBe('device:idfa:ZZ')
+  })
+
+  describe('fields of array elements', () => {
+    const pair = '{ids[].type}:{ids[].value}'
+    const list = JSON.stringify({
+      user: 7,
+      ids: [{ type: 'cookie' }, { type: 'cookie', value: 'a1' }, { type: 'partner', value: 'b2', partner_id: 10 }],
+    })
+    it('takes the type of the clicked element', () => {
+      expect(renderKeyTemplate(pair, list, { path: 'ids[].value', value: 'b2', at: [2] })).toBe('partner:b2')
+      // A table cell knows the value only.
+      expect(renderKeyTemplate(pair, list, { path: 'ids[].value', value: 'b2' })).toBe('partner:b2')
+      expect(renderKeyTemplate(pair, list, { path: 'ids[].type', value: 'partner', at: [2] })).toBe('partner:b2')
+    })
+
+    it('never mixes two elements', () => {
+      expect(renderKeyTemplate(pair, list)).toBe('cookie:a1')
+      expect(renderKeyTemplate(`{user}:${pair}`, list, { path: 'user', value: '7' })).toBe('7:cookie:a1')
+      expect(renderKeyTemplate(pair, list, { path: 'ids[].type', value: 'cookie', at: [0] })).toBeNull()
+    })
+
+    it('tells apart two elements with the same value', () => {
+      const twins = '{"ids":[{"type":"a","value":"1"},{"type":"b","value":"1"}]}'
+      expect(renderKeyTemplate(pair, twins, { path: 'ids[].value', value: '1', at: [1] })).toBe('b:1')
+    })
+
+  })
+
+  describe('a key that depends on a field', () => {
+    const list = JSON.stringify({
+      shop: 3,
+      ids: [
+        { type: 'cookie', value: 'a1' },
+        { type: 'partner', value: 'b2', partner_id: 10 },
+        { type: 'partner', value: 'c3' },
+        { type: 'other', value: 'd4' },
+      ],
+    })
+    const depends = {
+      ...link('', 'ids[].value'),
+      key_pattern: undefined,
+      key_field: 'ids[].type',
+      key_cases: [
+        { value: 'cookie', pattern: 'c:*' },
+        { value: 'partner', pattern: 'partner:{partner_id}:*' },
+      ],
+    }
+    const open = (value: string, at: number, path = 'ids[].value') =>
+      linkValueFromMessage(depends, list, { path, value, at: [at] })
+
+    it('opens the key of the clicked id', () => {
+      expect(open('a1', 0)).toBe('c:a1')
+      expect(open('b2', 1)).toBe('partner:10:b2')
+      // A table cell knows the value only.
+      expect(linkValueFromMessage(depends, list, { path: 'ids[].value', value: 'b2' })).toBe('partner:10:b2')
+    })
+
+    it('opens the same key from the field it depends on', () => {
+      expect(open('partner', 1, 'ids[].type')).toBe('partner:10:b2')
+      expect(fieldLinks([depends], 'ids[].type')).toEqual([depends])
+      expect(fieldLinks([depends], 'ids[].value')).toEqual([depends])
+    })
+
+    it('has no key for a value without a case or a missing neighbour', () => {
+      expect(open('d4', 3)).toBeNull()
+      expect(open('c3', 2)).toBeNull()
+    })
+
+    it('takes the first id that has a key when nothing was clicked', () => {
+      expect(linkValueFromMessage({ ...depends, key_cases: [depends.key_cases[1]] }, list)).toBe('partner:10:b2')
+    })
+
+    it('finds a field of the whole message too, and keeps $ in ids', () => {
+      const shop = { ...depends, key_cases: [{ value: 'cookie', pattern: '{shop}:*' }] }
+      expect(linkValueFromMessage(shop, list)).toBe('3:a1')
+      expect(linkValueFromMessage(depends, '{"ids":[{"type":"cookie","value":"$&"}]}')).toBe('c:$&')
+    })
+
+    it('reads as its patterns and shows the finished key', () => {
+      expect(linkEndParts(depends, 'target')).toEqual([{ text: 'c:*, partner:{partner_id}:*', main: true }])
+      expect(linkEndParts(depends, 'target', 'c:a1')).toEqual([{ text: 'c:a1', main: true }])
+      expect(linkTargetLabel(depends, 'c:a1')).toBe('Redis: c:a1')
+      expect(canReverse(depends)).toBe(false)
+    })
+
+    it('belongs to the keys of every case', () => {
+      const touches = (key: string) => linkTouchesObject(depends, 'r', key, 'redis')
+      expect(['c:x', 'partner:10:x', 'profile:x'].map(touches)).toEqual([true, true, false])
+    })
+
+    it('merges cases, the new one wins', () => {
+      const added = [{ value: 'cookie', pattern: 'ck:*' }]
+      expect(mergeKeyCases(depends.key_cases, added)).toEqual([depends.key_cases[1], added[0]])
+    })
   })
 
   it('resolves a link value: template, pinned field, plain field', () => {
