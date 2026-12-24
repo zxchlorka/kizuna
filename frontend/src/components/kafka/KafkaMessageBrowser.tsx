@@ -31,6 +31,7 @@ import {
   linkValueFromMessage,
   type PinnedField,
 } from '@/lib/links'
+import { placeOfField } from '@/lib/investigate'
 import { clipboardFailureMessage, writeClipboardText } from '@/lib/clipboard'
 import { useToastStore } from '@/stores/toast'
 import { cellValues, columnLabel, columnValues, NO_VALUE } from '@/lib/kafkaColumns'
@@ -345,7 +346,7 @@ export function KafkaMessageBrowser({
         const value = linkValueFromMessage(link, message.value)
         return {
           id: link.id,
-          label: <LinkEnd link={link} end="target" value={value} missing="field missing" wrap />,
+          label: <LinkEnd link={link} end="target" value={value} missing={link.key_field ? 'no key for this value' : 'field missing'} wrap />,
           disabled: value === null,
           onPick: () => {
             if (value !== null) followLink(link, value, message)
@@ -461,7 +462,7 @@ export function KafkaMessageBrowser({
                 done()
               }}
             >
-              <LinkEnd link={link} end="target" value={value} missing="field missing" />
+              <LinkEnd link={link} end="target" value={value} missing={link.key_field ? 'no key for this value' : 'field missing'} />
             </FloatingMenuItem>
           )
         })}
@@ -480,8 +481,7 @@ export function KafkaMessageBrowser({
         ))}
         <FloatingMenuSeparator />
         <InvestigateMenuItem
-          place={{ connId, kind: 'kafka', scope: topic, field: field.path }}
-          value={field.value}
+          {...placeOfField(links, connId, topic, open.message.value, field)}
           onPick={done}
         />
         <FloatingMenuItem
@@ -538,7 +538,7 @@ export function KafkaMessageBrowser({
                 setMenu(null)
               }}
             >
-              <LinkEnd link={link} end="target" value={value} missing="field missing" />
+              <LinkEnd link={link} end="target" value={value} missing={link.key_field ? 'no key for this value' : 'field missing'} />
             </FloatingMenuItem>
           )
         })}

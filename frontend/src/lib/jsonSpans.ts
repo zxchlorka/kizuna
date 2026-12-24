@@ -12,12 +12,15 @@ export interface JsonSpan {
   role?: 'key' | 'value'
   /** Scalar value as the link should use it: strings unescaped, numbers as written. */
   value?: string
+  /** Which element of each array on the path, outermost first. Absent outside arrays. */
+  at?: number[]
 }
 
 interface Frame {
   kind: 'object' | 'array'
   key: string
   expectingKey: boolean
+  index: number
 }
 
 const NUMBER_CHAR = /[-+.eE0-9]/
@@ -41,13 +44,17 @@ export function jsonSpans(text: string): JsonSpan[] {
   }
   const currentPath = () =>
     formatPath(frames.map((frame): PathSegment => (frame.kind === 'object' ? { type: 'key', key: frame.key } : { type: 'index' })))
+  const currentElements = () => {
+    const at = frames.flatMap((frame) => (frame.kind === 'array' ? [frame.index] : []))
+    return at.length > 0 ? { at } : {}
+  }
   const emitValue = (token: string, value: string | undefined) => {
     if (value === undefined || frames.length === 0) {
       plain += token
       return
     }
     flush()
-    spans.push({ text: token, path: currentPath(), role: 'value', value })
+    spans.push({ text: token, path: currentPath(), role: 'value', value, ...currentElements() })
   }
 
   let i = 0
@@ -66,7 +73,7 @@ export function jsonSpans(text: string): JsonSpan[] {
         top.key = decoded
         top.expectingKey = false
         flush()
-        spans.push({ text: token, path: currentPath(), role: 'key' })
+        spans.push({ text: token, path: currentPath(), role: 'key', ...currentElements() })
       } else {
         emitValue(token, decoded)
       }
@@ -85,11 +92,12 @@ export function jsonSpans(text: string): JsonSpan[] {
     }
 
     if (c === '{' || c === '[') {
-      frames.push({ kind: c === '{' ? 'object' : 'array', key: '', expectingKey: c === '{' })
+      frames.push({ kind: c === '{' ? 'object' : 'array', key: '', expectingKey: c === '{', index: 0 })
     } else if (c === '}' || c === ']') {
       frames.pop()
-    } else if (c === ',' && top?.kind === 'object') {
-      top.expectingKey = true
+    } else if (c === ',' && top) {
+      if (top.kind === 'object') top.expectingKey = true
+      else top.index++
     }
     plain += c
     i++

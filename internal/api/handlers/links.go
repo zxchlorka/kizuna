@@ -19,19 +19,21 @@ func NewLinksHandler(cfg *config.AppConfig) *LinksHandler {
 }
 
 type linkRequest struct {
-	Name          string `json:"name"`
-	SourceConnID  string `json:"source_conn_id"`
-	SourceKind    string `json:"source_kind"`
-	SourceScope   string `json:"source_scope"`
-	SourceField   string `json:"source_field"`
-	SourceExtract string `json:"source_extract"`
-	TargetConnID  string `json:"target_conn_id"`
-	TargetKind    string `json:"target_kind"`
-	TargetTopic   string `json:"target_topic"`
-	TargetField   string `json:"target_field"`
-	KeyPattern    string `json:"key_pattern"`
-	Table         string `json:"table"`
-	Column        string `json:"column"`
+	Name          string           `json:"name"`
+	SourceConnID  string           `json:"source_conn_id"`
+	SourceKind    string           `json:"source_kind"`
+	SourceScope   string           `json:"source_scope"`
+	SourceField   string           `json:"source_field"`
+	SourceExtract string           `json:"source_extract"`
+	TargetConnID  string           `json:"target_conn_id"`
+	TargetKind    string           `json:"target_kind"`
+	TargetTopic   string           `json:"target_topic"`
+	TargetField   string           `json:"target_field"`
+	KeyPattern    string           `json:"key_pattern"`
+	KeyField      string           `json:"key_field"`
+	KeyCases      []config.KeyCase `json:"key_cases"`
+	Table         string           `json:"table"`
+	Column        string           `json:"column"`
 }
 
 func (h *LinksHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -73,6 +75,8 @@ func (h *LinksHandler) Create(w http.ResponseWriter, r *http.Request) {
 		TargetTopic:   strings.TrimSpace(req.TargetTopic),
 		TargetField:   strings.TrimSpace(req.TargetField),
 		KeyPattern:    strings.TrimSpace(req.KeyPattern),
+		KeyField:      strings.TrimSpace(req.KeyField),
+		KeyCases:      req.KeyCases,
 		Table:         strings.TrimSpace(req.Table),
 		Column:        strings.TrimSpace(req.Column),
 	}
@@ -110,6 +114,8 @@ func (h *LinksHandler) Update(w http.ResponseWriter, r *http.Request) {
 		TargetTopic:   strings.TrimSpace(req.TargetTopic),
 		TargetField:   strings.TrimSpace(req.TargetField),
 		KeyPattern:    strings.TrimSpace(req.KeyPattern),
+		KeyField:      strings.TrimSpace(req.KeyField),
+		KeyCases:      req.KeyCases,
 		Table:         strings.TrimSpace(req.Table),
 		Column:        strings.TrimSpace(req.Column),
 	}
@@ -180,6 +186,9 @@ func (h *LinksHandler) validate(req linkRequest) error {
 
 	switch req.TargetKind {
 	case "redis":
+		if req.KeyField != "" || len(req.KeyCases) > 0 {
+			return validateKeyCases(req)
+		}
 		// A Kafka message can fill several parts of the key: device:{id_type}:{id}.
 		// Other sources hand over one value, so for them only the * form exists.
 		if req.SourceKind == "kafka" && strings.ContainsAny(req.KeyPattern, "{}") {
@@ -213,6 +222,34 @@ func validateKeyTemplate(pattern string) error {
 	}
 	if !keyPlaceholder.MatchString(pattern) || strings.ContainsAny(keyPlaceholder.ReplaceAllString(pattern, ""), "{}") {
 		return errBadLink("redis key_pattern placeholders must look like {field.path}")
+	}
+	return nil
+}
+
+// validateKeyCases checks a key that depends on a message field: each value of
+// the field has one pattern of its own.
+func validateKeyCases(req linkRequest) error {
+	if req.SourceKind != "kafka" {
+		return errBadLink("only a kafka source can have key_cases")
+	}
+	if strings.TrimSpace(req.KeyField) == "" || len(req.KeyCases) == 0 {
+		return errBadLink("key_field and key_cases go together")
+	}
+	if req.KeyPattern != "" {
+		return errBadLink("a link has either key_pattern or key_cases, not both")
+	}
+	seen := make(map[string]bool, len(req.KeyCases))
+	for _, item := range req.KeyCases {
+		if item.Value == "" || seen[item.Value] {
+			return errBadLink("key_cases need a different value each")
+		}
+		seen[item.Value] = true
+		if strings.Count(item.Pattern, "*") != 1 {
+			return errBadLink("each key_cases pattern must contain exactly one '*'")
+		}
+		if strings.ContainsAny(keyPlaceholder.ReplaceAllString(item.Pattern, ""), "{}") {
+			return errBadLink("key_cases placeholders must look like {field}")
+		}
 	}
 	return nil
 }

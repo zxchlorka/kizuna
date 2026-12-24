@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  certainMatch,
   columnEntity,
   findTargetMatches,
   likelyColumn,
@@ -101,5 +102,37 @@ describe('names', () => {
     expect(likelyColumn('user', 'public.orders', [column('id', true), column('user_id')])).toBe('user_id')
     expect(likelyColumn('device', 'public.orders', [column('id', true), column('user_id')])).toBe('id')
     expect(likelyColumn('device', 'public.pairs', [column('a', true), column('b', true)])).toBe('')
+  })
+})
+
+describe('what a database search found', () => {
+  const column = (object: string, name: string, is_pk = false): OpenObject => ({
+    connId: 'pg',
+    kind: 'postgres',
+    object,
+    columns: [{ name, is_pk }],
+    rows: [{ [name]: '42' }],
+  })
+  const choose = (found: OpenObject[], entity = 'user') =>
+    certainMatch(findTargetMatches('42', entity, found, Infinity), entity, found)?.before
+  const orders = column('public.orders', 'user_id')
+  const others = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => column(`public.${name}`, 'id', true))
+
+  it('lists all of it, the like-named first', () => {
+    const found = findTargetMatches('42', 'user', [...others, orders, column('public.users', 'id', true)], Infinity)
+    expect(found).toHaveLength(9)
+    expect(found.slice(0, 2).map(({ table }) => table)).toEqual(['public.users', 'public.orders'])
+  })
+
+  it('chooses the only column, or the own id of the like-named table', () => {
+    expect(choose([others[0]])).toBe('public.a.id = ')
+    expect(choose([...others, orders, column('public.users', 'id', true)])).toBe('public.users.id = ')
+  })
+
+  it('leaves the rest to the user', () => {
+    expect(choose(others)).toBeUndefined()
+    expect(choose([orders, column('public.carts', 'user_id')])).toBeUndefined()
+    expect(choose(others, '')).toBeUndefined()
+    expect(choose([])).toBeUndefined()
   })
 })

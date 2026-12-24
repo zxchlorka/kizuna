@@ -3,6 +3,51 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.18.0 — 2026-12-25
+
+### Links
+
+- **Create link** looks for the clicked value in the open tabs and in the
+  Redis keys loaded in the tree, and offers the tables, topics and keys that
+  hold it. Several can be ticked and saved at once.
+- A Redis key can depend on a field of the message: with **Depends on a
+  field**, `type = cookie` opens `c:*` and `type = partner` opens
+  `partner:{partner_id}:*`. The values of the field are filled in from the
+  loaded messages. A value without a key has no link.
+- All fields of a key are read from the array element you clicked. Before,
+  they could come from another element of the same list.
+- **Find** for Redis asks which likely keys exist for the ids in the loaded
+  messages and fills in the patterns. It uses the loaded keys; when there
+  are none, it loads the first page. Values are not read.
+- **Find** for Postgres lists the columns that hold the value. It looks only
+  in columns an index starts with, at most 300 per search, in a read-only
+  transaction. **Cancel** stops it on the server too.
+- Linked values have a dotted underline in Kafka messages and columns,
+  Postgres tables and SQL results. One link opens at once, several open a
+  menu.
+- Link menus show the icon of the database, the object and the connection.
+- A tab opened from a Kafka message has a strip that leads back to that
+  message, with the loaded pages and the search kept.
+- A link to a Kafka topic that is already open searches the whole topic, not
+  the range or partition left in the tab.
+
+### Investigate
+
+- One id on one screen: every linked table, key and topic with what it
+  found, and the contents next to them. It starts from the menu of a linked
+  value, from **Links** of a Redis key, or from an id typed in ⌘K.
+- Only places joined by saved links are read, at most four at a time. Kafka
+  is read for the last 24 hours by default. Each search can be cancelled,
+  and a topic search goes on from where it stopped.
+- Ids of different types in one field stay apart when the key depends on the
+  type.
+
+### Interface
+
+- A pasted link opens its own object when the last tab belonged to another
+  connection.
+- **Back** in a Postgres table returns to a tab of another connection.
+
 ## v0.17.0 — 2026-12-17
 
 ### Links

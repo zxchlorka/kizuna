@@ -125,6 +125,36 @@ func (h *ObjectsHandler) GetDDL(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"ddl": ddl})
 }
 
+// FindValue lists the columns of a database that hold a value.
+func (h *ObjectsHandler) FindValue(w http.ResponseWriter, r *http.Request) {
+	value := r.URL.Query().Get("value")
+	if value == "" {
+		writeError(w, http.StatusBadRequest, "value is required")
+		return
+	}
+
+	c, cancel, err := getConnector(r.Context(), h.manager, chi.URLParam(r, "id"))
+	if err != nil {
+		writeConnectorError(w, err)
+		return
+	}
+	defer cancel()
+
+	finder, ok := c.(connector.ValueFinder)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "searching for a value is not supported for this connection type")
+		return
+	}
+
+	search, err := finder.FindValue(r.Context(), value, r.URL.Query().Get("name"))
+	if err != nil {
+		writeConnectorError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, search)
+}
+
 func (h *ObjectsHandler) GetObjectInfo(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	name, err := url.PathUnescape(chi.URLParam(r, "name"))
