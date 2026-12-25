@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { Expand, Pencil } from 'lucide-react'
 import { isLossyNumber } from '@/lib/json'
+import { normalizeUUIDString } from '@/lib/table'
 import { cn } from '@/lib/utils'
 import type { ColumnMeta } from '@/types/api'
 import { LinkedValue, type MenuPoint } from '@/components/links/LinkedValue'
@@ -104,8 +105,7 @@ function parseValue(raw: string, dataType: string, nullable: boolean): { value?:
   }
 
   if (UUID_TYPES.has(dt)) {
-    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-    if (!uuidRe.test(trimmed)) return { error: 'Valid UUID expected' }
+    if (normalizeUUIDString(trimmed) === null) return { error: 'Valid UUID expected' }
     return { value: trimmed }
   }
 
