@@ -90,6 +90,8 @@ function parseValue(raw: string, dataType: string, nullable: boolean): { value?:
   }
 
   if (NUMERIC_TYPES.has(dt)) {
+    // JSON has no such numbers: Infinity would be sent, and stored, as null.
+    if (/^(nan|[+-]?infinity)$/i.test(trimmed)) return { value: trimmed }
     if (Number.isNaN(Number(trimmed))) return { error: 'Numeric value expected' }
     // numeric/decimal are arbitrary precision in Postgres; a double is not.
     // Digits that no JS number can hold travel as text, same as a large bigint.
