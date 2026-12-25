@@ -1,15 +1,12 @@
 package postgres
 
-import (
-	"regexp"
-	"strings"
-)
+import "strings"
 
-var uuidCanonicalRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$`)
-
+// normalizeCanonicalUUID takes any version, like Postgres: a stricter check
+// refuses v7 and the zero uuid, and a row with such a key cannot be saved.
 func normalizeCanonicalUUID(raw string) (string, bool) {
 	s := strings.TrimSpace(raw)
-	if !uuidCanonicalRe.MatchString(s) {
+	if !uuidValue.MatchString(s) {
 		return "", false
 	}
 	return strings.ToLower(s), true
