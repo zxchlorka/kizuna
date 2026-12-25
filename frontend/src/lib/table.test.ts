@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveSelectedRows } from '@/lib/table'
+import { normalizeUUIDString, resolveSelectedRows } from '@/lib/table'
 import type { TableRow } from '@/types/api'
 
 function selection(entries: [string, TableRow][]): Map<string, { row: TableRow }> {
@@ -47,5 +47,14 @@ describe('resolveSelectedRows', () => {
 
     expect(resolved.map((entry) => entry.rowKey)).toEqual(['pk:3', 'pk:1', 'pk:2'])
     expect(resolved).toHaveLength(selected.size)
+  })
+})
+
+describe('normalizeUUIDString', () => {
+  it('takes every version Postgres stores', () => {
+    for (const uuid of ['550e8400-e29b-41d4-a716-446655440000', '01890a5d-ac96-774b-bcce-b302099a8057', '00000000-0000-0000-0000-000000000000']) {
+      expect(normalizeUUIDString(` ${uuid.toUpperCase()} `)).toBe(uuid)
+    }
+    expect(normalizeUUIDString('01890a5d-ac96-774b')).toBeNull()
   })
 })

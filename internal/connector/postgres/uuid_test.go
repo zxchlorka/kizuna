@@ -24,6 +24,18 @@ func TestNormalizeCanonicalUUID(t *testing.T) {
 			wantOK: true,
 		},
 		{
+			name:   "version 7",
+			in:     "01890a5d-ac96-774b-bcce-b302099a8057",
+			want:   "01890a5d-ac96-774b-bcce-b302099a8057",
+			wantOK: true,
+		},
+		{
+			name:   "zero",
+			in:     "00000000-0000-0000-0000-000000000000",
+			want:   "00000000-0000-0000-0000-000000000000",
+			wantOK: true,
+		},
+		{
 			name:   "invalid",
 			in:     "not-a-uuid",
 			want:   "",

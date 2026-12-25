@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { isLossyNumber } from '@/lib/json'
+import { normalizeUUIDString } from '@/lib/table'
 import type { ColumnMeta } from '@/types/api'
 
 interface AddRowDialogProps {
@@ -83,8 +84,7 @@ function parseFormValue(raw: string, column: ColumnMeta): { include: boolean; va
   }
 
   if (UUID_TYPES.has(dt)) {
-    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-    if (!uuidRe.test(trimmed)) return { include: false, error: 'Invalid UUID' }
+    if (normalizeUUIDString(trimmed) === null) return { include: false, error: 'Invalid UUID' }
     return { include: true, value: trimmed }
   }
 
