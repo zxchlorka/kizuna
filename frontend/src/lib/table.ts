@@ -1,7 +1,8 @@
 import type { ColumnMeta, DataResult, FilterExpr, TableRow } from '@/types/api'
 import type { ColumnFilterState, RowIdentity } from '@/types/table'
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+// Any version, like Postgres: a stricter check refuses v7 and the zero uuid.
+const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const INTEGER_TYPES = new Set(['int2', 'int4', 'int8', 'integer', 'bigint'])
 const NUMERIC_TYPES = new Set(['numeric', 'float4', 'float8', 'decimal'])
 const BOOL_TYPES = new Set(['bool', 'boolean'])
