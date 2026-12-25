@@ -29,7 +29,7 @@ import { getPostgresTypeCategory } from '@/lib/postgresTypes'
  *
  * By the time a value reaches the frontend it has already been decoded into
  * its natural JS shape by the backend's JSON response (jsonb -> object/array,
- * pg array -> JS array, bytea -> base64 string, timestamp -> ISO string) —
+ * pg array -> JS array, bytea -> \x hex string, timestamp -> string) —
  * there is nothing PG-specific left to special-case here. Object/array
  * values are rendered as COMPACT JSON (no indentation): SqlResultCell uses
  * pretty-printed JSON for on-screen display, but TSV/CSV are one-line-per-row

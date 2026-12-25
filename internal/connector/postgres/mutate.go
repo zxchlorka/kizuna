@@ -406,6 +406,9 @@ func coerceValue(value any, col columnDef) (any, error) {
 		if s, ok := value.(string); ok {
 			return s, nil
 		}
+		if f, ok := value.(float64); ok {
+			return plainNumber(f), nil
+		}
 		return fmt.Sprintf("%v", value), nil
 	}
 }

@@ -206,6 +206,7 @@ func New(ctx context.Context, cfg config.ConnectionConfig, encKey string) (*Post
 	poolConfig.AfterConnect = func(_ context.Context, conn *pgx.Conn) error {
 		registerJSONAsText(conn.TypeMap())
 		registerDatesAsText(conn.TypeMap())
+		registerTypesAsText(conn.TypeMap())
 		return nil
 	}
 

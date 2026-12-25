@@ -75,6 +75,8 @@ function parseFormValue(raw: string, column: ColumnMeta): { include: boolean; va
   }
 
   if (NUMERIC_TYPES.has(dt)) {
+    // JSON has no such numbers: Infinity would be sent, and stored, as null.
+    if (/^(nan|[+-]?infinity)$/i.test(trimmed)) return { include: true, value: trimmed }
     if (Number.isNaN(Number(trimmed))) return { include: false, error: 'Numeric value expected' }
     // See EditableCell: arbitrary-precision digits travel as text.
     return { include: true, value: isLossyNumber(trimmed) ? trimmed : Number(trimmed) }
