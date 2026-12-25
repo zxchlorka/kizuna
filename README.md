@@ -234,3 +234,7 @@ Release history lives in [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 [Apache 2.0](LICENSE)
+
+## Contact
+
+Questions and suggestions: [qartem14@gmail.com](mailto:qartem14@gmail.com)
