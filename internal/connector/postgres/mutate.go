@@ -383,7 +383,8 @@ func coerceValue(value any, col columnDef) (any, error) {
 	dataType := strings.ToLower(col.DataType)
 
 	switch {
-	case strings.HasPrefix(udt, "int"):
+	// Not a prefix: interval and int4range start with int too.
+	case udt == "int2" || udt == "int4" || udt == "int8":
 		return coerceInt(value, col.Name)
 	case udt == "numeric" || udt == "decimal":
 		return coerceDecimal(value, col.Name)

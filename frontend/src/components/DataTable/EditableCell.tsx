@@ -32,23 +32,6 @@ const LARGE_VALUE_LENGTH = 120
 const PREVIEW_CHAR_LIMIT = 240
 const PREVIEW_MAX_WIDTH_CLASS = 'max-w-[32rem]'
 
-function formatTimestamp(value: unknown): string {
-  try {
-    if (!(typeof value === 'string' || typeof value === 'number' || value instanceof Date)) {
-      return String(value)
-    }
-    const d = new Date(value)
-    if (Number.isNaN(d.getTime())) return String(value)
-    const pad = (n: number) => String(n).padStart(2, '0')
-    return (
-      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
-      `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-    )
-  } catch {
-    return String(value)
-  }
-}
-
 function toInputValue(value: unknown): string {
   if (value === null || value === undefined) return ''
   if (typeof value === 'object') return JSON.stringify(value, null, 2)
@@ -358,15 +341,14 @@ export function EditableCell({
   }
 
   const combinedTitle = fkHint ? `${fullPreviewValue}\n${fkHint}` : fullPreviewValue
-  const shown = isTimestamp ? formatTimestamp(value) : previewValue
   // While editing, a click belongs to the editor.
   const content =
     linkHint && onFollowLinks && !editMode && !isJson ? (
       <LinkedValue hint={linkHint} onFollow={onFollowLinks}>
-        {shown}
+        {previewValue}
       </LinkedValue>
     ) : (
-      shown
+      previewValue
     )
   const canNavigateToFk = Boolean(onNavigateToFk && colMeta.is_fk && colMeta.fk_table && colMeta.fk_column)
 
@@ -377,7 +359,7 @@ export function EditableCell({
           <FkLinkCell
             value={value}
             colMeta={colMeta}
-            previewValue={shown}
+            previewValue={previewValue}
             title={combinedTitle}
             onNavigate={onNavigateToFk!}
           >
