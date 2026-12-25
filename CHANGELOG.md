@@ -3,6 +3,25 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.18.1 — 2026-12-25
+
+### Postgres
+
+- `date` and `timestamp` have no time zone and are shown without one:
+  `2026-12-26`, not `2026-12-26T00:00:00Z`. The table no longer moves a
+  `date` to the local time zone. `timestamptz` is unchanged.
+- `time`, `interval`, ranges, `bit`, `tsvector`, `box`, `circle` and the
+  other geometric types are shown as Postgres prints them, not as objects.
+  `xml`, `macaddr` and `bytea` are no longer base64, and a `uuid` in the SQL
+  console is no longer a list of numbers.
+- Saving an edited `bytea` or `xml` cell stores what the cell shows. Before,
+  the cell held base64, and saving it wrote that base64 to the database.
+- `NaN` or `Infinity` in a float column no longer breaks the whole result.
+  An infinite `numeric` is no longer shown as 0, and typing `Infinity` into a
+  number cell no longer stores NULL.
+- A row with a `date` in its primary key can be edited and deleted, and
+  `interval`, range and large `oid` values can be saved.
+
 ## v0.18.0 — 2026-12-25
 
 ### Links
