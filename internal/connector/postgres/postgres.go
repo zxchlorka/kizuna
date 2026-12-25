@@ -205,6 +205,7 @@ func New(ctx context.Context, cfg config.ConnectionConfig, encKey string) (*Post
 	poolConfig.ConnConfig.ConnectTimeout = 5 * time.Second
 	poolConfig.AfterConnect = func(_ context.Context, conn *pgx.Conn) error {
 		registerJSONAsText(conn.TypeMap())
+		registerDatesAsText(conn.TypeMap())
 		return nil
 	}
 
