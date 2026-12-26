@@ -28,7 +28,7 @@ export function placeKey(place: LinkPlace): string {
 
 // device:{device.id} names the field itself and is the same rule as device:*.
 // A key built from several fields cannot be made from one id.
-function singleFieldTemplate(pattern: string): { pattern: string; field: string } | null {
+export function singleFieldTemplate(pattern: string): { pattern: string; field: string } | null {
   if (!isKeyTemplate(pattern)) return null
   const paths = templatePaths(pattern)
   return paths.length === 1 ? { pattern: pattern.replace(`{${paths[0]}}`, '*'), field: paths[0] } : null

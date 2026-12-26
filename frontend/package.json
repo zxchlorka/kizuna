@@ -25,6 +25,7 @@
     "@radix-ui/react-tooltip": "^1.1.1",
     "@tanstack/react-table": "^8.17.3",
     "@tanstack/react-virtual": "^3.8.1",
+    "@xyflow/react": "^13.1.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "codemirror": "^6.0.1",
