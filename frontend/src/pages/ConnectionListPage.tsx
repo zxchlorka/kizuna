@@ -4,6 +4,7 @@ import { FolderPlus, Plus, Search, Settings, Sun, Moon, X } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ConnectionChips } from '@/components/ConnectionChips'
 import { CommandPaletteTrigger } from '@/components/CommandPaletteTrigger'
+import { MapButton } from '@/components/map/MapButton'
 import { ConnectionTypeTabs, type ConnectionTypeFilter } from '@/components/ConnectionTypeTabs'
 import { buildFolderTree, occupiedFolderIds } from '@/lib/connectionFolders'
 import { collectTags, filterConnectionsByName, filterConnectionsByTags, nextTagSelection } from '@/lib/connectionGroups'
@@ -224,6 +225,7 @@ export default function ConnectionListPage() {
 
           <div className="flex items-center gap-1">
             <CommandPaletteTrigger />
+            <MapButton className="mx-1" title="Show how tables, topics and keys are linked" />
             <button onClick={() => navigate('/settings')} className={ICON_BTN_CLASS} title="Settings" aria-label="Settings">
               <Settings className="h-4 w-4" />
             </button>

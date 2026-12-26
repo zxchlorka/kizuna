@@ -155,6 +155,30 @@ func (h *ObjectsHandler) FindValue(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, search)
 }
 
+// ForeignKeys lists every foreign key of a database.
+func (h *ObjectsHandler) ForeignKeys(w http.ResponseWriter, r *http.Request) {
+	c, cancel, err := getConnector(r.Context(), h.manager, chi.URLParam(r, "id"))
+	if err != nil {
+		writeConnectorError(w, err)
+		return
+	}
+	defer cancel()
+
+	lister, ok := c.(connector.ForeignKeyLister)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "foreign keys are not supported for this connection type")
+		return
+	}
+
+	keys, err := lister.ForeignKeys(r.Context())
+	if err != nil {
+		writeConnectorError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, keys)
+}
+
 func (h *ObjectsHandler) GetObjectInfo(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	name, err := url.PathUnescape(chi.URLParam(r, "name"))
