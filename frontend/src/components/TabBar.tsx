@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Activity, Braces, CircleDot, Database, Eye, Folder, Gauge, Hash, List, ListOrdered, Plus, SquareTerminal, Table2, TerminalSquare, X, Zap } from 'lucide-react'
+import { MapButton } from '@/components/map/MapButton'
 import { Button } from '@/components/ui/button'
 import { FloatingMenu, FloatingMenuItem, FloatingMenuLabel, FloatingMenuSeparator } from '@/components/ui/floating-menu'
 import { confirmCloseConsoles } from '@/lib/sqlSessions'
@@ -163,7 +164,9 @@ export function TabBar({ connId }: TabBarProps) {
         </FloatingMenu>
       )}
 
-      {isKafka ? null : isRedis ? (
+      {isKafka ? (
+        <MapButton connId={connId} className="text-xs" title="Show what the topics of this connection are linked with" />
+      ) : isRedis ? (
         <>
           {/* Which server this is, and how it is wired, belong to the
               connection — not to every key opened on it. */}
@@ -186,6 +189,7 @@ export function TabBar({ connId }: TabBarProps) {
             <Gauge className="h-3.5 w-3.5" />
             Overview
           </Button>
+          <MapButton connId={connId} className="text-xs" title="Show what the keys of this connection are linked with" />
           <Button
             type="button"
             size="sm"
@@ -212,6 +216,7 @@ export function TabBar({ connId }: TabBarProps) {
             <Gauge className="h-3.5 w-3.5" />
             Overview
           </Button>
+          <MapButton connId={connId} className="text-xs" title="Show the tables of this database and how they are linked" />
         <Button
           type="button"
           size="sm"

@@ -916,6 +916,8 @@ export function PgTableView({ connId, object, tabId }: PgTableViewProps) {
       />
 
       <Toolbar
+        connId={connId}
+        object={object}
         onRefresh={refresh}
         onAddRow={() => setShowAddDialog(true)}
         onDeleteSelected={handleDeleteSelected}

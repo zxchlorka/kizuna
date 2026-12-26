@@ -229,6 +229,22 @@ type ValueFinder interface {
 	FindValue(ctx context.Context, value, name string) (*ValueSearch, error)
 }
 
+// ForeignKey is one foreign key of a database: Columns of Table point to
+// RefColumns of RefTable, in the order of the key.
+type ForeignKey struct {
+	Name       string   `json:"name"`
+	Table      string   `json:"table"`
+	Columns    []string `json:"columns"`
+	RefTable   string   `json:"ref_table"`
+	RefColumns []string `json:"ref_columns"`
+}
+
+// ForeignKeyLister is an optional capability for connectors whose objects
+// reference one another (Postgres). The API exposes it via GET /foreign-keys.
+type ForeignKeyLister interface {
+	ForeignKeys(ctx context.Context) ([]ForeignKey, error)
+}
+
 // KafkaOffsetResetRequest moves a consumer group's committed offsets for every
 // partition of one topic. Mode is "earliest", "latest" or "timestamp"; for the
 // last, Timestamp (unix ms) picks the first record at or after that instant.

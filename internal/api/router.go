@@ -48,6 +48,7 @@ func NewRouter(cfg *config.AppConfig, manager *connector.ConnectionManager) chi.
 			r.Get("/databases", connHandler.Databases)
 			r.Get("/objects", objHandler.ListObjects)
 			r.Get("/find-value", objHandler.FindValue)
+			r.Get("/foreign-keys", objHandler.ForeignKeys)
 			r.Post("/keys", dataHandler.CreateKey)
 			r.Get("/objects/{name}/info", objHandler.GetObjectInfo)
 			r.Get("/objects/{name}/schema", objHandler.GetSchema)

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import ConnectionListPage from '@/pages/ConnectionListPage'
 import DataViewPage from '@/pages/DataViewPage'
@@ -11,6 +11,9 @@ import { ExportsPanel } from '@/components/ExportsPanel'
 import { startSqlSessionCleanup } from '@/lib/sqlSessions'
 import { restoreWorkspace, syncWorkspaceWithConnections } from '@/lib/workspacePersistence'
 import { useConnectionStore } from '@/stores/connections'
+
+// The graph library comes with the page that draws with it.
+const LinkMapPage = lazy(() => import('@/pages/LinkMapPage'))
 
 // Runs once when this module first loads (module-scope code executes exactly
 // once, before the first render), so restored tabs are present on the first
@@ -45,6 +48,14 @@ export default function App() {
         <Routes>
           <Route path="/" element={<ConnectionListPage />} />
           <Route path="/investigate" element={<InvestigatePage />} />
+          <Route
+            path="/map"
+            element={
+              <Suspense fallback={null}>
+                <LinkMapPage />
+              </Suspense>
+            }
+          />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/connections/:id" element={<DataViewPage />} />
         </Routes>
