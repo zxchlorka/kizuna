@@ -3,6 +3,41 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.19.0 — 2026-12-28
+
+### Map
+
+- A map draws saved links and Postgres foreign keys together. **Map** opens
+  it from the list of connections or from an open connection, and **Show on
+  map** opens it on the current table.
+- Up to 40 linked objects stand as layers: Kafka, Postgres and Redis side by
+  side. A click lights up the links of an object and lists them, a click on a
+  line shows the link, and a saved one can be edited there.
+- A larger map starts as groups: the schemas of a database, or tables that
+  are linked with each other, called after the most linked one. A click opens
+  a group, a click on a line opens both of its groups.
+- With Shift, a click or a frame selects several groups or objects, and
+  **Show selected** leaves only them. The address keeps the selection.
+- A double click puts an object in the centre with its fields: what leads to
+  it on the left, where it leads on the right. `+N` opens neighbours further
+  out.
+- Foreign keys and links can be switched off separately, and the search finds
+  a table, topic or key pattern. Tables without links are not drawn.
+- The map of everything reads foreign keys only of databases that are linked
+  or open.
+
+### Postgres
+
+- A foreign key no longer leads to a wrong table when two tables of one
+  schema have keys with the same name. A key of several columns joins each
+  column with its own pair.
+- Primary keys, foreign keys and **Referenced By** are shown to a user who may
+  only read the tables. Before, such a user saw none of them.
+- The structure of a table opens faster in a large database: about 0.04 s
+  instead of 1 s with 300 tables.
+- A `uuid` of any version can be saved. Before, versions 6, 7 and 8 were
+  refused.
+
 ## v0.18.1 — 2026-12-25
 
 ### Postgres
