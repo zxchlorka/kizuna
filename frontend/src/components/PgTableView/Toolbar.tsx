@@ -1,11 +1,15 @@
 import { Check, Link2, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { DDLDropdown, type TableDDLAction } from '@/components/DDL/DDLDropdown'
+import { MapButton } from '@/components/map/MapButton'
 import { TableExportMenu } from '@/components/TableExportMenu'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { nodeId } from '@/lib/linkMap'
 import { cn } from '@/lib/utils'
 
 interface ToolbarProps {
+  connId: string
+  object: string
   onRefresh: () => void
   onAddRow: () => void
   onDeleteSelected: () => void
@@ -28,6 +32,8 @@ interface ToolbarProps {
 }
 
 export function Toolbar({
+  connId,
+  object,
   onRefresh,
   onAddRow,
   onDeleteSelected,
@@ -89,6 +95,14 @@ export function Toolbar({
           <Link2 className="h-3.5 w-3.5" />
           <span>Referenced By</span>
         </Button>
+
+        <MapButton
+          connId={connId}
+          at={nodeId(connId, 'postgres', object)}
+          label="Show on map"
+          className="px-2.5"
+          title="Show this table with everything linked to it"
+        />
 
         {selectedCount > 0 && (
           <Button

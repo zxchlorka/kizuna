@@ -208,6 +208,15 @@ export interface ColumnMeta {
   editable?: boolean
 }
 
+/** One foreign key of a database, from GET /foreign-keys. */
+export interface ForeignKey {
+  name: string
+  table: string
+  columns: string[]
+  ref_table: string
+  ref_columns: string[]
+}
+
 export interface FKRef {
   table: string
   column: string
