@@ -1,5 +1,7 @@
+import type { MouseEvent } from 'react'
 import { MarkerType, Position, type Edge, type Node, type NodeHandle } from '@xyflow/react'
 import type { MapEdge, MapNeighbour, MapNode } from '@/lib/linkMap'
+import type { GroupLine, Point, Star } from '@/lib/linkMapGroups'
 import type { Box, Pass } from '@/lib/linkMapLayout'
 import type { ColumnMeta } from '@/types/api'
 
@@ -11,9 +13,20 @@ export interface CentreField {
 }
 
 export type ObjectFlowNode = Node<
-  { node: MapNode; fields?: string; selected?: boolean; dimmed?: boolean; onClick: () => void },
+  {
+    node: MapNode
+    fields?: string
+    selected?: boolean
+    /** Picked with Shift. */
+    marked?: boolean
+    dimmed?: boolean
+    /** Linked objects that this view leaves out. */
+    outside?: number
+    onClick: (event: MouseEvent) => void
+  },
   'object'
 >
+export type GroupFlowNode = Node<{ star: Star; marked: boolean; onClick: (event: MouseEvent) => void }, 'group'>
 export type CentreFlowNode = Node<
   { node: MapNode; fields: CentreField[]; hidden: number; onShowAll: () => void },
   'centre'
@@ -23,8 +36,8 @@ export type LabelFlowNode = Node<{ text: string }, 'label'>
 export type ButtonFlowNode = Node<{ text: string; title: string; open?: boolean; onClick: () => void }, 'button'>
 export type ActionsFlowNode = Node<{ node: MapNode; empty: boolean }, 'actions'>
 export type MapFlowNode =
-  ObjectFlowNode | CentreFlowNode | PanelFlowNode | LabelFlowNode | ButtonFlowNode | ActionsFlowNode
-export type MapFlowEdge = Edge<{ edge: MapEdge; passes?: Pass[] }>
+  ObjectFlowNode | GroupFlowNode | CentreFlowNode | PanelFlowNode | LabelFlowNode | ButtonFlowNode | ActionsFlowNode
+export type MapFlowEdge = Edge<{ edge?: MapEdge; passes?: Pass[]; points?: Point[]; onClick?: () => void }>
 
 type Side = 'left' | 'right'
 
@@ -103,6 +116,26 @@ export function line(
   }
 }
 
+/** All links between two groups. The more there are, the thicker the line. */
+export function groupLine(line: GroupLine, name: (id: string) => string, onClick: () => void): MapFlowEdge {
+  return {
+    id: line.id,
+    type: 'group',
+    source: line.from,
+    target: line.to,
+    sourceHandle: 'left:',
+    targetHandle: 'left:',
+    ariaLabel: `${line.count} ${line.saved ? 'links' : 'foreign keys'} between ${name(line.from)} and ${name(line.to)}`,
+    data: { points: line.points, onClick },
+    interactionWidth: 18,
+    style: {
+      stroke: line.saved ? LINK : KEY,
+      strokeWidth: Math.min(6, 1.25 + Math.log2(line.count) * 0.8),
+      opacity: line.saved ? 0.8 : 0.45,
+    },
+  }
+}
+
 /** The fields of a neighbour that its lines touch. */
 export function touchedFields({ node, edges }: MapNeighbour): string {
   const fields = edges.flatMap((edge) => (edge.from === node.id ? edge.fromFields : edge.toFields))
@@ -140,4 +173,11 @@ export function centreFields(
       note: [...(linked.get(field) ?? [])].join(', ') || (primary.has(field) ? 'key' : ''),
     })),
   }
+}
+
+/** A selection with one more object in it, or without one that was there. */
+export function toggled(current: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  const next = new Set(current)
+  if (!next.delete(id)) next.add(id)
+  return next
 }
