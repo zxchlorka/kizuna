@@ -242,16 +242,16 @@ func (p *PostgresConnector) loadSchema(ctx context.Context, object string) (*con
 		return &connector.Schema{Columns: columns}, nil
 	}
 
+	// pg_constraint and not information_schema: the views there join constraints
+	// by name, which is unique only within a table, show most of them to the
+	// owner alone, and take a second on a few hundred tables.
 	pkRows, err := p.pool.Query(ctx,
-		`SELECT kcu.column_name
-		 FROM information_schema.table_constraints tc
-		 JOIN information_schema.key_column_usage kcu
-		   ON kcu.constraint_name = tc.constraint_name
-		  AND kcu.table_schema = tc.table_schema
-		 WHERE tc.table_schema = $1
-		   AND tc.table_name = $2
-		   AND tc.constraint_type = 'PRIMARY KEY'
-		 ORDER BY kcu.ordinal_position`, schema, table)
+		`SELECT a.attname
+		 FROM pg_catalog.pg_constraint con
+		 JOIN pg_catalog.pg_class c ON c.oid = con.conrelid
+		 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+		 JOIN pg_catalog.pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = ANY(con.conkey)
+		 WHERE n.nspname = $1 AND c.relname = $2 AND con.contype = 'p'`, schema, table)
 	if err != nil {
 		return nil, normalizePostgresError(fmt.Errorf("failed to get primary keys: %w", err))
 	}
@@ -271,24 +271,18 @@ func (p *PostgresConnector) loadSchema(ctx context.Context, object string) (*con
 	}
 
 	fkRows, err := p.pool.Query(ctx,
-		`SELECT
-			kcu.column_name,
-			ccu.table_schema,
-			ccu.table_name,
-			ccu.column_name
-		 FROM information_schema.table_constraints tc
-		 JOIN information_schema.key_column_usage kcu
-		   ON kcu.constraint_name = tc.constraint_name
-		  AND kcu.table_schema = tc.table_schema
-		 JOIN information_schema.referential_constraints rc
-		   ON rc.constraint_name = tc.constraint_name
-		  AND rc.constraint_schema = tc.table_schema
-		 JOIN information_schema.constraint_column_usage ccu
-		   ON ccu.constraint_name = rc.unique_constraint_name
-		  AND ccu.constraint_schema = rc.unique_constraint_schema
-		 WHERE tc.table_schema = $1
-		   AND tc.table_name = $2
-		   AND tc.constraint_type = 'FOREIGN KEY'`, schema, table)
+		`SELECT a.attname, rn.nspname, r.relname, ra.attname
+		 FROM pg_catalog.pg_constraint con
+		 JOIN pg_catalog.pg_class c ON c.oid = con.conrelid
+		 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+		 JOIN pg_catalog.pg_class r ON r.oid = con.confrelid
+		 JOIN pg_catalog.pg_namespace rn ON rn.oid = r.relnamespace
+		 CROSS JOIN LATERAL unnest(con.conkey, con.confkey) AS k(num, ref)
+		 JOIN pg_catalog.pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.num
+		 JOIN pg_catalog.pg_attribute ra ON ra.attrelid = con.confrelid AND ra.attnum = k.ref
+		 WHERE n.nspname = $1 AND c.relname = $2 AND con.contype = 'f'
+		   AND has_schema_privilege(rn.oid, 'USAGE')
+		 ORDER BY con.conname`, schema, table)
 	if err != nil {
 		return nil, normalizePostgresError(fmt.Errorf("failed to get foreign keys: %w", err))
 	}
@@ -315,21 +309,19 @@ func (p *PostgresConnector) loadSchema(ctx context.Context, object string) (*con
 	}
 
 	referencedByRows, err := p.pool.Query(ctx,
-		`SELECT
-			src_kcu.table_schema,
-			src_kcu.table_name,
-			src_kcu.column_name,
-			tgt_ccu.column_name
-		 FROM information_schema.referential_constraints rc
-		 JOIN information_schema.key_column_usage src_kcu
-		   ON src_kcu.constraint_name = rc.constraint_name
-		  AND src_kcu.constraint_schema = rc.constraint_schema
-		 JOIN information_schema.constraint_column_usage tgt_ccu
-		   ON tgt_ccu.constraint_name = rc.unique_constraint_name
-		  AND tgt_ccu.constraint_schema = rc.unique_constraint_schema
-		 WHERE tgt_ccu.table_schema = $1
-		   AND tgt_ccu.table_name = $2
-		 ORDER BY src_kcu.table_schema, src_kcu.table_name, src_kcu.column_name`, schema, table)
+		`SELECT sn.nspname, s.relname, a.attname, ra.attname
+		 FROM pg_catalog.pg_constraint con
+		 JOIN pg_catalog.pg_class c ON c.oid = con.confrelid
+		 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+		 JOIN pg_catalog.pg_class s ON s.oid = con.conrelid
+		 JOIN pg_catalog.pg_namespace sn ON sn.oid = s.relnamespace
+		 CROSS JOIN LATERAL unnest(con.conkey, con.confkey) AS k(num, ref)
+		 JOIN pg_catalog.pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.num
+		 JOIN pg_catalog.pg_attribute ra ON ra.attrelid = con.confrelid AND ra.attnum = k.ref
+		 WHERE n.nspname = $1 AND c.relname = $2 AND con.contype = 'f'
+		   AND has_schema_privilege(sn.oid, 'USAGE')
+		 GROUP BY sn.nspname, s.relname, a.attname, ra.attname
+		 ORDER BY sn.nspname, s.relname, a.attname, ra.attname`, schema, table)
 	if err != nil {
 		return nil, normalizePostgresError(fmt.Errorf("failed to get referenced by metadata: %w", err))
 	}

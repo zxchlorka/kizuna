@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ConnectionChips } from '@/components/ConnectionChips'
 import { EmptyState } from '@/components/EmptyState'
 import { AroundView } from '@/components/map/AroundView'
+import { GroupsView } from '@/components/map/GroupsView'
 import { LayersView } from '@/components/map/LayersView'
 import { LayerToggle } from '@/components/map/LayerToggle'
 import { MapSearch } from '@/components/map/MapSearch'
@@ -19,6 +20,8 @@ import {
   nodeText,
   readNodeId,
 } from '@/lib/linkMap'
+import { ALL, groupLinkMap, onlyNodes, shownLabel, shownNodes } from '@/lib/linkMapGroups'
+import { LINE_UP } from '@/lib/linkMapLayout'
 import { useConnectionStore } from '@/stores/connections'
 import { useLinkMapStore } from '@/stores/linkMap'
 import { useLinksStore } from '@/stores/links'
@@ -26,6 +29,13 @@ import { useWorkspaceStore } from '@/stores/workspace'
 
 const EVERYTHING = 'everything'
 const CRUMBS = 4
+
+interface MapHistory {
+  /** The objects that were in the centre before this one. */
+  trail?: string[]
+  /** What was shown before the map was narrowed. */
+  up?: string[][]
+}
 
 export default function LinkMapPage() {
   const navigate = useNavigate()
@@ -54,15 +64,18 @@ export default function LinkMapPage() {
     const own = mapConnectionId(connections, node.connId)
     return readNodeId(`${node.kind}:${own}:${node.scope}`)
   }, [at, connections])
-  // The objects that were in the centre before this one.
-  const trail = useMemo(() => (location.state as { trail?: string[] } | null)?.trail ?? [], [location.state])
+  const { trail, up } = useMemo(() => {
+    const state = location.state as MapHistory | null
+    return { trail: state?.trail ?? [], up: state?.up ?? [] }
+  }, [location.state])
+  const show = useMemo(() => params.getAll('show'), [params])
 
   useEffect(() => {
     Promise.all([connectionsLoaded || fetchConnections(), linksLoaded || fetchLinks()]).catch((reason) =>
       setError(reason instanceof Error ? reason.message : String(reason))
     )
   }, [connectionsLoaded, fetchConnections, linksLoaded, fetchLinks])
-  useEffect(() => setPath(mapPath(asked, at)), [asked, at, setPath])
+  useEffect(() => setPath(mapPath(asked, at, show)), [asked, at, show, setPath])
 
   const databases = useMemo(
     () => (ready ? databasesToRead(connections, links, openConnections, connId, centre) : []),
@@ -79,17 +92,32 @@ export default function LinkMapPage() {
     [whole, showLinks, showKeys, centre, connId]
   )
 
+  const groups = useMemo(() => groupLinkMap(whole), [whole])
+  const shown = useMemo(() => shownNodes(whole, groups, show), [whole, groups, show])
+  const visible = useMemo(() => (shown ? onlyNodes(drawn, shown) : drawn), [drawn, shown])
+  const drawnGroups = useMemo(
+    () => groups.filter((group) => group.nodes.some((id) => drawn.nodes.has(id))),
+    [groups, drawn]
+  )
+  // More than fits a screen starts as groups.
+  const grouped = !shown && drawn.nodes.size > LINE_UP && drawnGroups.length > 1
+
+  const showOnly = useCallback(
+    (ids: string[]) => navigate(mapPath(asked, null, ids), { state: { up: [...up, show] } }),
+    [navigate, asked, up, show]
+  )
   const goTo = useCallback(
     (id: string) => {
       const before = centre && centre.id !== id ? [...trail, centre.id] : trail
       const cut = before.indexOf(id)
-      navigate(mapPath(asked, id), { state: { trail: cut < 0 ? before : before.slice(0, cut) } })
+      navigate(mapPath(asked, id, show), { state: { trail: cut < 0 ? before : before.slice(0, cut), up } })
     },
-    [navigate, asked, centre, trail]
+    [navigate, asked, centre, trail, show, up]
   )
   const goBack = () => {
     if (trail.length > 0) return goTo(trail[trail.length - 1])
-    if (centre) return navigate(mapPath(asked))
+    if (centre) return navigate(mapPath(asked, null, show), { state: { up } })
+    if (shown) return navigate(mapPath(asked, null, up[up.length - 1]), { state: { up: up.slice(0, -1) } })
     navigate(connId ? `/connections/${connId}` : '/')
   }
 
@@ -100,6 +128,8 @@ export default function LinkMapPage() {
     const derived = findConnection(connections, connId)
     if (derived) scopes.push(derived)
   }
+  // A table that points to itself has no line.
+  const lines = visible.edges.filter((edge) => edge.from !== edge.to).length
   const busy = reading.filter((id) => databases.includes(id))
   const failed = showKeys ? databases.filter((id) => keyErrors[id]) : []
 
@@ -144,11 +174,27 @@ export default function LinkMapPage() {
         <MapSearch map={whole} onPick={goTo} />
       </div>
 
-      {centre && ready && (
+      {(centre || shown) && ready && (
         <nav aria-label="Path" className="flex h-10 shrink-0 items-center gap-2 px-7 text-xs text-muted-foreground">
           <button type="button" className="hover:text-foreground" onClick={() => navigate(mapPath(asked))}>
             {connId ? name(connId) : 'Everything'}
           </button>
+          {shown && (
+            <span className="flex min-w-0 items-center gap-2">
+              /
+              {centre ? (
+                <button
+                  type="button"
+                  className="truncate hover:text-foreground"
+                  onClick={() => navigate(mapPath(asked, null, show), { state: { up } })}
+                >
+                  {shownLabel(show, groups, name)}
+                </button>
+              ) : (
+                <span className="truncate text-foreground">{shownLabel(show, groups, name)}</span>
+              )}
+            </span>
+          )}
           {trail.length > CRUMBS && <span>/ …</span>}
           {trail.slice(-CRUMBS).map((id) => {
             const node = readNodeId(id)
@@ -161,9 +207,11 @@ export default function LinkMapPage() {
               </span>
             ) : null
           })}
-          <span className="flex min-w-0 items-center gap-2">
-            / <span className="truncate font-mono text-foreground">{nodeText(centre)}</span>
-          </span>
+          {centre && (
+            <span className="flex min-w-0 items-center gap-2">
+              / <span className="truncate font-mono text-foreground">{nodeText(centre)}</span>
+            </span>
+          )}
         </nav>
       )}
 
@@ -179,8 +227,16 @@ export default function LinkMapPage() {
         </div>
       ) : !ready ? null : centre ? (
         <AroundView key={centre.id} map={drawn} centre={centre} onCentre={goTo} />
-      ) : drawn.nodes.size > 0 ? (
-        <LayersView key={connId ?? EVERYTHING} map={drawn} onCentre={goTo} />
+      ) : grouped ? (
+        <GroupsView key={connId ?? EVERYTHING} map={drawn} groups={drawnGroups} onShow={showOnly} />
+      ) : visible.nodes.size > 0 ? (
+        <LayersView
+          key={[connId ?? EVERYTHING, ...show].join(' ')}
+          map={visible}
+          whole={drawn}
+          onCentre={goTo}
+          onShow={showOnly}
+        />
       ) : busy.length > 0 ? (
         <div className="flex-1" />
       ) : (
@@ -215,10 +271,24 @@ export default function LinkMapPage() {
       )}
 
       <footer className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-5 py-1.5 text-xs text-muted-foreground">
-        {ready && !centre && drawn.nodes.size > 0 && (
+        {ready && !centre && grouped && (
           <span>
-            {drawn.nodes.size} linked objects, {drawn.edges.length} {drawn.edges.length === 1 ? 'line' : 'lines'}.
-            Tables without links are not drawn.
+            {drawn.nodes.size} linked objects in {drawnGroups.length} groups. Click a group to open it, or a line to
+            open both of its groups. Hold Shift and click or draw a frame to select several.{' '}
+            <button
+              type="button"
+              className="text-foreground underline underline-offset-4"
+              onClick={() => showOnly([ALL])}
+            >
+              Show all objects
+            </button>
+          </span>
+        )}
+        {ready && !centre && !grouped && visible.nodes.size > 0 && (
+          <span>
+            {visible.nodes.size < drawn.nodes.size && `${visible.nodes.size} of `}
+            {drawn.nodes.size} linked objects, {lines} {lines === 1 ? 'line' : 'lines'}. Tables without links are not
+            drawn.
           </span>
         )}
         {ready && centre && <span>Click an object to put it in the centre, a line to see its link.</span>}
@@ -228,7 +298,7 @@ export default function LinkMapPage() {
             Reading foreign keys of {busy.map(name).join(', ')}
           </span>
         )}
-        {(centre || drawn.nodes.size > 0) &&
+        {(centre || visible.nodes.size > 0) &&
           failed.map((id) => (
             <span key={id} className="flex items-center gap-2 text-destructive">
               Could not read foreign keys of {name(id)}: {keyErrors[id]}

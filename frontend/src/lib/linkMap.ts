@@ -196,9 +196,11 @@ export function searchLinkMap(map: LinkMap, query: string): MapNode[] {
     .sort((left, right) => rank(left) - rank(right) || nodeText(left).localeCompare(nodeText(right)))
 }
 
-export function mapPath(connId?: string | null, at?: string | null): string {
+/** `show` narrows the map to groups or objects. */
+export function mapPath(connId?: string | null, at?: string | null, show: string[] = []): string {
   const params = new URLSearchParams()
   if (connId) params.set('conn', connId)
+  for (const id of show) params.append('show', id)
   if (at) params.set('at', at)
   return params.size > 0 ? `/map?${params.toString()}` : '/map'
 }
