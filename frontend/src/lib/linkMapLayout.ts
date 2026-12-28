@@ -115,6 +115,8 @@ function linkedGroups(map: LinkMap): LinkMap[] {
     groups.push(joined)
   }
   const connection = (id: string) => map.nodes.get(id)?.connId ?? ''
+  // Selected objects may have no lines between them.
+  for (const node of map.nodes.values()) join([node.connId])
   for (const { from, to } of map.edges) join([connection(from), connection(to)])
   return groups.map((group) => ({
     nodes: new Map([...map.nodes].filter(([, node]) => group.has(node.connId))),

@@ -10,6 +10,8 @@ import { useConnectionStore } from '@/stores/connections'
 
 interface MapAsideProps {
   map: LinkMap
+  /** The same map with what the view leaves out. */
+  whole: LinkMap
   node?: MapNode
   edge?: MapEdge
   onCentre: (id: string) => void
@@ -18,18 +20,60 @@ interface MapAsideProps {
 }
 
 /** What was clicked on the map, with everything it is linked to. */
-export function MapAside({ map, node, edge, onCentre, onPick, onEdge }: MapAsideProps) {
+export function MapAside({ map, whole, node, edge, onCentre, onPick, onEdge }: MapAsideProps) {
   const connection = useConnectionStore((state) => findConnection(state.connections, node?.connId))
-  if (edge) return <EdgeDetails key={edge.id} map={map} edge={edge} onPick={onPick} onClose={() => onPick(edge.from)} />
+  if (edge) {
+    const own = map.nodes.has(edge.from) ? edge.from : edge.to
+    return (
+      <EdgeDetails
+        key={edge.id}
+        map={whole}
+        edge={edge}
+        onPick={(id) => (map.nodes.has(id) ? onPick(id) : onCentre(id))}
+        onClose={() => onPick(own)}
+      />
+    )
+  }
   if (!node) {
     return (
       <p className="p-4 text-xs leading-5 text-muted-foreground">
-        Click an object or a line to see its links. Double-click an object to put it in the centre with its fields.
+        Click an object or a line to see its links. Double-click an object to put it in the centre with its fields. Hold
+        Shift and click or draw a frame to select several.
       </p>
     )
   }
 
-  const linked = neighbours(map, node.id)
+  const linked = neighbours(whole, node.id)
+  const outside = linked.filter((item) => !map.nodes.has(item.node.id))
+  const inside = linked.filter((item) => map.nodes.has(item.node.id))
+  const row = (other: MapNode, own: MapEdge, open: (id: string) => void) => (
+    <li key={own.id} className="flex items-center gap-2 border-t border-border">
+      <button
+        type="button"
+        onClick={() => open(other.id)}
+        className="group flex min-w-0 flex-1 items-center gap-2.5 py-2.5 text-left"
+      >
+        <NodeIcon connId={other.connId} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <NodeName node={other} className="group-hover:underline" />
+          <span className="truncate font-mono text-[11px] text-muted-foreground">
+            {[own.fromFields.join(', '), own.toFields.join(', ') || 'whole key'].join(' → ')}
+          </span>
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onEdge(own)}
+        title={own.link ? 'Show this link' : 'Show this foreign key'}
+        className={cn(
+          'rounded-sm px-1 py-0.5 text-xs hover:underline',
+          own.link ? 'text-amber-600 dark:text-amber-500' : 'text-muted-foreground'
+        )}
+      >
+        {own.link ? 'Link' : 'Key'}
+      </button>
+    </li>
+  )
   return (
     <div className="p-4">
       <h2 className="flex items-center gap-2.5">
@@ -43,38 +87,13 @@ export function MapAside({ map, node, edge, onCentre, onPick, onEdge }: MapAside
         Show around it
       </Button>
       <ObjectActions key={node.id} node={node} />
-      <ul className="mt-4">
-        {linked.flatMap((item) =>
-          item.edges.map((own) => (
-            <li key={own.id} className="flex items-center gap-2 border-t border-border">
-              <button
-                type="button"
-                onClick={() => onPick(item.node.id)}
-                className="group flex min-w-0 flex-1 items-center gap-2.5 py-2.5 text-left"
-              >
-                <NodeIcon connId={item.node.connId} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <NodeName node={item.node} className="group-hover:underline" />
-                  <span className="truncate font-mono text-[11px] text-muted-foreground">
-                    {[own.fromFields.join(', '), own.toFields.join(', ') || 'whole key'].join(' → ')}
-                  </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onEdge(own)}
-                title={own.link ? 'Show this link' : 'Show this foreign key'}
-                className={cn(
-                  'rounded-sm px-1 py-0.5 text-xs hover:underline',
-                  own.link ? 'text-amber-600 dark:text-amber-500' : 'text-muted-foreground'
-                )}
-              >
-                {own.link ? 'Link' : 'Key'}
-              </button>
-            </li>
-          ))
-        )}
-      </ul>
+      <ul className="mt-4">{inside.flatMap((item) => item.edges.map((own) => row(item.node, own, onPick)))}</ul>
+      {outside.length > 0 && (
+        <>
+          <h3 className="mb-2 mt-6 text-xs text-muted-foreground">Outside this view</h3>
+          <ul>{outside.flatMap((item) => item.edges.map((own) => row(item.node, own, onCentre)))}</ul>
+        </>
+      )}
     </div>
   )
 }
