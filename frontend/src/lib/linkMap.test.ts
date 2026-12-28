@@ -219,6 +219,15 @@ function crossed(map: LinkMap): string[] {
   })
 }
 
+describe('objects without lines between them', () => {
+  it('are still drawn', () => {
+    const { nodes } = buildLinkMap(connections, [link('1', {})], shop)
+    const { boxes, panels } = layerLayout({ nodes, edges: [] })
+    expect([...boxes.keys()].sort()).toEqual([...nodes.keys()].sort())
+    expect(panels).toHaveLength(2)
+  })
+})
+
 describe('lines past objects they are not linked with', () => {
   const keysOnly = (id: string) => link(id, toKeys({ key_pattern: `${id}:*` }))
 
