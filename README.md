@@ -205,6 +205,18 @@ Links work both ways: an open record shows where to go next and where you came f
   <img src=".github/assets/links-settings.png" width="960" alt="Cross-source link settings">
 </p>
 
+## Map — how your data connects
+
+**Map** draws saved links and PostgreSQL foreign keys in one picture: Kafka topics, tables, and Redis keys side by side. Open it from the list of connections, or use **Show on map** on a table.
+
+- Click a table, topic, or key to light up its links and list them. Click a line to see which fields it joins.
+- Double-click an object to put it in the center with its fields: what leads to it on the left, where it leads on the right.
+- With more than 40 linked objects the map starts as groups. Click a group to open it, or select several with Shift.
+
+<p align="center">
+  <img src=".github/assets/link-map.png" width="960" alt="The map of a shop: the orders table is selected, its links to a Kafka topic, a Redis key and other tables are lit up and listed on the right">
+</p>
+
 ## One container
 
 - Dark, light, and system themes.
@@ -237,4 +249,4 @@ Release history lives in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contact
 
-Questions and suggestions: [qartem14@gmail.com](mailto:qartem14@gmail.com)
+Questions and suggestions: [qartem14@gmail.com](mailto:qartem14@gmail.com) or Telegram [@zxchlorka_2](https://t.me/zxchlorka_2)

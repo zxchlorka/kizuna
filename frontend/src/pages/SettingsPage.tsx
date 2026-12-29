@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Monitor, Moon, Sun } from 'lucide-react'
+import { ArrowLeft, Github, Mail, Monitor, Moon, Send, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useNavigate } from 'react-router-dom'
 import { CreateLinkDialog } from '@/components/links/CreateLinkDialog'
@@ -16,6 +16,12 @@ const THEMES = [
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'dark', label: 'Dark', icon: Moon },
   { value: 'system', label: 'System', icon: Monitor },
+] as const
+
+const CONTACTS = [
+  { label: 'GitHub', value: 'zxchlorka/kizuna', href: 'https://github.com/zxchlorka/kizuna', icon: Github },
+  { label: 'Email', value: 'qartem14@gmail.com', href: 'mailto:qartem14@gmail.com', icon: Mail },
+  { label: 'Telegram', value: '@zxchlorka_2', href: 'https://t.me/zxchlorka_2', icon: Send },
 ] as const
 
 export default function SettingsPage() {
@@ -113,6 +119,34 @@ export default function SettingsPage() {
               if (!next) setEditing(null)
             }}
           />
+        </div>
+
+        <div className="mt-6 rounded-lg border border-border bg-card p-6">
+          <div className="mb-5">
+            <p className="text-sm font-medium text-foreground">About</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Kizuna is open source. Send questions and suggestions by email or on Telegram.
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-3">
+            {CONTACTS.map(({ label, value, href, icon: Icon }) => (
+              <a
+                key={label}
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-3 rounded-sm border border-border bg-background px-4 py-4 transition-colors hover:border-foreground/20 hover:bg-secondary"
+              >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-border bg-muted/20">
+                  <Icon className="h-4 w-4 text-muted-foreground" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm">{label}</p>
+                  <p className="truncate text-xs text-muted-foreground">{value}</p>
+                </div>
+              </a>
+            ))}
+          </div>
         </div>
       </main>
     </div>
