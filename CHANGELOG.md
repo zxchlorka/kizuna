@@ -3,6 +3,12 @@
 Notable changes per release. Each heading matches a git tag, so `git show v0.5.0`
 gives the same notes from the command line.
 
+## v0.19.1 — 2026-12-29
+
+- Settings end with **About**: the project on GitHub, and an email and
+  Telegram for questions and suggestions.
+- Both READMEs describe the map.
+
 ## v0.19.0 — 2026-12-28
 
 ### Map
